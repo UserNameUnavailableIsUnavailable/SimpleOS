@@ -5,7 +5,7 @@ romimage: file=C:\toolchain\Bochs-2.7\BIOS-bochs-latest
 vgaromimage: file=C:\toolchain\Bochs-2.7\VGABIOS-lgpl-latest
 
 # Disk
-floppya: image="C:\Users\Silve\Develop\Projects\SimpleOS\SimpleOS.img", status=inserted
+floppya: image="SimpleOS.img", status=inserted
 log: bochsout.txt
 
 mouse: enabled=0
