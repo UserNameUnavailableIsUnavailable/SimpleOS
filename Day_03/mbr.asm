@@ -7,7 +7,7 @@ BOOT_SECTOR:
     jmp bootstrap       ; 与0x90共同构成BS_jmpBoot字段（JMP即0xeb），跳转到boostrap以进一步启动bootloader
     db 0x90             ; BS_jmpBoot字段      offset=0，3字节，根据微软文档描述，对应于x86的跳转指令JMP，后跟一个8位立即数
     db "SIMPLEOS"       ; BS_OEMName字段      offset=3，8字节，一般记录格式化改卷的操作系统名称（SIMPLEOS）
-    dw 512              ; BPB_BytsPerSec字段  offset=11，2字节（WORD），每个扇区（sector）大小，设置为512字节
+    dw SECTOR_SIZE              ; BPB_BytsPerSec字段  offset=11，2字节（WORD），每个扇区（sector）大小，设置为512字节
     db 1                ; BPB_SecPerClus字段  offset=13，1字节，每个簇的大小（单位为扇区），设置为1个扇区
     dw 1                ; BPB_RsvdSecCnt字段  offset=14，1字，保留用于对齐的扇区数量，一般与簇的大小相同
     db 2                ; BPB_NumFATs字段     offset=16，1字节，卷中的文件分区表数量，一般取2
@@ -35,32 +35,47 @@ bootstrap:
 ;; boot loader在磁盘中的位置为0x0'8200，低16位表示段内地址（BX），高4位标识段地址（ES）
     mov ax, BOOTLOADER_BASE ; boot loader在磁盘中的位置
 ;; 读磁盘所需参数
-    mov es, ax ; 缓冲区段地址
-    mov ah, 0x02 ; int 13h, function 02h
-    mov al, 1 ; 读取一个扇区
-    mov bx, 0 ; 缓冲区偏移量 软盘读出的数据装载到内存的位置为es << 4 + bx
-    mov ch, 0 ; 柱面号
-    mov cl, 2 ; 扇区号
-    mov dh, 0 ; 磁头号
+;; AH = 0x02表示读磁盘操作 AH=0x0d表示复位磁盘操作
+;; ES, BX寄存器共同构成一个512字节扇区调入内存的地址，在这里BX始终为0，表示从段的起始字节处写入
+;; DL:=驱动器号 DH:=磁头号（盘片）CH:=扇区号 CL:=扇区号
+;; EFLAGS.CF标识读盘成功与否，成功：0，失败：1（有进位则读盘失败）
+read_disk_init:
+    mov es, ax ; 初始段为0
+    mov bx, 0 ; 缓冲区偏移量始终保持为0表示从段起始字节处写入
     mov dl, 0x00 ; 驱动器号
-    mov si, 0 ; 读取磁盘的失败次数
+    mov dh, 0 ; 磁头号
+    mov ch, 0 ; 柱面号
+    mov cl, 2 ; 准备读取第二个扇区到内存
+    mov si, 0
 ;; 读取磁盘
 read_disk:
+    mov ah, 0x02 ; int 13h, function 02h表示磁盘中断
+    mov al, 1    ; 每次读取一个扇区
     int 0x13 ; 磁盘中断，进行读磁盘操作
-    jnc welcome ; EFLAGS.CF寄存器大小为1位，保存进位信息，这里用来指示读盘操作是否成功（0）
-    add si, 1 ; 失败次数增加1
+read_sector_success:
+    jnc read_next_sector ; 成功读取一个扇区，转而读取下一个
+read_sector_fail:
+    add si, 1 ; 读取扇区失败，失败次数增加1
     cmp si, MAX_IO_FAILURE_TIMES ; 比较si和最大允许的失败次数
-    jae error
-;; 复位磁盘状态
-reset_disk:
-    mov ah, 0x00
-    mov dl, 0x00
-    int 0x13 ; reset
+    jae error ; 达到最大允许的失败次数，转错误
 ;; 再次尝试读取磁盘
 retry_read_disk:
+;; AH:=0x0d DL:=驱动器号 表示重置磁盘
     mov ah, 0x0d
-    mov dl, 0x00
+    int 0x13 ; reset    
     jmp read_disk
+;; 成功读取磁盘一个扇区到内存中，将ES后移一个扇区的大小，读取下一个扇区到内存
+read_next_sector: ; 读取成功，继续读取下一个扇区
+    mov ax, es ; 保存当前段地址
+    add ax, SECTOR_SIZE >> 4 ; 后移一个段（段地址为ES << 4，故此处要先右移4位）
+    mov es, ax ; 更新ES寄存器
+    add cl, 1 ; 继续读取下一个扇区
+    cmp cl, 18 ; 读取到第18个（含第18个）扇区
+    jbe read_disk
+    jmp read_disk_success
+read_disk_success:
+    mov si, welcome
+    jmp prompt
 prompt:
     mov al, [si] ; 取出一个字符
     add si, 1 ; SI指向下一个字符
@@ -71,11 +86,9 @@ prompt:
     mov bl, 0x04 ; 颜色
     int 0x10 ; BIOS中断，调用显卡
     jmp prompt
-
 fin:
     hlt ; 待机，避免CPU空转吃满CPU
     jmp fin ; 无限循环
-
 welcome:
     mov si, welcome_banner
     jmp prompt
