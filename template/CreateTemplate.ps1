@@ -1,0 +1,1 @@
+&"./disk/CreateDiskImages.ps1"

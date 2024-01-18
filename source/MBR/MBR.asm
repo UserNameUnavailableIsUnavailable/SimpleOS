@@ -1,13 +1,13 @@
 ; 以下引导程序参考Microsoft FAT Specification设计
 
-%include "./include/boot.asm"
+%include "MBR_Attributes.asm"
 org MBR_BASE                      ; 用于定位到MBR
 ;; FAT文件系统引导扇区（512B）
 BOOT_SECTOR:
     jmp bootstrap                 ; 与0x90共同构成BS_jmpBoot字段（JMP即0xeb），跳转到boostrap以进一步启动bootloader
     db 0x90                       ; BS_jmpBoot字段      offset=0，3字节，根据微软文档描述，对应于x86的跳转指令JMP，后跟一个8位立即数
     db "SIMPLEOS"                 ; BS_OEMName字段      offset=3，8字节，一般记录格式化改卷的操作系统名称（SIMPLEOS）
-    dw DISK_SECTOR_SIZE                ; BPB_BytsPerSec字段  offset=11，2字节（WORD），每个扇区（sector）大小，设置为512字节
+    dw DISK_SECTOR_SIZE           ; BPB_BytsPerSec字段  offset=11，2字节（WORD），每个扇区（sector）大小，设置为512字节
     db 1                          ; BPB_SecPerClus字段  offset=13，1字节，每个簇的大小（单位为扇区），设置为1个扇区
     dw 1                          ; BPB_RsvdSecCnt字段  offset=14，1字，保留用于对齐的扇区数量，一般与簇的大小相同
     db 2                          ; BPB_NumFATs字段     offset=16，1字节，卷中的文件分区表数量，一般取2

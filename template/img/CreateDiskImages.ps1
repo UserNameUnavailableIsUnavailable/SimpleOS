@@ -1,0 +1,1 @@
+Start-Process -FilePath bximage -ArgumentList "-q -func=create -fd=1.44M a.img"
