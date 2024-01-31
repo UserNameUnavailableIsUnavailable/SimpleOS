@@ -1,1 +1,1 @@
-bochsdbg -f "C:/Users/Silve/Develop/SimpleOS/bochsrc" -log "bochs.log"
+bochsdbg -f "C:/Users/Silve/Develop/SimpleOS/config/bochsrc" -log "bochs.log"

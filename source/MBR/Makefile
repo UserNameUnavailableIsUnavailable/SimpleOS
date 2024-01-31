@@ -1,10 +1,14 @@
-SHELL?=pwsh.exe
 .SHELLFLAGS?=-NoProfile -Command
 MODULE:=MBR
-VPATH:=$(SOURCE_PATH)/MBR
-MBR.bin: MBR.asm
-	@echo $(SHELL)
+VPATH:=$(SOURCE_PATH)/$(MODULE)
+
+.PHONY: clean
+
+MBR.bin: $(BUILD_PATH)/$(MODULE) MBR.asm
+	nasm -i "$(SOURCE_PATH)/include" "$(SOURCE_PATH)/$(MODULE)/MBR.asm" -o "$(BUILD_PATH)/$(MODULE)/MBR.bin"
+
+$(BUILD_PATH)/$(MODULE):
 	New-Item -Type Directory -Force -Path "$(BUILD_PATH)/$(MODULE)"
-	nasm -i "$(SOURCE_PATH)" "$(SOURCE_PATH)/$(MODULE)/MBR.asm" -o "$(BUILD_PATH)/$(MODULE)/MBR.bin"
-clean:
+
+clean: $(BUILD_PATH)/MBR
 	Remove-Item -Force -Recurse "$(BUILD_PATH)/MBR"

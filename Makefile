@@ -20,6 +20,9 @@ export BUILD_PATH := $(ROOT)/$(BUILD)
 # 测试路径
 TEST=test
 export TEST_PATH := $(ROOT)/$(TEST)
+# 模板路径
+TEMPLATE=template
+TEMPLATE_PATH = $(ROOT)/$(TEMPLATE)
 # 磁盘属性
 DISK_FILE := fd_1.44M.img
 # 操作系统镜像文件
@@ -30,24 +33,34 @@ BOCHS_CONF := bochsrc
 BOCHS_LOG := bochs.log
 # bochsdbg调试日志文件名称
 BOCHSDBG_LOG := bochsdbg.log
-MODULES :=  "MBR"
-VPATH:=$(CONFIG_PATH):$(BUILD_PATH)
+MODULES :=  MBR bootloader
+VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
 
-$(IMG_NAME): MBR/MBR.bin
+# all: 构建所有需要构建的模块
+# MODULES: 需要构建的各个模块
+# clean：清理解决方案
+
+.PHONY : all $(MODULES) clean
+
+$(IMG_NAME): MBR/MBR.bin bootloader/bootloader.bin
+	Copy-Item -Path "$(TEMPLATE_PATH)/$(DISK_FILE)" -Destination "$(BUILD_PATH)/$(IMG_NAME)"
 	dd if="$(BUILD_PATH)/MBR/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
+	dd if="$(BUILD_PATH)/bootloader/bootloader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=1 conv=notrunc
+	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
+	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
 
-	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CURDIR)$(CONF_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
+# 各个模块生成后，进行最终构建前的处理（暂时留空）
+all: $(MODULES)
 
-	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CURDIR)$(CONF_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
+# 对source目录下的各个模块进行生成
+$(MODULES) : $(BUILD)
+	$(MAKE) --directory="$(SOURCE_PATH)/$@" SHELL="$(SHELL)"
 
-all: | $(SOURCE) $(CONFIG) $(BUILD) $(TEST)
-	foreach ($$module in $(MODULES)) {$(MAKE) --directory="$(SOURCE_PATH)/$$module" SHELL="$(SHELL)"}
-
-clean:
-	Remove-Item -Force -Recurse "$(BUILD_PATH)"
-
-$(BUILD):
+$(BUILD) :
 	New-Item -Type Directory -Path "$(BUILD_PATH)"
 
-$(TEST):
+clean : $(BUILD_PATH)
+	Remove-Item -Force -Recurse "$(BUILD_PATH)"
+
+$(TEST) :
 	New-Item -Type Directory -Path "$(TEST_PATH)"
