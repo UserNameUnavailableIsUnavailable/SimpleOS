@@ -1,7 +1,7 @@
 ; 以下引导程序参考Microsoft FAT Specification设计
 
-%include "MBR_attributes.asm"
-%include "bootloader_attributes.asm"
+%include "MBR.S"
+%include "bootloader.S"
 ; org MBR_BASE                      ; 用于定位到MBR
 section MBR vstart=MBR_BASE
 ;; FAT文件系统引导扇区（512B）

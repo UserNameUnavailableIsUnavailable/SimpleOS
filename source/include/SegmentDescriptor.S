@@ -1,7 +1,7 @@
-BOOTLOADER_BASE      equ       (0x900) ; bootloader内存装载位置（实模式）
-BOOTLOADER_BEGIN_SECTOR equ (0x02) ; bootloader起始扇区
-
-; SEGMENT Descriptor
+; 段相关参数
+%ifndef SEGMENT_DESCRIPTOR
+%define SEGMENT_DESCRIPTOR
+; Segment Descriptor
 ;; 平坦模型，地址从0开始
 SEGMENT_DESCRITOR_BASE equ (0)
 ;; 段大小限制，平坦模型，32位全1，4 GiB
@@ -21,9 +21,4 @@ SEGMENT_DEXCRIPTION_AVAILABLE equ (0b1 << 52) ; available bit for OS
 SEGMENT_DESCRIPTOR_LONG equ (0b1 << 53) ; 64-bit code (L set), else (L clear)
 SEGMENT_DESCRIPTOR_DEFAULT32_BIG equ (0b1 << 54) ; D/B Flag
 SEGMENT_DESCRIPTOR_4KiB_GRANULARITY equ (0b1 << 55) ; G Flag (4 KiB Granularity if set)
-
-; Segment selector
-;; 请求特权级（Request Privilege Level）
-SEGMENT_SELECTOR_RPL_USER equ (0b11) ;; user mode, kernel mode by default
-;; 是否 LDT
-SEGMENT_SELECTOR_DESCRIPTOR_LDT equ (0b1 << 2)
+%endif
