@@ -31,6 +31,39 @@ GDT_LIMIT dw (GDT_SIZE - 1)
 PTR_GDT dw GDT_LIMIT ; GDT 占用空间
     dd GDT_BASE ; GDT 基址
 
+DETECT_MEMORY:
+;; BIOS INT 0x15 SUBROUTINE 0xe820
+;; EAX := 0xe820
+;; EBX := 0/next_ards
+;; ES:DI := buffer
+;; ECX := ARDS_SIZE
+;; EDX := "SMAP"
+INITIALIZE_0X15_0XE820
+    mov eax, 0xe820
+    xor ebx, ebx
+    xor cx, cx
+    mov es, cx ; clear ES
+    mov di, ARDST_BASE ; base address of ARDS Table
+    mov ecx, ARDS_SIZE
+    mov edx, "SMAP"
+    xor si, si ; counter, from 0 to (ARDST_SIZE / ARDS_SIZE)
+GET_MEMORY_INFO:
+    int 0x15
+    jc GET_MEMORY_INFO_FAILED
+    inc si
+    cmp si, ARDST_SIZE / ARDS_SIZE ; ARDS Table is full
+    je GET_MEMORY_INFO_OK
+    cmp ebx, 0 ; All ARDS are returned
+    je GET_MEMORY_INFO_OK
+    mov eax, 0xe820 ; EAX will be set to "SMAP", so reset EAX to 0xe820 for next int
+    add di, ARDS_SIZE ; update di for next iteration
+    jmp GET_MEMORY_INFO
+GET_MEMORY_INFO_FAILED:
+    ; panic mode
+GET_MEMORY_INFO_OK:
+    ; go on
+cmp si, ARDST_SIZE / ARDS_SIZE
+jbe GET_MEMORY_INFO
 ; 进入保护模式
 ENTER_PROTECTED_MODE:
 ENABLE_20:
