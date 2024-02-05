@@ -113,18 +113,19 @@
     40                              <3> ; 段描述符
     41                              <3> %define CODE_SEGMENT_DESCRIPTOR  SEGMENT_DESCRIPTOR_LIMIT | SEGMENT_DESCRITOR_BASE | SEGMENT_DESCRIPTOR_TYPE_CODE | SEGMENT_DESCRIPTOR_TYPE_ACCESSED | SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY   
     42                              <3> %define DATA_SEGMENT_DESCRIPTOR  SEGMENT_DESCRIPTOR_LIMIT | SEGMENT_DESCRITOR_BASE | SEGMENT_DESCRIPTOR_TYPE_WRITE_READ | SEGMENT_DESCRIPTOR_TYPE_ACCESSED | SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY
-    43                              <3> %define VIDEO_SEGMENT_DESCRIPTOR  SEGMENT_DESCRIPTOR_LIMIT | SEGMENT_DESCRITOR_BASE | SEGMENT_DESCRIPTOR_TYPE_WRITE_READ
+    43                              <3> %define GRAPHIC_TEXT_MODE_DATA_SEGMENT_DESCRIPTOR (0x0007) | (0x8000 << 16) | (0x0B << 32) | (0x00 << 56) | SEGMENT_DESCRIPTOR_TYPE_WRITE_READ |  SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY
     44                              <3> ; 段选择子
     45                              <3> %define SEGMENT_SELECTOR_CODE  (0x1 << 3)
     46                              <3> %define SEGMENT_SELECTOR_DATA  (0x2 << 3)
-    47                              <3> ;GDT
-    48                              <3> ; GDT 占用字节数
-    49                              <3> %define GDT_SIZE  (128 * SEGMENT_DESCRIPTOR_SIZE) 
-    50                              <3> ; GDT 内最大偏移量限制
-    51                              <3> %define GDT_LIMIT  (GDT_SIZE - 1) 
-    52                              <3> ; GDTR 占用6字节
-    53                              <3> %define GDTR_SIZE  (6) 
-    54                              <3> %endif
+    47                              <3> %define SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE (0x3 << 3)
+    48                              <3> ;GDT
+    49                              <3> ; GDT 占用字节数
+    50                              <3> %define GDT_SIZE  (128 * SEGMENT_DESCRIPTOR_SIZE) 
+    51                              <3> ; GDT 内最大偏移量限制
+    52                              <3> %define GDT_LIMIT  (GDT_SIZE - 1) 
+    53                              <3> ; GDTR 占用6字节
+    54                              <3> %define GDTR_SIZE  (6) 
+    55                              <3> %endif
      6                              <2> ; 栈：0x800以下
      7                              <2> ; 代码段：0x800 ~ 0x900，offset = 0
      8                              <2> ; 数据段：0x900 ~ 0xd00，offset = 0x100
@@ -155,7 +156,7 @@
     33                              <2> %endif
      5                              <1> section bootloader.code vstart=(BOOTLOADER_BASE + BOOTLOADER_CODE_OFFSET)
      6                              <1> jmp DetectMemory
-     6 00000000 EB17                <1>  ;;; jmp DetectMemory
+     6 00000000 EB45                <1>  ;;; jmp DetectMemory
      7                              <1> %include "BIOS-Utility/BIOS_Prompt.asm"
      1                              <2> %ifndef BIOS_PROMPT_ASM
      2                              <2> %define BIOS_PROMPT_ASM
@@ -202,144 +203,274 @@
      5                              <2>     jmp CPU_Halt
      5 00000017 EBFD                <2>  ;;;  jmp CPU_Halt
      6                              <2> %endif
-     9                              <1> DetectMemory:
-     9                              <1>  ;;; DetectMemory:
-    10                              <1> Initialize_0x15_0xE820:
-    10                              <1>  ;;; Initialize_0x15_0xE820:
-    11                              <1>     mov eax, 0xE820
-    11 00000019 66B820E80000        <1>  ;;;  mov eax, 0xE820
-    12                              <1>     xor ebx, ebx
-    12 0000001F 6631DB              <1>  ;;;  xor ebx, ebx
-    13                              <1>     xor cx, cx
-    13 00000022 31C9                <1>  ;;;  xor cx, cx
-    14                              <1>     mov es, cx ; clear ES
-    14 00000024 8EC1                <1>  ;;;  mov es, cx
-    15                              <1>     mov di, BOOTLOADER_ARDST_BASE ; base address of ARDS Table
-    15 00000026 BF000A              <1>  ;;;  mov di, ((0x800) + (((0x00) + (0x200))))
-    16                              <1>     mov ecx, ARDS_SIZE
-    16 00000029 66B914000000        <1>  ;;;  mov ecx, (20)
-    17                              <1>     mov edx, "PAMS" ; "SMAP" 小端字节序
-    17 0000002F 66BA50414D53        <1>  ;;;  mov edx, "PAMS"
-    18                              <1>     xor si, si ; counter, from 0 to (ARDST_SIZE / ARDS_SIZE)
-    18 00000035 31F6                <1>  ;;;  xor si, si
-    19                              <1> GetMemoryInfo:
-    19                              <1>  ;;; GetMemoryInfo:
-    20                              <1>     int 0x15
-    20 00000037 CD15                <1>  ;;;  int 0x15
-    21                              <1>     jc GetMemoryInfoError
-    21 00000039 721C                <1>  ;;;  jc GetMemoryInfoError
-    22                              <1>     inc dword [BOOTLOADER_ARDS_COUNT_BASE]
-    22 0000003B 66FF06900B          <1>  ;;;  inc dword [((0x800) + ((((0x00) + (0x200))) + (20 * (20))))]
-    23                              <1>     inc si
-    23 00000040 46                  <1>  ;;;  inc si
-    24                              <1>     cmp si, ARDST_SIZE / ARDS_SIZE ; ARDS Table is full
-    24 00000041 83FE14              <1>  ;;;  cmp si, (20 * (20)) / (20)
-    25                              <1>     je GetMemoryInfoOK
-    25 00000044 7443                <1>  ;;;  je GetMemoryInfoOK
-    26                              <1>     cmp ebx, 0 ; All ARDS are returned
-    26 00000046 6683FB00            <1>  ;;;  cmp ebx, 0
+     9                              <1> %include "Graphics/PrintText.asm"
+     1                              <2> %ifndef PRINT_TEXT_ASM
+     2                              <2> %define PRINT_TEXT_ASM
+     3                              <2> %include "bootloader/Segmentation.S"
+     1                              <3> ; 段相关参数
+     2                              <3> %ifndef SEGMENTATION_S
+     3                              <3> %define SEGMENTATION_S
+     4                              <3> ; Segment Descriptor
+     5                              <3> ;; 段描述符大小为4字节
+     6                              <3> %define SEGMENT_DESCRIPTOR_SIZE  (4)
+     7                              <3> ;; 平坦模型，地址从0开始
+     8                              <3> %define SEGMENT_DESCRITOR_BASE  (0)
+     9                              <3> ;; 段大小限制，平坦模型，32位全1，4 GiB
+    10                              <3> %define SEGMENT_DESCRIPTOR_LIMIT  ((0b1111 << 48) | 0xffff) 
+    11                              <3> ;; Type字段，共四位，以下字段分别对应这四位，根据需要设定
+    12                              <3> ; accessed
+    13                              <3> %define SEGMENT_DESCRIPTOR_TYPE_ACCESSED  (0b1 << 40)
+    14                              <3> ; writable for data and readable for code (writable indicates readable)
+    15                              <3> %define SEGMENT_DESCRIPTOR_TYPE_WRITE_READ  (0b1 << 41) 
+    16                              <3> ; expand-down for data or conforming for code
+    17                              <3> %define SEGMENT_DESCRIPTOR_TYPE_EXPAND_CONFORM  (0b1 << 42) 
+    18                              <3> ; code (#11 = 1) or data (#11 = 0)
+    19                              <3> %define SEGMENT_DESCRIPTOR_TYPE_CODE  (0b1 << 43) 
+    20                              <3> ;; code/data（S=1）或 SYSTEM（S=0）段 segment for code/data (S set) or system (S clear)
+    21                              <3> %define SEGMENT_DESCRIPTOR_S_CODEDATA  (0b1 << 44) 
+    22                              <3> ;; 描述符特权级（只使用两种特权级，对应目态和管态）user mode, kernel mode by default
+    23                              <3> %define SEGMENT_DESCRIPTOR_DPL_USER  (0b11 << 45) 
+    24                              <3> ;; 段是否在内存中 present (P set), not present (P clear)
+    25                              <3> %define SEGMENT_DESCRIPTOR_PRESENT  (0b1 << 47) 
+    26                              <3> ; available bit for OS
+    27                              <3> %define SEGMENT_DEXCRIPTION_AVAILABLE  (0b1 << 52) 
+    28                              <3> ; 64-bit code (L set), else (L clear)
+    29                              <3> %define SEGMENT_DESCRIPTOR_LONG  (0b1 << 53) 
+    30                              <3> ; D/B Flag
+    31                              <3> %define SEGMENT_DESCRIPTOR_DEFAULT32_BIG  (0b1 << 54) 
+    32                              <3> ; G Flag (4 KiB Granularity if set)
+    33                              <3> %define SEGMENT_DESCRIPTOR_4KiB_GRANULARITY  (0b1 << 55) 
+    34                              <3> ; Segment selector
+    35                              <3> ;; 请求特权级（Rest Privilege Level）
+    36                              <3> ;; user mode, kernel mode by default
+    37                              <3> %define SEGMENT_SELECTOR_RPL_USER  (0b11) 
+    38                              <3> ;; 是否 LDT
+    39                              <3> %define SEGMENT_SELECTOR_DESCRIPTOR_LDT  (0b1 << 2)
+    40                              <3> ; 段描述符
+    41                              <3> %define CODE_SEGMENT_DESCRIPTOR  SEGMENT_DESCRIPTOR_LIMIT | SEGMENT_DESCRITOR_BASE | SEGMENT_DESCRIPTOR_TYPE_CODE | SEGMENT_DESCRIPTOR_TYPE_ACCESSED | SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY   
+    42                              <3> %define DATA_SEGMENT_DESCRIPTOR  SEGMENT_DESCRIPTOR_LIMIT | SEGMENT_DESCRITOR_BASE | SEGMENT_DESCRIPTOR_TYPE_WRITE_READ | SEGMENT_DESCRIPTOR_TYPE_ACCESSED | SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY
+    43                              <3> %define GRAPHIC_TEXT_MODE_DATA_SEGMENT_DESCRIPTOR (0x0007) | (0x8000 << 16) | (0x0B << 32) | (0x00 << 56) | SEGMENT_DESCRIPTOR_TYPE_WRITE_READ |  SEGMENT_DESCRIPTOR_S_CODEDATA | SEGMENT_DESCRIPTOR_PRESENT | SEGMENT_DESCRIPTOR_DEFAULT32_BIG | SEGMENT_DESCRIPTOR_4KiB_GRANULARITY
+    44                              <3> ; 段选择子
+    45                              <3> %define SEGMENT_SELECTOR_CODE  (0x1 << 3)
+    46                              <3> %define SEGMENT_SELECTOR_DATA  (0x2 << 3)
+    47                              <3> %define SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE (0x3 << 3)
+    48                              <3> ;GDT
+    49                              <3> ; GDT 占用字节数
+    50                              <3> %define GDT_SIZE  (128 * SEGMENT_DESCRIPTOR_SIZE) 
+    51                              <3> ; GDT 内最大偏移量限制
+    52                              <3> %define GDT_LIMIT  (GDT_SIZE - 1) 
+    53                              <3> ; GDTR 占用6字节
+    54                              <3> %define GDTR_SIZE  (6) 
+    55                              <3> %endif
+     4                              <2> ; 在保护模式下使用
+     5                              <2> ; 以同一种颜色打印字符
+     6                              <2> ; Graphics.PrintText(void* pBuf, const unsigned char* pStr, unsigned DWORD dwColor)
+     7                              <2> [bits 32]
+     7                              <2>  ;;; [bits 32]
+     8                              <2> Graphics.PrintText:
+     8                              <2>  ;;; Graphics.PrintText:
+     9                              <2>     push ebp
+     9 00000019 55                  <2>  ;;;  push ebp
+    10                              <2>     mov ebp, esp ; 栈底
+    10 0000001A 89E5                <2>  ;;;  mov ebp, esp
+    11                              <2>     push eax ; 保存字符和颜色
+    11 0000001C 50                  <2>  ;;;  push eax
+    12                              <2>     push gs ; 段选择子
+    12 0000001D 0FA8                <2>  ;;;  push gs
+    13                              <2>     push ebx ; 显存地址
+    13 0000001F 53                  <2>  ;;;  push ebx
+    14                              <2>     push esi ; 字符地址
+    14 00000020 56                  <2>  ;;;  push esi
+    15                              <2>     mov ax, SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE
+    15 00000021 66B81800            <2>  ;;;  mov ax, (0x3 << 3)
+    16                              <2>     mov gs, ax
+    16 00000025 8EE8                <2>  ;;;  mov gs, ax
+    17                              <2>     mov ah, [ebp + 16] ; 高位保存颜色
+    17 00000027 8A6510              <2>  ;;;  mov ah, [ebp + 16]
+    18                              <2>     mov esi, [ebp + 12] ; 字符串首地址
+    18 0000002A 8B750C              <2>  ;;;  mov esi, [ebp + 12]
+    19                              <2>     mov ebx, [ebp + 8] ; 显存地址
+    19 0000002D 8B5D08              <2>  ;;;  mov ebx, [ebp + 8]
+    20                              <2> Graphics.PrintText.NextChar:
+    20                              <2>  ;;; Graphics.PrintText.NextChar:
+    21                              <2>     mov al, [esi] ; 取出一个字符
+    21 00000030 8A06                <2>  ;;;  mov al, [esi]
+    22                              <2>     inc esi
+    22 00000032 46                  <2>  ;;;  inc esi
+    23                              <2>     cmp al, 0x00 ; 是否为 NUL 字符
+    23 00000033 3C00                <2>  ;;;  cmp al, 0x00
+    24                              <2>     je Graphics.PrintText.Finish
+    24 00000035 7409                <2>  ;;;  je Graphics.PrintText.Finish
+    25                              <2>     mov [gs:ebx], ax ; 写入显存单元
+    25 00000037 65668903            <2>  ;;;  mov [gs:ebx], ax
+    26                              <2>     add ebx, 2
+    26 0000003B 83C302              <2>  ;;;  add ebx, 2
+    27                              <2>     jmp Graphics.PrintText.NextChar
+    27 0000003E EBF0                <2>  ;;;  jmp Graphics.PrintText.NextChar
+    28                              <2> Graphics.PrintText.Finish:
+    28                              <2>  ;;; Graphics.PrintText.Finish:
+    29                              <2>     pop esi
+    29 00000040 5E                  <2>  ;;;  pop esi
+    30                              <2>     pop ebx
+    30 00000041 5B                  <2>  ;;;  pop ebx
+    31                              <2>     pop gs
+    31 00000042 0FA9                <2>  ;;;  pop gs
+    32                              <2>     pop eax
+    32 00000044 58                  <2>  ;;;  pop eax
+    33                              <2>     pop ebp
+    33 00000045 5D                  <2>  ;;;  pop ebp
+    34                              <2>     ret
+    34 00000046 C3                  <2>  ;;;  ret
+    35                              <2> %endif
+    10                              <1> [bits 16]
+    10                              <1>  ;;; [bits 16]
+    11                              <1> DetectMemory:
+    11                              <1>  ;;; DetectMemory:
+    12                              <1> Initialize_0x15_0xE820:
+    12                              <1>  ;;; Initialize_0x15_0xE820:
+    13                              <1>     mov eax, 0xE820
+    13 00000047 66B820E80000        <1>  ;;;  mov eax, 0xE820
+    14                              <1>     xor ebx, ebx
+    14 0000004D 6631DB              <1>  ;;;  xor ebx, ebx
+    15                              <1>     xor cx, cx
+    15 00000050 31C9                <1>  ;;;  xor cx, cx
+    16                              <1>     mov es, cx ; clear ES
+    16 00000052 8EC1                <1>  ;;;  mov es, cx
+    17                              <1>     mov di, BOOTLOADER_ARDST_BASE ; base address of ARDS Table
+    17 00000054 BF000A              <1>  ;;;  mov di, ((0x800) + (((0x00) + (0x200))))
+    18                              <1>     mov ecx, ARDS_SIZE
+    18 00000057 66B914000000        <1>  ;;;  mov ecx, (20)
+    19                              <1>     mov edx, "PAMS" ; "SMAP" 小端字节序
+    19 0000005D 66BA50414D53        <1>  ;;;  mov edx, "PAMS"
+    20                              <1>     xor si, si ; counter, from 0 to (ARDST_SIZE / ARDS_SIZE)
+    20 00000063 31F6                <1>  ;;;  xor si, si
+    21                              <1> GetMemoryInfo:
+    21                              <1>  ;;; GetMemoryInfo:
+    22                              <1>     int 0x15
+    22 00000065 CD15                <1>  ;;;  int 0x15
+    23                              <1>     jc GetMemoryInfoError
+    23 00000067 721C                <1>  ;;;  jc GetMemoryInfoError
+    24                              <1>     inc dword [BOOTLOADER_ARDS_COUNT_BASE]
+    24 00000069 66FF06900B          <1>  ;;;  inc dword [((0x800) + ((((0x00) + (0x200))) + (20 * (20))))]
+    25                              <1>     inc si
+    25 0000006E 46                  <1>  ;;;  inc si
+    26                              <1>     cmp si, ARDST_SIZE / ARDS_SIZE ; ARDS Table is full
+    26 0000006F 83FE14              <1>  ;;;  cmp si, (20 * (20)) / (20)
     27                              <1>     je GetMemoryInfoOK
-    27 0000004A 743D                <1>  ;;;  je GetMemoryInfoOK
-    28                              <1>     mov eax, 0xe820 ; EAX will be set to "SMAP", so reset EAX to 0xe820 for next int
-    28 0000004C 66B820E80000        <1>  ;;;  mov eax, 0xe820
-    29                              <1>     add di, ARDS_SIZE ; update di for next iteration
-    29 00000052 83C714              <1>  ;;;  add di, (20)
-    30                              <1>     jmp GetMemoryInfo
-    30 00000055 EBE0                <1>  ;;;  jmp GetMemoryInfo
-    31                              <1> 
-    32                              <1> GetMemoryInfoError:
-    32                              <1>  ;;; GetMemoryInfoError:
-    33                              <1>     mov si, MSG_GET_MEMORY_INFO_ERR
-    33 00000057 BE[5F00]            <1>  ;;;  mov si, MSG_GET_MEMORY_INFO_ERR
-    34                              <1>     call BIOS_Prompt
-    34 0000005A E8A5FF              <1>  ;;;  call BIOS_Prompt
-    35                              <1>     jmp CPU_Halt
-    35 0000005D EBB7                <1>  ;;;  jmp CPU_Halt
-    36                              <1> MSG_GET_MEMORY_INFO_ERR:
-    36                              <1>  ;;; MSG_GET_MEMORY_INFO_ERR:
-    37                              <1>     db "[ERR] Failed to get memory information.", 0x0d, 0x0a, 0x00
-    37 0000005F 5B4552525D20466169- <1>  ;;;  db "[ERR] Failed to get memory information.", 0x0d, 0x0a, 0x00
-    37 00000068 6C656420746F206765- <1>
-    37 00000071 74206D656D6F727920- <1>
-    37 0000007A 696E666F726D617469- <1>
-    37 00000083 6F6E2E0D0A00        <1>
-    38                              <1> GetMemoryInfoOK:
-    38                              <1>  ;;; GetMemoryInfoOK:
-    39                              <1>     mov si, MSG_GET_MEMORY_INFO_OK
-    39 00000089 BE[9100]            <1>  ;;;  mov si, MSG_GET_MEMORY_INFO_OK
-    40                              <1>     call BIOS_Prompt
-    40 0000008C E873FF              <1>  ;;;  call BIOS_Prompt
-    41                              <1>     jmp EnterProtectedMode
-    41 0000008F EB2C                <1>  ;;;  jmp EnterProtectedMode
-    42                              <1> MSG_GET_MEMORY_INFO_OK:
-    42                              <1>  ;;; MSG_GET_MEMORY_INFO_OK:
-    43                              <1>     db "[OK] Successfully get memory information.", 0x0d, 0x0a, 0x00
-    43 00000091 5B4F4B5D2053756363- <1>  ;;;  db "[OK] Successfully get memory information.", 0x0d, 0x0a, 0x00
-    43 0000009A 65737366756C6C7920- <1>
-    43 000000A3 676574206D656D6F72- <1>
-    43 000000AC 7920696E666F726D61- <1>
-    43 000000B5 74696F6E2E0D0A00    <1>
-    44                              <1> ; 进入保护模式
-    45                              <1> EnterProtectedMode:
-    45                              <1>  ;;; EnterProtectedMode:
-    46                              <1> EnableAddr20:
-    46                              <1>  ;;; EnableAddr20:
-    47                              <1> ;; 打开20号地址线
-    48                              <1>     in al, 0x92
-    48 000000BD E492                <1>  ;;;  in al, 0x92
-    49                              <1>     or al, 0b0000_0010
-    49 000000BF 0C02                <1>  ;;;  or al, 0b0000_0010
-    50                              <1>     out 0x92, al
-    50 000000C1 E692                <1>  ;;;  out 0x92, al
-    51                              <1> ;; 加载 GDT
-    52                              <1> LoadGDT:
-    52                              <1>  ;;; LoadGDT:
-    53                              <1>     lgdt [BOOTLOADER_PTRGDT_BASE]
-    53 000000C3 0F0116940D          <1>  ;;;  lgdt [((0x800) + ((((((0x00) + (0x200))) + (20 * (20))) + 4) + (128 * (4))))]
-    54                              <1> ;; cr0 第一位置位
-    55                              <1> EnableCR0ProtectionBit:
-    55                              <1>  ;;; EnableCR0ProtectionBit:
-    56                              <1>     mov eax, cr0
-    56 000000C8 0F20C0              <1>  ;;;  mov eax, cr0
-    57                              <1>     or eax, 0b0000_0001
-    57 000000CB 6683C801            <1>  ;;;  or eax, 0b0000_0001
-    58                              <1>     mov cr0, eax
-    58 000000CF 0F22C0              <1>  ;;;  mov cr0, eax
-    59                              <1> RefreshPipeline:
-    59                              <1>  ;;; RefreshPipeline:
-    60                              <1>     jmp dword SEGMENT_SELECTOR_CODE:Update
-    60 000000D2 66EA[DA000000]0800  <1>  ;;;  jmp dword (0x1 << 3):Update
-    61                              <1> [bits 32] ; 32 位代码
-    61                              <1>  ;;; [bits 32]
-    62                              <1> Update:
-    62                              <1>  ;;; Update:
-    63                              <1>     mov ax, SEGMENT_SELECTOR_DATA
-    63 000000DA 66B81000            <1>  ;;;  mov ax, (0x2 << 3)
-    64                              <1>     mov ds, ax
-    64 000000DE 8ED8                <1>  ;;;  mov ds, ax
-    65                              <1>     mov es, ax
-    65 000000E0 8EC0                <1>  ;;;  mov es, ax
-    66                              <1>     mov ss, ax
-    66 000000E2 8ED0                <1>  ;;;  mov ss, ax
-    67                              <1>     mov esp, BOOTLOADER_BASE
-    67 000000E4 BC00080000          <1>  ;;;  mov esp, (0x800)
-    68                              <1>     mov si, MSG_ENTER_PROTECTED_MODE_OK
-    68 000000E9 66BE[F200]          <1>  ;;;  mov si, MSG_ENTER_PROTECTED_MODE_OK
-    69                              <1>     ; call BIOS_Prompt
-    70                              <1>     jmp CPU_Halt
-    70 000000ED E924FFFFFF          <1>  ;;;  jmp CPU_Halt
-    71                              <1> MSG_ENTER_PROTECTED_MODE_OK:
-    71                              <1>  ;;; MSG_ENTER_PROTECTED_MODE_OK:
-    72                              <1>     db "[OK] Successfully enter into protected mode.", 0x0d, 0x0a, 0x00
-    72 000000F2 5B4F4B5D2053756363- <1>  ;;;  db "[OK] Successfully enter into protected mode.", 0x0d, 0x0a, 0x00
-    72 000000FB 65737366756C6C7920- <1>
-    72 00000104 656E74657220696E74- <1>
-    72 0000010D 6F2070726F74656374- <1>
-    72 00000116 6564206D6F64652E0D- <1>
-    72 0000011F 0A00                <1>
-    73                              <1> times (BOOTLOADER_CODE_SIZE - ($ - $$)) db 0
-    73 00000121 00<rep DFh>         <1>  ;;; times ((0x200) - ($ - $$)) db 0
-    74                              <1> %endif
+    27 00000072 7443                <1>  ;;;  je GetMemoryInfoOK
+    28                              <1>     cmp ebx, 0 ; All ARDS are returned
+    28 00000074 6683FB00            <1>  ;;;  cmp ebx, 0
+    29                              <1>     je GetMemoryInfoOK
+    29 00000078 743D                <1>  ;;;  je GetMemoryInfoOK
+    30                              <1>     mov eax, 0xe820 ; EAX will be set to "SMAP", so reset EAX to 0xe820 for next int
+    30 0000007A 66B820E80000        <1>  ;;;  mov eax, 0xe820
+    31                              <1>     add di, ARDS_SIZE ; update di for next iteration
+    31 00000080 83C714              <1>  ;;;  add di, (20)
+    32                              <1>     jmp GetMemoryInfo
+    32 00000083 EBE0                <1>  ;;;  jmp GetMemoryInfo
+    33                              <1> 
+    34                              <1> GetMemoryInfoError:
+    34                              <1>  ;;; GetMemoryInfoError:
+    35                              <1>     mov si, MSG_GET_MEMORY_INFO_ERR
+    35 00000085 BE[8D00]            <1>  ;;;  mov si, MSG_GET_MEMORY_INFO_ERR
+    36                              <1>     call BIOS_Prompt
+    36 00000088 E877FF              <1>  ;;;  call BIOS_Prompt
+    37                              <1>     jmp CPU_Halt
+    37 0000008B EB89                <1>  ;;;  jmp CPU_Halt
+    38                              <1> MSG_GET_MEMORY_INFO_ERR:
+    38                              <1>  ;;; MSG_GET_MEMORY_INFO_ERR:
+    39                              <1>     db "[ERR] Failed to get memory information.", 0x0d, 0x0a, 0x00
+    39 0000008D 5B4552525D20466169- <1>  ;;;  db "[ERR] Failed to get memory information.", 0x0d, 0x0a, 0x00
+    39 00000096 6C656420746F206765- <1>
+    39 0000009F 74206D656D6F727920- <1>
+    39 000000A8 696E666F726D617469- <1>
+    39 000000B1 6F6E2E0D0A00        <1>
+    40                              <1> GetMemoryInfoOK:
+    40                              <1>  ;;; GetMemoryInfoOK:
+    41                              <1>     mov si, MSG_GET_MEMORY_INFO_OK
+    41 000000B7 BE[BF00]            <1>  ;;;  mov si, MSG_GET_MEMORY_INFO_OK
+    42                              <1>     call BIOS_Prompt
+    42 000000BA E845FF              <1>  ;;;  call BIOS_Prompt
+    43                              <1>     jmp EnterProtectedMode
+    43 000000BD EB2C                <1>  ;;;  jmp EnterProtectedMode
+    44                              <1> MSG_GET_MEMORY_INFO_OK:
+    44                              <1>  ;;; MSG_GET_MEMORY_INFO_OK:
+    45                              <1>     db "[OK] Successfully get memory information.", 0x0d, 0x0a, 0x00
+    45 000000BF 5B4F4B5D2053756363- <1>  ;;;  db "[OK] Successfully get memory information.", 0x0d, 0x0a, 0x00
+    45 000000C8 65737366756C6C7920- <1>
+    45 000000D1 676574206D656D6F72- <1>
+    45 000000DA 7920696E666F726D61- <1>
+    45 000000E3 74696F6E2E0D0A00    <1>
+    46                              <1> ; 进入保护模式
+    47                              <1> EnterProtectedMode:
+    47                              <1>  ;;; EnterProtectedMode:
+    48                              <1> EnableAddr20:
+    48                              <1>  ;;; EnableAddr20:
+    49                              <1> ;; 打开20号地址线
+    50                              <1>     in al, 0x92
+    50 000000EB E492                <1>  ;;;  in al, 0x92
+    51                              <1>     or al, 0b0000_0010
+    51 000000ED 0C02                <1>  ;;;  or al, 0b0000_0010
+    52                              <1>     out 0x92, al
+    52 000000EF E692                <1>  ;;;  out 0x92, al
+    53                              <1> ;; 加载 GDT
+    54                              <1> LoadGDT:
+    54                              <1>  ;;; LoadGDT:
+    55                              <1>     lgdt [BOOTLOADER_PTRGDT_BASE]
+    55 000000F1 0F0116940D          <1>  ;;;  lgdt [((0x800) + ((((((0x00) + (0x200))) + (20 * (20))) + 4) + (128 * (4))))]
+    56                              <1> ;; cr0 第一位置位
+    57                              <1> EnableCR0ProtectionBit:
+    57                              <1>  ;;; EnableCR0ProtectionBit:
+    58                              <1>     mov eax, cr0
+    58 000000F6 0F20C0              <1>  ;;;  mov eax, cr0
+    59                              <1>     or eax, 0b0000_0001
+    59 000000F9 6683C801            <1>  ;;;  or eax, 0b0000_0001
+    60                              <1>     mov cr0, eax
+    60 000000FD 0F22C0              <1>  ;;;  mov cr0, eax
+    61                              <1> RefreshPipeline:
+    61                              <1>  ;;; RefreshPipeline:
+    62                              <1>     jmp dword SEGMENT_SELECTOR_CODE:Update
+    62 00000100 66EA[08010000]0800  <1>  ;;;  jmp dword (0x1 << 3):Update
+    63                              <1> [bits 32] ; 32 位代码
+    63                              <1>  ;;; [bits 32]
+    64                              <1> Update:
+    64                              <1>  ;;; Update:
+    65                              <1>     mov ax, SEGMENT_SELECTOR_DATA
+    65 00000108 66B81000            <1>  ;;;  mov ax, (0x2 << 3)
+    66                              <1>     mov ds, ax
+    66 0000010C 8ED8                <1>  ;;;  mov ds, ax
+    67                              <1>     mov es, ax
+    67 0000010E 8EC0                <1>  ;;;  mov es, ax
+    68                              <1>     mov ss, ax
+    68 00000110 8ED0                <1>  ;;;  mov ss, ax
+    69                              <1>     mov esp, BOOTLOADER_BASE
+    69 00000112 BC00080000          <1>  ;;;  mov esp, (0x800)
+    70                              <1>     dwColor equ 0xA4
+    70                              <1>  ;;;  dwColor equ 0xA4
+    71                              <1>     push dword dwColor
+    71 00000117 68A4000000          <1>  ;;;  push dword dwColor
+    72                              <1>     push dword MSG_ENTER_PROTECTED_MODE_OK
+    72 0000011C 68[33010000]        <1>  ;;;  push dword MSG_ENTER_PROTECTED_MODE_OK
+    73                              <1>     push dword 3040
+    73 00000121 68E00B0000          <1>  ;;;  push dword 3040
+    74                              <1>     call Graphics.PrintText
+    74 00000126 E8EEFEFFFF          <1>  ;;;  call Graphics.PrintText
+    75                              <1>     add esp, 4 * 3
+    75 0000012B 83C40C              <1>  ;;;  add esp, 4 * 3
+    76                              <1>     ; call BIOS_Prompt
+    77                              <1>     jmp CPU_Halt
+    77 0000012E E9E3FEFFFF          <1>  ;;;  jmp CPU_Halt
+    78                              <1> MSG_ENTER_PROTECTED_MODE_OK:
+    78                              <1>  ;;; MSG_ENTER_PROTECTED_MODE_OK:
+    79                              <1>     db "[OK] Successfully enter into protected mode.", 0x00
+    79 00000133 5B4F4B5D2053756363- <1>  ;;;  db "[OK] Successfully enter into protected mode.", 0x00
+    79 0000013C 65737366756C6C7920- <1>
+    79 00000145 656E74657220696E74- <1>
+    79 0000014E 6F2070726F74656374- <1>
+    79 00000157 6564206D6F64652E00  <1>
+    80                              <1> times (BOOTLOADER_CODE_SIZE - ($ - $$)) db 0
+    80 00000160 00<rep A0h>         <1>  ;;; times ((0x200) - ($ - $$)) db 0
+    81                              <1> %endif
      2                                  %include "bootloader.data.asm"
      1                              <1> %ifndef BOOTLOADER_DATA_ASM
      2                              <1> %define BOOTLOADER_DATA_ASM
@@ -404,15 +535,17 @@
     13 0000019C FFFF00000099CF00    <1>  ;;; GDT_CODE: dq ((0b1111 << 48) | 0xffff) | (0) | (0b1 << 43) | (0b1 << 40) | (0b1 << 44) | (0b1 << 47) | (0b1 << 54) | (0b1 << 55)
     14                              <1> GDT_DATA: dq DATA_SEGMENT_DESCRIPTOR
     14 000001A4 FFFF00000093CF00    <1>  ;;; GDT_DATA: dq ((0b1111 << 48) | 0xffff) | (0) | (0b1 << 41) | (0b1 << 40) | (0b1 << 44) | (0b1 << 47) | (0b1 << 54) | (0b1 << 55)
-    15                              <1> times (GDT_SIZE - ($ - GDT_VOID)) db 0; 预留 GDT 表项空间，共计128个 GDT 表项
-    15 000001AC 00<rep 1E8h>        <1>  ;;; times ((128 * (4)) - ($ - GDT_VOID)) db 0
-    16                              <1> 
-    17                              <1> ;; 本段内容加载到 GDTR ，注意小端字节序
-    18                              <1> lpGDT dw GDT_LIMIT ; GDT 占用空间
-    18 00000394 FF01                <1>  ;;; lpGDT dw ((128 * (4)) - 1)
-    19                              <1>     dd BOOTLOADER_GDT_BASE ; GDT 基址
-    19 00000396 940B0000            <1>  ;;;  dd ((0x800) + (((((0x00) + (0x200))) + (20 * (20))) + 4))
-    20                              <1> 
-    21                              <1> times (BOOTLOADER_DATA_SIZE - ($ - $$)) db 0
-    21 0000039A 00<rep 66h>         <1>  ;;; times ((0x400) - ($ - $$)) db 0
-    22                              <1> %endif
+    15                              <1> GDT_GRAPHIC_TEXT_MODE: dq GRAPHIC_TEXT_MODE_DATA_SEGMENT_DESCRIPTOR
+    15 000001AC 070000800B92C000    <1>  ;;; GDT_GRAPHIC_TEXT_MODE: dq (0x0007) | (0x8000 << 16) | (0x0B << 32) | (0x00 << 56) | (0b1 << 41) | (0b1 << 44) | (0b1 << 47) | (0b1 << 54) | (0b1 << 55)
+    16                              <1> times (GDT_SIZE - ($ - GDT_VOID)) db 0; 预留 GDT 表项空间，共计128个 GDT 表项
+    16 000001B4 00<rep 1E0h>        <1>  ;;; times ((128 * (4)) - ($ - GDT_VOID)) db 0
+    17                              <1> 
+    18                              <1> ;; 本段内容加载到 GDTR ，注意小端字节序
+    19                              <1> lpGDT dw GDT_LIMIT ; GDT 占用空间
+    19 00000394 FF01                <1>  ;;; lpGDT dw ((128 * (4)) - 1)
+    20                              <1>     dd BOOTLOADER_GDT_BASE ; GDT 基址
+    20 00000396 940B0000            <1>  ;;;  dd ((0x800) + (((((0x00) + (0x200))) + (20 * (20))) + 4))
+    21                              <1> 
+    22                              <1> times (BOOTLOADER_DATA_SIZE - ($ - $$)) db 0
+    22 0000039A 00<rep 66h>         <1>  ;;; times ((0x400) - ($ - $$)) db 0
+    23                              <1> %endif

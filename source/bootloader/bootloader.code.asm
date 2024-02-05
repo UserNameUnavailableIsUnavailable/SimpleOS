@@ -6,6 +6,8 @@ section bootloader.code vstart=(BOOTLOADER_BASE + BOOTLOADER_CODE_OFFSET)
 jmp DetectMemory
 %include "BIOS-Utility/BIOS_Prompt.asm"
 %include "CPU_Halt.asm"
+%include "Graphics/PrintText.asm"
+[bits 16]
 DetectMemory:
 Initialize_0x15_0xE820:
     mov eax, 0xE820
@@ -65,10 +67,15 @@ Update:
     mov es, ax
     mov ss, ax
     mov esp, BOOTLOADER_BASE
-    mov si, MSG_ENTER_PROTECTED_MODE_OK
+    dwColor equ 0xA4
+    push dword dwColor
+    push dword MSG_ENTER_PROTECTED_MODE_OK
+    push dword 3040
+    call Graphics.PrintText
+    add esp, 4 * 3
     ; call BIOS_Prompt
     jmp CPU_Halt
 MSG_ENTER_PROTECTED_MODE_OK:
-    db "[OK] Successfully enter into protected mode.", 0x0d, 0x0a, 0x00
+    db "[OK] Successfully enter into protected mode.", 0x00
 times (BOOTLOADER_CODE_SIZE - ($ - $$)) db 0
 %endif
