@@ -1,10 +1,7 @@
-%ifndef MBR
-%define MBR
-MBR_BASE             equ       0x7c00
-DISK_HEADS_COUNT     equ       2
-DISK_SECTORS_COUNT   equ       18
-MAX_IO_FAILURE_TIMES equ       9
-DISK_SECTOR_SIZE     equ       512 ; 一个扇区大小为512B
-BEGIN_CYLINDER       equ       0
-END_CYLINDER         equ       9
+%ifndef MBR_S
+%define MBR_S
+; bootloader 在磁盘中的起始扇区
+%define  BOOTLOADER_BEGIN_SECTOR (0x02) 
+; 读磁盘操作允许重试5次
+%define MAX_IO_FAILURE_TIMES (0x05) 
 %endif

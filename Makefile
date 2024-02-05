@@ -45,7 +45,7 @@ VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
 $(IMG_NAME): MBR/MBR.bin bootloader/bootloader.bin
 	Copy-Item -Path "$(TEMPLATE_PATH)/$(DISK_FILE)" -Destination "$(BUILD_PATH)/$(IMG_NAME)"
 	dd if="$(BUILD_PATH)/MBR/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
-	dd if="$(BUILD_PATH)/bootloader/bootloader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=1 conv=notrunc
+	dd if="$(BUILD_PATH)/bootloader/bootloader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=4 seek=1 conv=notrunc
 	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
 	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
 
