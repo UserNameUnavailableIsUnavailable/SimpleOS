@@ -28,12 +28,13 @@ DISK_FILE := fd_1.44M.img
 # 操作系统镜像文件
 IMG_NAME := $(PROJECT_NAME).img
 # bochs配置文件名称
-BOCHS_CONF := bochsrc
+BOCHS_RUN_CONFIG := bochs-run.cfg
+BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 # bochs运行日志文件名称
-BOCHS_LOG := bochs.log
+BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
-BOCHSDBG_LOG := bochsdbg.log
-MODULES :=  MBR bootloader
+BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
+MODULES :=  Boot
 VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
 
 # all: 构建所有需要构建的模块
@@ -42,12 +43,12 @@ VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
 
 .PHONY : all $(MODULES) clean
 
-$(IMG_NAME): MBR/MBR.bin bootloader/bootloader.bin
+$(IMG_NAME): Boot/MBR.bin Boot/loader.bin
 	Copy-Item -Path "$(TEMPLATE_PATH)/$(DISK_FILE)" -Destination "$(BUILD_PATH)/$(IMG_NAME)"
-	dd if="$(BUILD_PATH)/MBR/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
-	dd if="$(BUILD_PATH)/bootloader/bootloader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=4 seek=1 conv=notrunc
-	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
-	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_CONF)`" -log `"$(BOCHS_LOG)`""
+	dd if="$(BUILD_PATH)/Boot/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
+	dd if="$(BUILD_PATH)/Boot/loader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=6 seek=1 conv=notrunc
+	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_RUN_CONFIG)`" -log `"$(BOCHS_RUN_LOG)`""
+	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`" "
 
 # 各个模块生成后，进行最终构建前的处理（暂时留空）
 all: $(MODULES)
