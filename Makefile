@@ -1,9 +1,20 @@
+# SimpleOS 在 Windows 平台下开发，二进制文件可以采用 PE 或 ELF 两种规范。
+# 考虑到 SimpleOS 的大部分设计理念参考 Linux，因此采用 ELF 作为二进制规范。
+# 若在 Windows 平台下需要使用交叉编译工具，此处使用的交叉编译工具为 LLVM-MinGW。
+# 项目地址：https://github.com/mstorsjo/llvm-mingw
+ifeq ($(OS), Windows_NT)
+	SHELL := pwsh.exe
+	export CLANG := i686-w64-mingw32-clang.exe
+	export LLD := ld.lld.exe
+else
+	SHELL := pwsh
+	export CLANG := clang
+	export LLD := lld
+endif
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台
 export PLATFORM := x86
-# 默认使用Powershell
-SHELL := pwsh.exe
 # pwsh.exe执行命令参数
 export .SHELLFLAGS := -NoProfile -Command
 # 项目文件根目录
@@ -34,34 +45,29 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot
+MODULES :=  Boot Kernel
 VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
-
+INTERMEDIATES := Boot/MBR.bin Boot/loader.bin Kernel/SimpleMain
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
+.PHONY : all $(MODULES) clean CheckBuildPath
 
-.PHONY : all $(MODULES) clean
-
-$(IMG_NAME): Boot/MBR.bin Boot/loader.bin
+$(IMG_NAME): $(INTERMEDIATES)
 	Copy-Item -Path "$(TEMPLATE_PATH)/$(DISK_FILE)" -Destination "$(BUILD_PATH)/$(IMG_NAME)"
 	dd if="$(BUILD_PATH)/Boot/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
-	dd if="$(BUILD_PATH)/Boot/loader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=6 seek=1 conv=notrunc
+	dd if="$(BUILD_PATH)/Boot/loader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=3 seek=1 conv=notrunc
+
+# 构建各个模块
+all: CheckBuildPath $(MODULES)
 	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_RUN_CONFIG)`" -log `"$(BOCHS_RUN_LOG)`""
-	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`" "
-
-# 各个模块生成后，进行最终构建前的处理（暂时留空）
-all: $(MODULES)
-
-# 对source目录下的各个模块进行生成
-$(MODULES) : $(BUILD)
+	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`""
+# 单独构建每个模块
+$(MODULES):
 	$(MAKE) --directory="$(SOURCE_PATH)/$@" SHELL="$(SHELL)"
-
-$(BUILD) :
-	New-Item -Type Directory -Path "$(BUILD_PATH)"
-
+# 清空构建记录
 clean : $(BUILD_PATH)
 	Remove-Item -Force -Recurse "$(BUILD_PATH)"
-
-$(TEST) :
-	New-Item -Type Directory -Path "$(TEST_PATH)"
+# 检查构建路径是否存在，不存在则创建
+CheckBuildPath:
+	New-Item -Type Directory -Path "$(BUILD_PATH)"
