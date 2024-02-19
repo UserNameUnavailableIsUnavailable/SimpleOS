@@ -8,7 +8,7 @@ TARGETS := SimpleMain
 .PHONY: $(MODULE) CheckBuildPath
 
 $(TARGETS): CheckBuildPath $(OBJECTS)
-	$(LLD) "$(MODULE_BUILD_PATH)/SimpleMain.o" -m elf_i386 --entry=SimpleMain --image-base 0xc0065000 -o $(MODULE_BUILD_PATH)/SimpleMain
+	$(LLD) "$(MODULE_BUILD_PATH)/SimpleMain.o" -m elf_i386 --entry=SimpleMain --image-base=0xc0065000 -o $(MODULE_BUILD_PATH)/SimpleMain
 SimpleMain.o: SimpleMain.c
 	$(CLANG) -c -m32 -nostdlib "$(MODULE_SOURCE_PATH)/SimpleMain.c" -o "$(MODULE_BUILD_PATH)/SimpleMain.o" --target=x86_64-pc-linux-gnu
 # 检查构建路径是否存在，不存在则创建

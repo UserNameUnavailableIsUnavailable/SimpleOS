@@ -8,9 +8,9 @@
 ;; loader 栈范围：0x500 ~ 0x5FF，向低地址扩展，共 256 B
 %define LOADER_STACK_BASE (0x600)
 %define LOADER_STACK_SIZE (0x100)
-;; loader 可执行代码范围：0x600 ~ 0xBFF，共 1024 B
+;; loader 可执行代码范围：0x600 ~ 0xDFF，共 2048 B
 %define LOADER_CODE_BASE (0x600)
-%define LOADER_CODE_SIZE (0x600)
+%define LOADER_CODE_SIZE (0x800)
 ; ARDS 及 ARDS 表
 ;; 每个 ARDS 占 20 B
 %define ARDS_SIZE (20)

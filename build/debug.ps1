@@ -1,1 +1,1 @@
-bochsdbg -f "C:/Users/Silve/Develop/SimpleOS/config/bochs-debug.cfg" -dbglog "SimpleOS-debug.log"
+bochsdbg -f "C:/Users/Silve/Develop/Projects/SimpleOS/config/bochs-debug.cfg" -dbglog "SimpleOS-debug.log"

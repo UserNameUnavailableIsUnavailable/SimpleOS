@@ -38,8 +38,9 @@ MBR.ReadBootloaderFromDisk.Initialize:
     mov ax, LOADER_CODE_BASE >> 4
     mov es, ax ; 缓冲区段地址
     xor bx, bx ; 缓冲区偏移量
-    xor dx, dx ; DL 表示驱动器号，DH 表示磁头号
-    xor ch, ch ; 起始柱面为0号
+    xor dh, dh ; 磁头号 0
+    mov dl, 0x80 ; 硬盘驱动器号
+    xor ch, ch ; 起始柱面为 0 号
     mov cl, LOADER_BEGIN_SECTOR ; 下个待读入扇区为2号，1号扇区即MBR扇区
     xor si, si ; 读取当前扇区失败次数为0
     mov ss, bx
@@ -62,18 +63,18 @@ MBR.ReadBootloaderFromDisk.NextSector:
     mov ax, es
     add ax, SECTOR_SIZE >> 4
     mov es, ax ; 段后移512字节
-    cmp cl, 6
-MBR.ReadBootloaderFromDisk.NextSurface:
-    cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
-    jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区
-    inc dh ; 下个盘面
-    mov cl, 1 ; 盘面起始扇区为1
-MBR.ReadBootloaderFromDisk.NextCylinder:
-    cmp dh, NUMBER_OF_HEADS ; 检查是否读完整个柱面
-    jb MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前柱面的扇区
-    inc ch ; 下个柱面
-    xor dh, dh ; 回到0号磁头
-    cmp ch, 1 ; 暂时先读取一个柱面
+    cmp cl, 6 ; 读取 2 ~ 5 扇区（CHS）
+; MBR.ReadBootloaderFromDisk.NextSurface:
+;     cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
+;     jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区
+;     inc dh ; 下个盘面
+    ; mov cl, 1 ; 盘面起始扇区为1
+; MBR.ReadBootloaderFromDisk.NextCylinder:
+;     cmp dh, NUMBER_OF_HEADS ; 检查是否读完整个柱面
+;     jb MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前柱面的扇区
+;     inc ch ; 下个柱面
+;     xor dh, dh ; 回到0号磁头
+;     cmp ch, 1 ; 暂时先读取一个柱面
     jb MBR.ReadBootloaderFromDisk.ReadSector ; 读取当前柱面的扇区
     call MBR.ReadBootloaderFromDisk.OK ; bootloader加载完毕
 MBR.Boot:

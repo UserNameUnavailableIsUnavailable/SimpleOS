@@ -10,9 +10,9 @@
      8                              <1> ;; loader 栈范围：0x500 ~ 0x5FF，向低地址扩展，共 256 B
      9                              <1> %define LOADER_STACK_BASE (0x600)
     10                              <1> %define LOADER_STACK_SIZE (0x100)
-    11                              <1> ;; loader 可执行代码范围：0x600 ~ 0xBFF，共 1024 B
+    11                              <1> ;; loader 可执行代码范围：0x600 ~ 0xDFF，共 2048 B
     12                              <1> %define LOADER_CODE_BASE (0x600)
-    13                              <1> %define LOADER_CODE_SIZE (0x600)
+    13                              <1> %define LOADER_CODE_SIZE (0x800)
     14                              <1> ; ARDS 及 ARDS 表
     15                              <1> ;; 每个 ARDS 占 20 B
     16                              <1> %define ARDS_SIZE (20)
@@ -77,75 +77,76 @@
     38 00000006 B86000                      mov ax, LOADER_CODE_BASE >> 4
     39 00000009 8EC0                        mov es, ax ; 缓冲区段地址
     40 0000000B 31DB                        xor bx, bx ; 缓冲区偏移量
-    41 0000000D 31D2                        xor dx, dx ; DL 表示驱动器号，DH 表示磁头号
-    42 0000000F 30ED                        xor ch, ch ; 起始柱面为0号
-    43 00000011 B102                        mov cl, LOADER_BEGIN_SECTOR ; 下个待读入扇区为2号，1号扇区即MBR扇区
-    44 00000013 31F6                        xor si, si ; 读取当前扇区失败次数为0
-    45 00000015 8ED3                        mov ss, bx
-    46 00000017 BC007C                      mov sp, MBR_BASE
-    47                                  MBR.ReadBootloaderFromDisk.ReadSector:
-    48 0000001A B402                        mov ah, 02 ; 读取磁盘功能
-    49 0000001C B001                        mov al, 01 ; 读取一个扇区到缓冲区
-    50 0000001E CD13                        int 0x13
-    51 00000020 730C                        jnc MBR.ReadBootloaderFromDisk.NextSector ; 操作成功，切换到下个扇区
-    52 00000022 46                          inc si ; 失败次数增1
-    53 00000023 83FE05                      cmp si, MAX_IO_FAILURE_TIMES
-    54 00000026 7431                        je MBR.ReadBootloaderFromDisk.Error
-    55                                  MBR.ReadBootloaderFromDisk.ResetDiskAndRetry:
-    56 00000028 B40D                        mov ah, 0x0d ; 复位磁盘
-    57 0000002A CD13                        int 0x13
-    58 0000002C EBEC                        jmp MBR.ReadBootloaderFromDisk.ReadSector ; 重试读取扇区
-    59                                  MBR.ReadBootloaderFromDisk.NextSector:
-    60 0000002E 31F6                        xor si, si ; 失败次数清零
-    61 00000030 FEC1                        inc cl ; 下个待读取扇区
-    62 00000032 8CC0                        mov ax, es
-    63 00000034 83C020                      add ax, SECTOR_SIZE >> 4
-    64 00000037 8EC0                        mov es, ax ; 段后移512字节
-    65 00000039 80F906                      cmp cl, 6
-    66                                  MBR.ReadBootloaderFromDisk.NextSurface:
-    67 0000003C 80F912                      cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
-    68 0000003F 76D9                        jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区
-    69 00000041 FEC6                        inc dh ; 下个盘面
-    70 00000043 B101                        mov cl, 1 ; 盘面起始扇区为1
-    71                                  MBR.ReadBootloaderFromDisk.NextCylinder:
-    72 00000045 80FE02                      cmp dh, NUMBER_OF_HEADS ; 检查是否读完整个柱面
-    73 00000048 72D0                        jb MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前柱面的扇区
-    74 0000004A FEC5                        inc ch ; 下个柱面
-    75 0000004C 30F6                        xor dh, dh ; 回到0号磁头
-    76 0000004E 80FD01                      cmp ch, 1 ; 暂时先读取一个柱面
-    77 00000051 72C7                        jb MBR.ReadBootloaderFromDisk.ReadSector ; 读取当前柱面的扇区
-    78 00000053 E84000                      call MBR.ReadBootloaderFromDisk.OK ; bootloader加载完毕
-    79                                  MBR.Boot:
-    80 00000056 E9(0006)                    jmp LOADER_CODE_BASE
-    81                                  MBR.ReadBootloaderFromDisk.Error:
-    82 00000059 6A0C                        push word 0b0000_1100
-    83 0000005B 68[6700]                    push MBR.ReadBootloaderFromDisk.ERROR_MSG
-    84 0000005E 6A00                        push word 0
-    85 00000060 E87000                      call Boot.RealModeUtilities.Print
-    86 00000063 83C406                      add sp, 2 * 3
-    87 00000066 C3                          ret
-    88                                  MBR.ReadBootloaderFromDisk.ERROR_MSG:
-    89 00000067 5B4552524F525D2046-         db "[ERROR] Failed to read bootloader from disk.", 0x0d, 0x0a, 0x00
-    89 00000070 61696C656420746F20-
-    89 00000079 7265616420626F6F74-
-    89 00000082 6C6F61646572206672-
-    89 0000008B 6F6D206469736B2E0D-
-    89 00000094 0A00               
-    90                                  MBR.ReadBootloaderFromDisk.OK:
-    91 00000096 6A0A                        push word 0b0000_1010
-    92 00000098 68[A400]                    push MBR.ReadBootloaderFromDisk.OK_MSG
-    93 0000009B 6A00                        push word 0
-    94 0000009D E83300                      call Boot.RealModeUtilities.Print
-    95 000000A0 83C406                      add sp, 2 * 3
-    96 000000A3 C3                          ret
-    97                                  MBR.ReadBootloaderFromDisk.OK_MSG:
-    98 000000A4 5B4F4B5D2053756363-         db "[OK] Successfully read bootloader from disk.", 0x0d, 0x0a, 0x00
-    98 000000AD 65737366756C6C7920-
-    98 000000B6 7265616420626F6F74-
-    98 000000BF 6C6F61646572206672-
-    98 000000C8 6F6D206469736B2E0D-
-    98 000000D1 0A00               
-    99                                  %include "Boot/RealModeUtilities/Print.asm"
+    41 0000000D 30F6                        xor dh, dh ; 磁头号 0
+    42 0000000F B280                        mov dl, 0x80 ; 硬盘驱动器号
+    43 00000011 30ED                        xor ch, ch ; 起始柱面为 0 号
+    44 00000013 B102                        mov cl, LOADER_BEGIN_SECTOR ; 下个待读入扇区为2号，1号扇区即MBR扇区
+    45 00000015 31F6                        xor si, si ; 读取当前扇区失败次数为0
+    46 00000017 8ED3                        mov ss, bx
+    47 00000019 BC007C                      mov sp, MBR_BASE
+    48                                  MBR.ReadBootloaderFromDisk.ReadSector:
+    49 0000001C B402                        mov ah, 02 ; 读取磁盘功能
+    50 0000001E B001                        mov al, 01 ; 读取一个扇区到缓冲区
+    51 00000020 CD13                        int 0x13
+    52 00000022 730C                        jnc MBR.ReadBootloaderFromDisk.NextSector ; 操作成功，切换到下个扇区
+    53 00000024 46                          inc si ; 失败次数增1
+    54 00000025 83FE05                      cmp si, MAX_IO_FAILURE_TIMES
+    55 00000028 741C                        je MBR.ReadBootloaderFromDisk.Error
+    56                                  MBR.ReadBootloaderFromDisk.ResetDiskAndRetry:
+    57 0000002A B40D                        mov ah, 0x0d ; 复位磁盘
+    58 0000002C CD13                        int 0x13
+    59 0000002E EBEC                        jmp MBR.ReadBootloaderFromDisk.ReadSector ; 重试读取扇区
+    60                                  MBR.ReadBootloaderFromDisk.NextSector:
+    61 00000030 31F6                        xor si, si ; 失败次数清零
+    62 00000032 FEC1                        inc cl ; 下个待读取扇区
+    63 00000034 8CC0                        mov ax, es
+    64 00000036 83C020                      add ax, SECTOR_SIZE >> 4
+    65 00000039 8EC0                        mov es, ax ; 段后移512字节
+    66 0000003B 80F906                      cmp cl, 6 ; 读取 2 ~ 5 扇区（CHS）
+    67                                  ; MBR.ReadBootloaderFromDisk.NextSurface:
+    68                                  ;     cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
+    69                                  ;     jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区
+    70                                  ;     inc dh ; 下个盘面
+    71                                      ; mov cl, 1 ; 盘面起始扇区为1
+    72                                  ; MBR.ReadBootloaderFromDisk.NextCylinder:
+    73                                  ;     cmp dh, NUMBER_OF_HEADS ; 检查是否读完整个柱面
+    74                                  ;     jb MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前柱面的扇区
+    75                                  ;     inc ch ; 下个柱面
+    76                                  ;     xor dh, dh ; 回到0号磁头
+    77                                  ;     cmp ch, 1 ; 暂时先读取一个柱面
+    78 0000003E 72DC                        jb MBR.ReadBootloaderFromDisk.ReadSector ; 读取当前柱面的扇区
+    79 00000040 E84000                      call MBR.ReadBootloaderFromDisk.OK ; bootloader加载完毕
+    80                                  MBR.Boot:
+    81 00000043 E9(0006)                    jmp LOADER_CODE_BASE
+    82                                  MBR.ReadBootloaderFromDisk.Error:
+    83 00000046 6A0C                        push word 0b0000_1100
+    84 00000048 68[5400]                    push MBR.ReadBootloaderFromDisk.ERROR_MSG
+    85 0000004B 6A00                        push word 0
+    86 0000004D E87000                      call Boot.RealModeUtilities.Print
+    87 00000050 83C406                      add sp, 2 * 3
+    88 00000053 C3                          ret
+    89                                  MBR.ReadBootloaderFromDisk.ERROR_MSG:
+    90 00000054 5B4552524F525D2046-         db "[ERROR] Failed to read bootloader from disk.", 0x0d, 0x0a, 0x00
+    90 0000005D 61696C656420746F20-
+    90 00000066 7265616420626F6F74-
+    90 0000006F 6C6F61646572206672-
+    90 00000078 6F6D206469736B2E0D-
+    90 00000081 0A00               
+    91                                  MBR.ReadBootloaderFromDisk.OK:
+    92 00000083 6A0A                        push word 0b0000_1010
+    93 00000085 68[9100]                    push MBR.ReadBootloaderFromDisk.OK_MSG
+    94 00000088 6A00                        push word 0
+    95 0000008A E83300                      call Boot.RealModeUtilities.Print
+    96 0000008D 83C406                      add sp, 2 * 3
+    97 00000090 C3                          ret
+    98                                  MBR.ReadBootloaderFromDisk.OK_MSG:
+    99 00000091 5B4F4B5D2053756363-         db "[OK] Successfully read bootloader from disk.", 0x0d, 0x0a, 0x00
+    99 0000009A 65737366756C6C7920-
+    99 000000A3 7265616420626F6F74-
+    99 000000AC 6C6F61646572206672-
+    99 000000B5 6F6D206469736B2E0D-
+    99 000000BE 0A00               
+   100                                  %include "Boot/RealModeUtilities/Print.asm"
      1                              <1> %ifndef BOOT_REALMODEUTILITIES_PRINT_ASM
      2                              <1> %define BOOT_REALMODEUTILITIES_PRINT_ASM
      3                              <1> ; 调用 BIOS 打印功能打印 C-Style 字符串
@@ -163,62 +164,62 @@
     15                              <1> [bits 16]
     16                              <1> Boot.RealModeUtilities.Print:
     17                              <1> Boot.RealModeUtilities.Print.Initialize:
-    18 000000D3 60                  <1>     pusha
-    19 000000D4 89E5                <1>     mov bp, sp
-    20 000000D6 6A00                <1>     push word 0 ; short position = 0;
+    18 000000C0 60                  <1>     pusha
+    19 000000C1 89E5                <1>     mov bp, sp
+    20 000000C3 6A00                <1>     push word 0 ; short position = 0;
     21                              <1>     ; 函数调用，获取光标地址
-    22 000000D8 8D7EFE              <1>     lea di, [bp - 2] ; di = &position;
-    23 000000DB 57                  <1>     push di ; &position
-    24 000000DC FF7612              <1>     push word [bp + 18] ; page_number
-    25 000000DF E85F00              <1>     call Boot.RealModeUtilities.GetCursorPosition ; 获取光标地址
-    26 000000E2 83C404              <1>     add sp, 2 * 2
+    22 000000C5 8D7EFE              <1>     lea di, [bp - 2] ; di = &position;
+    23 000000C8 57                  <1>     push di ; &position
+    24 000000C9 FF7612              <1>     push word [bp + 18] ; page_number
+    25 000000CC E85F00              <1>     call Boot.RealModeUtilities.GetCursorPosition ; 获取光标地址
+    26 000000CF 83C404              <1>     add sp, 2 * 2
     27                              <1> 
     28                              <1>     ; 打印字符串前准备
-    29 000000E5 8B7614              <1>     mov si, [bp + 20] ; 字符串首址
-    30 000000E8 B409                <1>     mov ah, 0x09 ; 子功能 09H 打印字符串
-    31 000000EA 8A7E12              <1>     mov bh, [bp + 18] ; page_number
-    32 000000ED B90100              <1>     mov cx, 1 ; 每个字符打印 1 次
-    33 000000F0 8A5E16              <1>     mov bl, [bp + 22] ; 字符颜色属性
-    34 000000F3 4E                  <1>     dec si ; 首字符前一个位置
+    29 000000D2 8B7614              <1>     mov si, [bp + 20] ; 字符串首址
+    30 000000D5 B409                <1>     mov ah, 0x09 ; 子功能 09H 打印字符串
+    31 000000D7 8A7E12              <1>     mov bh, [bp + 18] ; page_number
+    32 000000DA B90100              <1>     mov cx, 1 ; 每个字符打印 1 次
+    33 000000DD 8A5E16              <1>     mov bl, [bp + 22] ; 字符颜色属性
+    34 000000E0 4E                  <1>     dec si ; 首字符前一个位置
     35                              <1> Boot.RealModeUtilities.Print.PutNextChar:
-    36 000000F4 46                  <1>     inc si
-    37 000000F5 8A04                <1>     mov al, [si] ; 取出下个字符
+    36 000000E1 46                  <1>     inc si
+    37 000000E2 8A04                <1>     mov al, [si] ; 取出下个字符
     38                              <1>     ; if (al == 0)
-    39 000000F7 3C00                <1>     cmp al, 0x00 ; 是否为结束符
-    40 000000F9 741B                <1>     je Boot.RealModeUtilities.Print.Return ; 结束
+    39 000000E4 3C00                <1>     cmp al, 0x00 ; 是否为结束符
+    40 000000E6 741B                <1>     je Boot.RealModeUtilities.Print.Return ; 结束
     41                              <1>     ; else if (al == '\r')
-    42 000000FB 3C0D                <1>     cmp al, 0x0d ; 是否为回车符
-    43 000000FD 741C                <1>     je Boot.RealModeUtilities.Print.CarriageReturn ; 回车
+    42 000000E8 3C0D                <1>     cmp al, 0x0d ; 是否为回车符
+    43 000000EA 741C                <1>     je Boot.RealModeUtilities.Print.CarriageReturn ; 回车
     44                              <1>     ; else if (al == '\n')
-    45 000000FF 3C0A                <1>     cmp al, 0x0a ; 是否为换行符
-    46 00000101 742B                <1>     je Boot.RealModeUtilities.Print.LineFeed ; 换行
+    45 000000EC 3C0A                <1>     cmp al, 0x0a ; 是否为换行符
+    46 000000EE 742B                <1>     je Boot.RealModeUtilities.Print.LineFeed ; 换行
     47                              <1>     ; else
-    48 00000103 CD10                <1>     int 0x10 ; 可打印字符
+    48 000000F0 CD10                <1>     int 0x10 ; 可打印字符
     49                              <1>     ; 打印完一个字符后，光标后移一位
-    50 00000105 FF46FE              <1>     inc word [bp - 2] ; position++;
-    51 00000108 FF76FE              <1>     push word [bp - 2] ; param position
-    52 0000010B FF7612              <1>     push word [bp + 18] ; param page_number
-    53 0000010E E84100              <1>     call Boot.RealModeUtilities.SetCursorPosition
-    54 00000111 83C404              <1>     add sp, 2 * 2
-    55 00000114 EBDE                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    50 000000F2 FF46FE              <1>     inc word [bp - 2] ; position++;
+    51 000000F5 FF76FE              <1>     push word [bp - 2] ; param position
+    52 000000F8 FF7612              <1>     push word [bp + 18] ; param page_number
+    53 000000FB E84100              <1>     call Boot.RealModeUtilities.SetCursorPosition
+    54 000000FE 83C404              <1>     add sp, 2 * 2
+    55 00000101 EBDE                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
     56                              <1> Boot.RealModeUtilities.Print.Return:
-    57 00000116 83C402              <1>     add sp, 2 ; 回收 position 占用的内存
-    58 00000119 61                  <1>     popa
-    59 0000011A C3                  <1>     ret
+    57 00000103 83C402              <1>     add sp, 2 ; 回收 position 占用的内存
+    58 00000106 61                  <1>     popa
+    59 00000107 C3                  <1>     ret
     60                              <1> Boot.RealModeUtilities.Print.CarriageReturn: 
-    61 0000011B 8166FE00FF          <1>     and word [bp - 2], 0xFF00 ; position 高字节为行，低字节为列，将列数清零
-    62 00000120 FF76FE              <1>     push word [bp - 2] ; position
-    63 00000123 FF7612              <1>     push word [bp + 18] ; page_number
-    64 00000126 E82900              <1>     call Boot.RealModeUtilities.SetCursorPosition
-    65 00000129 83C404              <1>     add sp, 2 * 2
-    66 0000012C EBC6                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    61 00000108 8166FE00FF          <1>     and word [bp - 2], 0xFF00 ; position 高字节为行，低字节为列，将列数清零
+    62 0000010D FF76FE              <1>     push word [bp - 2] ; position
+    63 00000110 FF7612              <1>     push word [bp + 18] ; page_number
+    64 00000113 E82900              <1>     call Boot.RealModeUtilities.SetCursorPosition
+    65 00000116 83C404              <1>     add sp, 2 * 2
+    66 00000119 EBC6                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
     67                              <1> Boot.RealModeUtilities.Print.LineFeed: 
-    68 0000012E 8146FE0001          <1>     add word [bp - 2], 0x0100 ; position 高字节为行，低字节为列，行数增 1
-    69 00000133 FF76FE              <1>     push word [bp - 2] ; position
-    70 00000136 FF7612              <1>     push word [bp + 18] ; page_number
-    71 00000139 E81600              <1>     call Boot.RealModeUtilities.SetCursorPosition
-    72 0000013C 83C404              <1>     add sp, 2 * 2
-    73 0000013F EBB3                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    68 0000011B 8146FE0001          <1>     add word [bp - 2], 0x0100 ; position 高字节为行，低字节为列，行数增 1
+    69 00000120 FF76FE              <1>     push word [bp - 2] ; position
+    70 00000123 FF7612              <1>     push word [bp + 18] ; page_number
+    71 00000126 E81600              <1>     call Boot.RealModeUtilities.SetCursorPosition
+    72 00000129 83C404              <1>     add sp, 2 * 2
+    73 0000012C EBB3                <1>     jmp Boot.RealModeUtilities.Print.PutNextChar
     74                              <1> %undef PARAM_STRING_OFFSET
     75                              <1> %undef PARAM_COLOR_OPTION_OFFSET
     76                              <1> %undef PARAM_COLOR_PALETTE_OFFSET
@@ -231,17 +232,17 @@
      6                              <2> [bits 16]
      7                              <2> Boot.RealModeUtilities.GetCursorPosition:
      8                              <2> Boot.RealModeUtilities.GetCursorPosition.Initialize:
-     9 00000141 60                  <2>     pusha
-    10 00000142 89E5                <2>     mov bp, sp
-    11 00000144 B403                <2>     mov ah, 0x03
-    12 00000146 8A7E12              <2>     mov bh, [bp + 18] ; 页号
+     9 0000012E 60                  <2>     pusha
+    10 0000012F 89E5                <2>     mov bp, sp
+    11 00000131 B403                <2>     mov ah, 0x03
+    12 00000133 8A7E12              <2>     mov bh, [bp + 18] ; 页号
     13                              <2> Boot.RealModeUtilities.GetCursorPosition.Get:
-    14 00000149 CD10                <2>     int 0x10
-    15 0000014B 8B5E14              <2>     mov bx, [bp + 20] ; bx = position
-    16 0000014E 8917                <2>     mov [bx], dx ; *bx = dx（dx 中存放指针位置）
+    14 00000136 CD10                <2>     int 0x10
+    15 00000138 8B5E14              <2>     mov bx, [bp + 20] ; bx = position
+    16 0000013B 8917                <2>     mov [bx], dx ; *bx = dx（dx 中存放指针位置）
     17                              <2> Boot.RealModeUtilities.GetCursorPosition.Return:
-    18 00000150 61                  <2>     popa
-    19 00000151 C3                  <2>     ret
+    18 0000013D 61                  <2>     popa
+    19 0000013E C3                  <2>     ret
     20                              <2> %endif
     78                              <1> %include "Boot/RealModeUtilities/SetCursorPosition.asm"
      1                              <2> %ifndef BOOT_REALMODEUTILITIES_SETCURSORPOSITION_ASM
@@ -251,17 +252,17 @@
      5                              <2> [bits 16]
      6                              <2> Boot.RealModeUtilities.SetCursorPosition:
      7                              <2> Boot.RealModeUtilities.SetCursorPosition.Initialize:
-     8 00000152 60                  <2>     pusha
-     9 00000153 89E5                <2>     mov bp, sp
-    10 00000155 B402                <2>     mov ah, 0x02
-    11 00000157 8A7E12              <2>     mov bh, [bp + 18] ; 页号
-    12 0000015A 8B5614              <2>     mov dx, [bp + 20] ; 位置
+     8 0000013F 60                  <2>     pusha
+     9 00000140 89E5                <2>     mov bp, sp
+    10 00000142 B402                <2>     mov ah, 0x02
+    11 00000144 8A7E12              <2>     mov bh, [bp + 18] ; 页号
+    12 00000147 8B5614              <2>     mov dx, [bp + 20] ; 位置
     13                              <2> Boot.RealModeUtilities.SetCursorPosition.Set:
-    14 0000015D CD10                <2>     int 0x10
+    14 0000014A CD10                <2>     int 0x10
     15                              <2> Boot.RealModeUtilities.SetCursorPosition.Return:
-    16 0000015F 61                  <2>     popa
-    17 00000160 C3                  <2>     ret
+    16 0000014C 61                  <2>     popa
+    17 0000014D C3                  <2>     ret
     18                              <2> %endif
     79                              <1> %endif
-   100 00000161 00<rep 9Dh>             times (SECTOR_SIZE - ($ - $$) - 2)  db 0   ; ($ - $$)表示当前段已经写入的字节数，末尾两个字节固定
-   101 000001FE 55AA                    db 0x55, 0xaa
+   101 0000014E 00<rep B0h>             times (SECTOR_SIZE - ($ - $$) - 2)  db 0   ; ($ - $$)表示当前段已经写入的字节数，末尾两个字节固定
+   102 000001FE 55AA                    db 0x55, 0xaa
