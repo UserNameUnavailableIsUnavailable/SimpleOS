@@ -237,5 +237,4 @@ Boot.Loader.LoadKernel.OK_MSG:
 %include "Boot/Memory/ZeroMemory32.asm"
 %include "Boot/Memory/InstallContiguousPTEs.asm"
 %include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
-%include "Screen/TextMode/PutChar.asm"
 times (LOADER_CODE_SIZE - ($ - $$)) db 0

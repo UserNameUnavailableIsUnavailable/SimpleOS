@@ -1,8 +1,9 @@
-%ifndef SCREEN_TEXTMODE_LOCATECURSOR_ASM
-%define SCREEN_TEXTMODE_LOCATECURSOR_ASM
-; short LocateCursor()
+%ifndef _asm_LocateCursor_
+%define _asm_LocateCursor_
+; DWORD asm_LocateCursor()
 ; 返回值保存在 eax 寄存器中
-LocateCursor:
+[global asm_LocateCursor]
+asm_LocateCursor:
     push edx
     xor eax, eax
     mov dx, 0x03d4 ; CRT Controller Address Register

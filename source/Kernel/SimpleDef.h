@@ -1,3 +1,4 @@
+#pragma once
 typedef int BOOL;
 #define TURE (1)
 #define FALSE (0)
@@ -36,4 +37,4 @@ typedef const long long *PCLONGLONG;
 typedef BYTE *PBYTE;
 typedef WORD *PWORD;
 typedef DWORD *PDWORD;
-typedef QWORD *QWORD;
+typedef QWORD *PQWORD;
