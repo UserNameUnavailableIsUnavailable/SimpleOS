@@ -1,5 +1,6 @@
 {
     "files.associations": {
-        "simpledef.h": "c"
+        "simpledef.h": "c",
+        "stdio.h": "c"
     }
 }

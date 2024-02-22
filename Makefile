@@ -5,12 +5,14 @@
 CROSS_TOOLCHAIN_PATH := C:/toolchain/CrossUtils/llvm-mingw-20240207-ucrt-x86_64/bin
 ifeq ($(OS), Windows_NT)
 	SHELL := pwsh.exe
-	export CLANG := $(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe
-	export LLD := $(CROSS_TOOLCHAIN_PATH)/ld.lld.exe
+	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
+	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
+	export NASM := nasm
 else
-	SHELL := pwsh
+	SHELL = pwsh
 	export CLANG := clang
 	export LLD := lld
+	export NASM := nasm
 endif
 # 项目名称
 export PROJECT_NAME := SimpleOS
@@ -18,23 +20,23 @@ export PROJECT_NAME := SimpleOS
 export PLATFORM := x86
 # pwsh.exe执行命令参数
 export .SHELLFLAGS := -NoProfile -Command
-# 项目文件根目录
-export ROOT := $(shell (Get-Location).toString() -replace("\\", "/"))
+# 项目文件根目录，可能存在空格
+# make 应使用带下划线的宏作为路径，如 _ROOT，其中空格被替换为 \空格 以确保空格能被正确处理
+# powershell 应使用不带下划线的宏作为路径，如 ROOT 其中空格被替换为 `u{20} （`空格 也可以）以确保空格能被正确处理
+export ROOT := $(shell (Get-Location).toString() -replace("\\", "/") -replace(" ", "``u{20}"))
+export _ROOT := $(shell (Get-Location).toString() -replace("\\", "/") -replace(" ", "\ "))
 # 源码文件路径
-SOURCE=source
-export SOURCE_PATH := $(ROOT)/$(SOURCE)
+export SOURCE := $(ROOT)/source
+export _SOURCE := $(_ROOT)/source
 # 配置文件路径
-CONFIG=config
-export CONFIG_PATH := $(ROOT)/$(CONFIG)
+export CONFIG := $(ROOT)/config
+export _CONFIG := $(_ROOT)/config
 # 构建路径
-BUILD=build
-export BUILD_PATH := $(ROOT)/$(BUILD)
-# 测试路径
-TEST=test
-export TEST_PATH := $(ROOT)/$(TEST)
+export BUILD := $(ROOT)/build
+export _BUILD := $(_ROOT)/build
 # 模板路径
-TEMPLATE=template
-TEMPLATE_PATH = $(ROOT)/$(TEMPLATE)
+TEMPLATE := $(ROOT)/template
+_TEMPLATE := $(_ROOT)/template
 # 磁盘属性
 DISK_FILE := hd_1GiB.img
 # 操作系统镜像文件
@@ -46,32 +48,33 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot Kernel
-VPATH:=$(CONFIG_PATH) $(BUILD_PATH)
-INTERMEDIATES := Boot/MBR.bin Boot/loader.bin Kernel/SimpleMain
+MODULES :=  Boot IO Kernel
+VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) clean CheckBuildPath
+.PHONY : all $(MODULES) clean test img
 
-$(IMG_NAME): $(INTERMEDIATES)
-	Copy-Item -Path "$(TEMPLATE_PATH)/$(DISK_FILE)" -Destination "$(BUILD_PATH)/$(IMG_NAME)"
-# MBR 分区位于磁盘 0 号扇区
-	dd if="$(BUILD_PATH)/Boot/MBR.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=1 seek=0  conv=notrunc
-# loader 位于磁盘 1 ~ 4 号扇区
-	dd if="$(BUILD_PATH)/Boot/loader.bin" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=4 seek=1 conv=notrunc
-# kernel 位于磁盘 5 ~ 196 号扇区
-	dd if="$(BUILD_PATH)/Kernel/SimpleMain" of="$(BUILD_PATH)/$(IMG_NAME)" bs=512 count=192 seek=5 conv=notrunc
-# 构建各个模块
-all: CheckBuildPath $(MODULES)
-	Set-Content -Path "$(BUILD_PATH)/run.ps1" -Value "bochs -f `"$(CONFIG_PATH)/$(BOCHS_RUN_CONFIG)`" -log `"$(BOCHS_RUN_LOG)`""
-	Set-Content -Path "$(BUILD_PATH)/debug.ps1" -Value "bochsdbg -f `"$(CONFIG_PATH)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`""
+all: $(MODULES)
+	New-Item -Type Directory -Path $(BUILD) -Force
+	$(MAKE) img
+	$(MAKE) test
+
 # 单独构建每个模块
 $(MODULES):
-	$(MAKE) --directory="$(SOURCE_PATH)/$@" SHELL="$(SHELL)"
+	$(MAKE) --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
+test:
+	Set-Content -Path $(BUILD)/run.ps1 -Value "bochs -f `"$(CONFIG)/$(BOCHS_RUN_CONFIG)`" -log `"$(BOCHS_RUN_LOG)`""
+	Set-Content -Path $(BUILD)/debug.ps1 -Value "bochsdbg -f `"$(CONFIG)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`""
+img:	
+	Copy-Item -Path "$(TEMPLATE)/$(DISK_FILE)" -Destination "$(BUILD)/$(IMG_NAME)"
+# MBR 分区位于磁盘 0 号扇区
+	dd if=$(BUILD)/Boot/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
+# loader 位于磁盘 1 ~ 4 号扇区
+	dd if=$(BUILD)/Boot/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
+# kernel 位于磁盘 5 ~ 196 号扇区
+	dd if=$(BUILD)/Kernel/SimpleMain.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 # 清空构建记录
-clean : $(BUILD_PATH)
-	Remove-Item -Force -Recurse "$(BUILD_PATH)"
+clean : | $(_BUILD)
+	Remove-Item -Force -Recurse $(BUILD)
 # 检查构建路径是否存在，不存在则创建
-CheckBuildPath:
-	New-Item -Type Directory -Path "$(BUILD_PATH)" -Force

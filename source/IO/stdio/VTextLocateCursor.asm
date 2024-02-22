@@ -1,9 +1,10 @@
-%ifndef _asm_LocateCursor_
-%define _asm_LocateCursor_
-; DWORD asm_LocateCursor()
+%ifndef _asm_VTextLocateCursor_
+%define _asm_VTextLocateCursor_
+; DWORD asm_LocateVTextCursor()
 ; 返回值保存在 eax 寄存器中
-[global asm_LocateCursor]
-asm_LocateCursor:
+[global asm_VTextLocateCursor]
+[bits 32]
+asm_VTextLocateCursor:
     push edx
     xor eax, eax
     mov dx, 0x03d4 ; CRT Controller Address Register

@@ -2,7 +2,7 @@
 %define BOOT_PROTECTEDMODEUTILITIES_PRINT_ASM
 %include "Boot/Memory/Segmentation.S"
 ; 以同一种颜色打印字符
-; Print(void* lpBuffer, const unsigned char* lpString, unsigned DWORD dwColor)
+; Print(void* lpBuffer, const unsigned char* lpString, DWORD dwColor)
 %define lpBuffer [ebp + 36]
 %define lpString [ebp + 40]
 %define dwColor [ebp + 44]

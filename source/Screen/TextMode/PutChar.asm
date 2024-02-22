@@ -1,9 +1,7 @@
 %ifndef SCREEN_TEXTMODE_PUTCHAR_ASM
 %define SCREEN_TEXTMODE_PUTCHAR_ASM
-; putchar(int nChar)
+; PutChar(int nChar)
 %define nChar dword [ebp + 12]
-global putchar
-putchar:
 PutChar:
     pusha
     push gs

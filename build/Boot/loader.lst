@@ -183,7 +183,7 @@
     12                                  Boot.Loader.DetectMemory:
     13 0000000C 684006                      push word ARDS_TABLE_SIZE
     14 0000000F 680010                      push word ARDS_TABLE_BASE
-    15 00000012 E81703                      call Boot.Memory.GetPhysicalMemoryInfo
+    15 00000012 E83703                      call Boot.Memory.GetPhysicalMemoryInfo
     16 00000015 83C404                      add sp, 2 * 2
     17                                  ; 打开20号地址线
     18                                  Boot.Loader.Enable_Addr20:
@@ -195,7 +195,7 @@
     24 0000001E BB4016                      mov bx, GDT_BASE ; GDT 基址
     25 00000021 684016                      push word GDT_BASE
     26 00000024 68C009                      push word GDT_SIZE
-    27 00000027 E85104                      call Boot.Memory.ZeroMemory16
+    27 00000027 E87104                      call Boot.Memory.ZeroMemory16
     28 0000002A 83C404                      add sp, 2 * 2
     29 0000002D 66C70700000000              mov dword [bx], 0
     30 00000034 66C7470400000000            mov dword [bx + 4], 0
@@ -236,18 +236,18 @@
     65 000000B8 8ED0                        mov ss, ax
     66 000000BA BC00060000                  mov esp, LOADER_STACK_BASE
     67 000000BF 6A0A                        push dword 0b0000_1010
-    68 000000C1 68[C1020000]                push dword Boot.Loader.EnterProtectedMode.OK_MSG
+    68 000000C1 68[E1020000]                push dword Boot.Loader.EnterProtectedMode.OK_MSG
     69 000000C6 68E00B0000                  push dword 3040
-    70 000000CB E8BC030000                  call Boot.ProtectedModeUtilities.Print
+    70 000000CB E8DC030000                  call Boot.ProtectedModeUtilities.Print
     71 000000D0 83C40C                      add esp, 4 * 3
     72                                  Boot.Loader.PageMemory:
     73                                      ; 页目录表、768 号页表清零
     74 000000D3 6800100000                  push PAGE_SIZE
     75 000000D8 6800200000                  push PAGE_DIRECTORY_BASE
-    76 000000DD E86D040000                  call Boot.Memory.ZeroMemory32
+    76 000000DD E88D040000                  call Boot.Memory.ZeroMemory32
     77 000000E2 83C404                      add esp, 4 * 1
     78 000000E5 6800300000                  push PAGE_TABLE_768_BASE
-    79 000000EA E860040000                  call Boot.Memory.ZeroMemory32
+    79 000000EA E880040000                  call Boot.Memory.ZeroMemory32
     80 000000EF 83C408                      add esp, 4 * 2
     81                                      ; 设置页目录第 0 项和第 768 项
     82 000000F2 B800300000                  mov eax, PAGE_TABLE_768_BASE ; 物理页框地址
@@ -272,42 +272,42 @@
    101 00000125 6A03                        push dword PTE_PRESENT | PTE_WRITEABLE
    102 00000127 6800000A00                  push dword 0xA0_000
    103 0000012C 6808300000                  push dword PAGE_TABLE_768_BASE + 2 * 4
-   104 00000131 E82A040000                  call Boot.Memory.InstallContiguousPTEs
+   104 00000131 E84A040000                  call Boot.Memory.InstallContiguousPTEs
    105 00000136 83C410                      add esp, 4 * 4
    106                                      ; 显存 黑白
    107 00000139 6A08                        push dword 8
    108 0000013B 6A03                        push dword PTE_PRESENT | PTE_WRITEABLE
    109 0000013D 6800000B00                  push dword 0xB0_000
    110 00000142 6848300000                  push dword PAGE_TABLE_768_BASE + 18 * 4
-   111 00000147 E814040000                  call Boot.Memory.InstallContiguousPTEs
+   111 00000147 E834040000                  call Boot.Memory.InstallContiguousPTEs
    112 0000014C 83C410                      add esp, 4 * 4
    113                                      ; 显存 文本
    114 0000014F 6A08                        push dword 8
    115 00000151 6A03                        push dword PTE_PRESENT | PTE_WRITEABLE
    116 00000153 6800800B00                  push dword 0xB8_000
    117 00000158 6868300000                  push dword PAGE_TABLE_768_BASE + 26 * 4
-   118 0000015D E8FE030000                  call Boot.Memory.InstallContiguousPTEs
+   118 0000015D E81E040000                  call Boot.Memory.InstallContiguousPTEs
    119 00000162 83C410                      add esp, 4 * 4
    120                                      ; 显示适配器 BIOS
    121 00000165 6A08                        push dword 8
    122 00000167 6A01                        push dword PTE_PRESENT
    123 00000169 6800000C00                  push dword 0xC0_000
    124 0000016E 6888300000                  push dword PAGE_TABLE_768_BASE + 34 * 4
-   125 00000173 E8E8030000                  call Boot.Memory.InstallContiguousPTEs
+   125 00000173 E808040000                  call Boot.Memory.InstallContiguousPTEs
    126 00000178 83C410                      add esp, 4 * 4
    127                                      ; 外围硬件 ROM
    128 0000017B 6A28                        push dword 40
    129 0000017D 6A01                        push dword PTE_PRESENT
    130 0000017F 6800800C00                  push dword 0xC8_000
    131 00000184 68A8300000                  push dword PAGE_TABLE_768_BASE + 42 * 4
-   132 00000189 E8D2030000                  call Boot.Memory.InstallContiguousPTEs
+   132 00000189 E8F2030000                  call Boot.Memory.InstallContiguousPTEs
    133 0000018E 83C410                      add esp, 4 * 4
    134                                      ; BIOS
    135 00000191 6A10                        push dword 16
    136 00000193 6A01                        push dword PTE_PRESENT
    137 00000195 6800000F00                  push dword 0xF0_000
    138 0000019A 6848310000                  push dword PAGE_TABLE_768_BASE + 82 * 4
-   139 0000019F E8BC030000                  call Boot.Memory.InstallContiguousPTEs
+   139 0000019F E8DC030000                  call Boot.Memory.InstallContiguousPTEs
    140 000001A4 83C410                      add esp, 4 * 4
    141                                      ; ARDST, GDT
    142 000001A7 B800100000                  mov eax, ARDS_TABLE_BASE
@@ -326,7 +326,7 @@
    155 000001D3 6A03                        push dword PTE_PRESENT | PTE_WRITEABLE
    156 000001D5 6800400000                  push dword 0x04_000
    157 000001DA 6894310000                  push dword PAGE_TABLE_768_BASE + 101 * 4
-   158 000001DF E87C030000                  call Boot.Memory.InstallContiguousPTEs
+   158 000001DF E89C030000                  call Boot.Memory.InstallContiguousPTEs
    159 000001E4 83C410                      add esp, 4 * 4
    160                                  ; 重新加载 GDT
    161                                  [bits 32]
@@ -362,53 +362,67 @@
    191 0000025D 81C4000000C0                add esp, 0xC000_0000 ; esp 指向内核空间
    192 00000263 83C406                      add esp, 6
    193 00000266 EA[6D020000]0800            jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.PagingEnable.OK ; 刷新流水线
-   194                                  Boot.Loader.PagingEnable.OK:    
-   195 0000026D 6A0A                        push dword 0b0000_1010
-   196 0000026F 68[EE020000]                push dword Boot.Loader.Page.OK_MSG
-   197 00000274 68800C0000                  push dword 3200
-   198 00000279 E80E020000                  call Boot.ProtectedModeUtilities.Print
-   199 0000027E 83C408                      add esp, 4 * 2
-   200                                  ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
-   201                                  [bits 32]
-   202                                  %define KERNEL_FILE_BASE (0xC00E_8000)
-   203                                  Boot.Loader.LoadKernel:
-   204 00000281 6A05                        push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
-   205 00000283 6800800EC0                  push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
-   206 00000288 68C0000000                  push dword 192 ; 192 个扇区待加载
-   207 0000028D E821020000                  call Boot.ProtectedModeUtilities.ReadDisk
-   208 00000292 83C40C                      add esp, 4 * 3
-   209 00000295 0F8215020000                jc Boot.ProtectedModeUtilities.Halt ; 出现错误
-   210 0000029B 6A0A                        push dword 0b0000_1010
-   211 0000029D 68[0D030000]                push dword Boot.Loader.LoadKernel.OK_MSG
-   212 000002A2 68200D0000                  push dword 3360
-   213 000002A7 E8E0010000                  call Boot.ProtectedModeUtilities.Print
-   214 000002AC 83C408                      add esp, 4 * 2
-   215                                  ; 解析内核，调入内存
-   216                                  [bits 32]
-   217                                  Boot.Loader.ResolveKernel:
-   218 000002AF 6800800EC0                  push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
-   219 000002B4 E8CA020000                  call Boot.ProtectedModeUtilities.ResolveELF32 ; 解析内核文件，重定位到正确位置
-   220 000002B9 5B                          pop ebx ; ebx = lpBase 为内核入口地址
-   221 000002BA BC000010C0                  mov esp, 0xC010_0000 ; (768, 200, 0)
-   222 000002BF FFE3                        jmp ebx ; 内核代码
-   223                                  Boot.Loader.EnterProtectedMode.OK_MSG:
-   224 000002C1 5B4F4B5D2053756363-         db "[OK] Successfully enter into protected mode.", 0x00
-   224 000002CA 65737366756C6C7920-
-   224 000002D3 656E74657220696E74-
-   224 000002DC 6F2070726F74656374-
-   224 000002E5 6564206D6F64652E00 
-   225                                  Boot.Loader.Page.OK_MSG:
-   226 000002EE 5B4F4B5D2053756363-         db "[OK] Successfully page memory.", 0x00
-   226 000002F7 65737366756C6C7920-
-   226 00000300 70616765206D656D6F-
-   226 00000309 72792E00           
-   227                                  Boot.Loader.LoadKernel.OK_MSG:
-   228 0000030D 5B4F4B5D2053756363-         db "[OK] Successfully load kernel.", 0x00
-   228 00000316 65737366756C6C7920-
-   228 0000031F 6C6F6164206B65726E-
-   228 00000328 656C2E00           
-   229                                  
-   230                                  %include "Boot/Memory/GetPhysicalMemoryInfo.asm"
+   194                                  Boot.Loader.PagingEnable.OK:
+   195 0000026D E87B030000                  call asm_VTextLocateCursor
+   196 00000272 D1E0                        shl eax, 1
+   197 00000274 6A0A                        push dword 0b0000_1010
+   198 00000276 68[0E030000]                push dword Boot.Loader.Page.OK_MSG
+   199 0000027B 50                          push dword eax
+   200 0000027C E82B020000                  call Boot.ProtectedModeUtilities.Print
+   201 00000281 83C40C                      add esp, 4 * 3
+   202 00000284 05A0000000                  add eax, 160
+   203 00000289 D1E8                        shr eax, 1
+   204 0000028B 50                          push eax
+   205 0000028C E87B030000                  call asm_VTextPositionCursor
+   206 00000291 83C404                      add esp, 4
+   207                                  ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
+   208                                  [bits 32]
+   209                                  %define KERNEL_FILE_BASE (0xC00E_8000)
+   210                                  Boot.Loader.LoadKernel:
+   211 00000294 6A05                        push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
+   212 00000296 6800800EC0                  push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
+   213 0000029B 68C0000000                  push dword 192 ; 192 个扇区待加载
+   214 000002A0 E82E020000                  call Boot.ProtectedModeUtilities.ReadDisk
+   215 000002A5 83C40C                      add esp, 4 * 3
+   216                                      ; jc Boot.ProtectedModeUtilities.Halt ; 出现错误
+   217 000002A8 E840030000                  call asm_VTextLocateCursor ; eax = 光标位置
+   218 000002AD D1E0                        shl eax, 1 ; 乘以 2 得到显存偏移
+   219 000002AF 6A0A                        push dword 0b0000_1010 ; 颜色
+   220 000002B1 68[2D030000]                push dword Boot.Loader.LoadKernel.OK_MSG
+   221 000002B6 50                          push dword eax
+   222 000002B7 E8F0010000                  call Boot.ProtectedModeUtilities.Print
+   223 000002BC 83C40C                      add esp, 4 * 3
+   224 000002BF 05A0000000                  add eax, 160
+   225 000002C4 D1E8                        shr eax, 1
+   226 000002C6 50                          push eax
+   227 000002C7 E840030000                  call asm_VTextPositionCursor
+   228 000002CC 83C404                      add esp, 4
+   229                                  ; 解析内核，调入内存
+   230                                  [bits 32]
+   231                                  Boot.Loader.ResolveKernel:
+   232 000002CF 6800800EC0                  push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
+   233 000002D4 E8CA020000                  call Boot.ProtectedModeUtilities.ResolveELF32 ; 解析内核文件，重定位到正确位置
+   234 000002D9 5B                          pop ebx ; ebx = lpBase 为内核入口地址
+   235 000002DA BC000010C0                  mov esp, 0xC010_0000 ; (768, 200, 0)
+   236 000002DF FFE3                        jmp ebx ; 内核代码
+   237                                  Boot.Loader.EnterProtectedMode.OK_MSG:
+   238 000002E1 5B4F4B5D2053756363-         db "[OK] Successfully enter into protected mode.", 0x00
+   238 000002EA 65737366756C6C7920-
+   238 000002F3 656E74657220696E74-
+   238 000002FC 6F2070726F74656374-
+   238 00000305 6564206D6F64652E00 
+   239                                  Boot.Loader.Page.OK_MSG:
+   240 0000030E 5B4F4B5D2053756363-         db "[OK] Successfully page memory.", 0x00
+   240 00000317 65737366756C6C7920-
+   240 00000320 70616765206D656D6F-
+   240 00000329 72792E00           
+   241                                  Boot.Loader.LoadKernel.OK_MSG:
+   242 0000032D 5B4F4B5D2053756363-         db "[OK] Successfully load kernel.", 0x00
+   242 00000336 65737366756C6C7920-
+   242 0000033F 6C6F6164206B65726E-
+   242 00000348 656C2E00           
+   243                                  
+   244                                  %include "Boot/Memory/GetPhysicalMemoryInfo.asm"
      1                              <1> %ifndef BOOT_MEMORY_GETPHYSICALMEMORYINFO_ASM
      2                              <1> %define BOOT_MEMORY_GETPHYSICALMEMORYINFO_ASM
      3                              <1> ; 获取物理内存信息，存放到指定位置（实模式下使用）
@@ -421,62 +435,62 @@
     10                              <1> [bits 16]
     11                              <1> Boot.Memory.GetPhysicalMemoryInfo:
     12                              <1> Boot.Memory.GetPhysicalMemoryInfo.Initialize:
-    13 0000032C 6660                <1>     pushad
-    14 0000032E 89E5                <1>     mov bp, sp
-    15 00000330 66B820E80000        <1>     mov eax, 0xE820 ; 功能号
-    16 00000336 6631DB              <1>     xor ebx, ebx ; ebx 清零，BIOS 中断调用使用 ebx 保存 ARDS 编号
+    13 0000034C 6660                <1>     pushad
+    14 0000034E 89E5                <1>     mov bp, sp
+    15 00000350 66B820E80000        <1>     mov eax, 0xE820 ; 功能号
+    16 00000356 6631DB              <1>     xor ebx, ebx ; ebx 清零，BIOS 中断调用使用 ebx 保存 ARDS 编号
     17                              <1>     ; 返回的 ARDS 存入 [es:di]
-    18 00000339 8B4E22              <1>     mov cx, pBuffer ; ARDST 基址
-    19 0000033C C1E904              <1>     shr cx, 4 ; 右移 4 位得到段地址
-    20 0000033F 8EC1                <1>     mov es, cx
-    21 00000341 31FF                <1>     xor di, di
-    22 00000343 66B914000000        <1>     mov ecx, ARDS_SIZE ; ARDS 大小
-    23 00000349 66BA50414D53        <1>     mov edx, "PAMS" ; "SMAP" 字符串以纯 ASCII 码方式表示（即视作 128 进制数），小端字节序
+    18 00000359 8B4E22              <1>     mov cx, pBuffer ; ARDST 基址
+    19 0000035C C1E904              <1>     shr cx, 4 ; 右移 4 位得到段地址
+    20 0000035F 8EC1                <1>     mov es, cx
+    21 00000361 31FF                <1>     xor di, di
+    22 00000363 66B914000000        <1>     mov ecx, ARDS_SIZE ; ARDS 大小
+    23 00000369 66BA50414D53        <1>     mov edx, "PAMS" ; "SMAP" 字符串以纯 ASCII 码方式表示（即视作 128 进制数），小端字节序
     24                              <1> Boot.Memory.GetPhysicalMemoryInfo.ClearBuffer: ; 将 ARDST 内容全部清零
-    25 0000034F FF7624              <1>     push word dwCapacity ; ARDST 大小
-    26 00000352 FF7622              <1>     push word pBuffer ; ARDST 基址
-    27 00000355 E82301              <1>     call Boot.Memory.ZeroMemory16 ; ARDST 清零
-    28 00000358 83C404              <1>     add sp, 2 * 2
+    25 0000036F FF7624              <1>     push word dwCapacity ; ARDST 大小
+    26 00000372 FF7622              <1>     push word pBuffer ; ARDST 基址
+    27 00000375 E82301              <1>     call Boot.Memory.ZeroMemory16 ; ARDST 清零
+    28 00000378 83C404              <1>     add sp, 2 * 2
     29                              <1> Boot.Memory.GetPhysicalMemoryInfo.Get:
-    30 0000035B CD15                <1>     int 0x15
-    31 0000035D 7216                <1>     jc Boot.Memory.GetPhysicalMemoryInfo.Error ; 有进位表示错误
-    32 0000035F 83C714              <1>     add di, ARDS_SIZE ; 每个 ARDS 占 20 B，每返回一个 ARDS 就让 di 偏移 20 B
-    33 00000362 6683FB00            <1>     cmp ebx, 0 ; 已返回所有 ARDS
-    34 00000366 741D                <1>     je Boot.Memory.GetPhysicalMemoryInfo.OK
-    35 00000368 3B7E24              <1>     cmp di, dwCapacity ; 检查是否写满 ARDS 表
-    36 0000036B 7418                <1>     je Boot.Memory.GetPhysicalMemoryInfo.OK
-    37 0000036D 66B820E80000        <1>     mov eax, 0xE820 ; EAX will be set to "SMAP", so reset EAX to 0xe820 for next int
-    38 00000373 EBE6                <1>     jmp Boot.Memory.GetPhysicalMemoryInfo.Get
+    30 0000037B CD15                <1>     int 0x15
+    31 0000037D 7216                <1>     jc Boot.Memory.GetPhysicalMemoryInfo.Error ; 有进位表示错误
+    32 0000037F 83C714              <1>     add di, ARDS_SIZE ; 每个 ARDS 占 20 B，每返回一个 ARDS 就让 di 偏移 20 B
+    33 00000382 6683FB00            <1>     cmp ebx, 0 ; 已返回所有 ARDS
+    34 00000386 741D                <1>     je Boot.Memory.GetPhysicalMemoryInfo.OK
+    35 00000388 3B7E24              <1>     cmp di, dwCapacity ; 检查是否写满 ARDS 表
+    36 0000038B 7418                <1>     je Boot.Memory.GetPhysicalMemoryInfo.OK
+    37 0000038D 66B820E80000        <1>     mov eax, 0xE820 ; EAX will be set to "SMAP", so reset EAX to 0xe820 for next int
+    38 00000393 EBE6                <1>     jmp Boot.Memory.GetPhysicalMemoryInfo.Get
     39                              <1> Boot.Memory.GetPhysicalMemoryInfo.Error:
-    40 00000375 6A0C                <1>     push word 0b0000_1100 ; 红色
-    41 00000377 68[BC03]            <1>     push word Boot.Memory.GetPhysicalMemoryInfo.ERROR_MSG
-    42 0000037A 6A00                <1>     push word 0
-    43 0000037C E86B00              <1>     call Boot.RealModeUtilities.Print ; 打印字符串
-    44 0000037F 83C406              <1>     add sp, 2 * 3
-    45 00000382 E9F300              <1>     jmp Boot.RealModeUtilities.Halt ; 停止运行
+    40 00000395 6A0C                <1>     push word 0b0000_1100 ; 红色
+    41 00000397 68[DC03]            <1>     push word Boot.Memory.GetPhysicalMemoryInfo.ERROR_MSG
+    42 0000039A 6A00                <1>     push word 0
+    43 0000039C E86B00              <1>     call Boot.RealModeUtilities.Print ; 打印字符串
+    44 0000039F 83C406              <1>     add sp, 2 * 3
+    45 000003A2 E9F300              <1>     jmp Boot.RealModeUtilities.Halt ; 停止运行
     46                              <1> Boot.Memory.GetPhysicalMemoryInfo.OK:
-    47 00000385 6A0A                <1>     push word 0b0000_1010 ; 绿色
-    48 00000387 68[9703]            <1>     push word Boot.Memory.GetPhysicalMemoryInfo.OK_MSG
-    49 0000038A 6A00                <1>     push word 0
-    50 0000038C E85B00              <1>     call Boot.RealModeUtilities.Print ; 打印字符串
-    51 0000038F 83C406              <1>     add sp, 2 * 3
-    52 00000392 EB00                <1>     jmp Boot.Memory.GetPhysicalMemoryInfo.Return ; 成功获取内存信息，返回
+    47 000003A5 6A0A                <1>     push word 0b0000_1010 ; 绿色
+    48 000003A7 68[B703]            <1>     push word Boot.Memory.GetPhysicalMemoryInfo.OK_MSG
+    49 000003AA 6A00                <1>     push word 0
+    50 000003AC E85B00              <1>     call Boot.RealModeUtilities.Print ; 打印字符串
+    51 000003AF 83C406              <1>     add sp, 2 * 3
+    52 000003B2 EB00                <1>     jmp Boot.Memory.GetPhysicalMemoryInfo.Return ; 成功获取内存信息，返回
     53                              <1> Boot.Memory.GetPhysicalMemoryInfo.Return:
-    54 00000394 6661                <1>     popad
-    55 00000396 C3                  <1>     ret
+    54 000003B4 6661                <1>     popad
+    55 000003B6 C3                  <1>     ret
     56                              <1> Boot.Memory.GetPhysicalMemoryInfo.OK_MSG:
-    57 00000397 5B4F4B5D2053756363- <1>     db "[OK] Successfully get memory info.", 0x0d, 0x0a, 0x00
-    57 000003A0 65737366756C6C7920- <1>
-    57 000003A9 676574206D656D6F72- <1>
-    57 000003B2 7920696E666F2E0D0A- <1>
-    57 000003BB 00                  <1>
+    57 000003B7 5B4F4B5D2053756363- <1>     db "[OK] Successfully get memory info.", 0x0d, 0x0a, 0x00
+    57 000003C0 65737366756C6C7920- <1>
+    57 000003C9 676574206D656D6F72- <1>
+    57 000003D2 7920696E666F2E0D0A- <1>
+    57 000003DB 00                  <1>
     58                              <1> Boot.Memory.GetPhysicalMemoryInfo.ERROR_MSG:
-    59 000003BC 5B4552524F525D2046- <1>     db "[ERROR] Failed to get physical memory info.", 0x0d, 0x0a, 0x00
-    59 000003C5 61696C656420746F20- <1>
-    59 000003CE 676574207068797369- <1>
-    59 000003D7 63616C206D656D6F72- <1>
-    59 000003E0 7920696E666F2E0D0A- <1>
-    59 000003E9 00                  <1>
+    59 000003DC 5B4552524F525D2046- <1>     db "[ERROR] Failed to get physical memory info.", 0x0d, 0x0a, 0x00
+    59 000003E5 61696C656420746F20- <1>
+    59 000003EE 676574207068797369- <1>
+    59 000003F7 63616C206D656D6F72- <1>
+    59 00000400 7920696E666F2E0D0A- <1>
+    59 00000409 00                  <1>
     60                              <1> %undef PARAM_BUFFER_OFFSET
     61                              <1> %undef PARAM_CAPACITY_OFFSET
     62                              <1> %include "Boot/RealModeUtilities/Print.asm"
@@ -497,62 +511,62 @@
     15                              <2> [bits 16]
     16                              <2> Boot.RealModeUtilities.Print:
     17                              <2> Boot.RealModeUtilities.Print.Initialize:
-    18 000003EA 60                  <2>     pusha
-    19 000003EB 89E5                <2>     mov bp, sp
-    20 000003ED 6A00                <2>     push word 0 ; short position = 0;
+    18 0000040A 60                  <2>     pusha
+    19 0000040B 89E5                <2>     mov bp, sp
+    20 0000040D 6A00                <2>     push word 0 ; short position = 0;
     21                              <2>     ; 函数调用，获取光标地址
-    22 000003EF 8D7EFE              <2>     lea di, [bp - 2] ; di = &position;
-    23 000003F2 57                  <2>     push di ; &position
-    24 000003F3 FF7612              <2>     push word [bp + 18] ; page_number
-    25 000003F6 E85F00              <2>     call Boot.RealModeUtilities.GetCursorPosition ; 获取光标地址
-    26 000003F9 83C404              <2>     add sp, 2 * 2
+    22 0000040F 8D7EFE              <2>     lea di, [bp - 2] ; di = &position;
+    23 00000412 57                  <2>     push di ; &position
+    24 00000413 FF7612              <2>     push word [bp + 18] ; page_number
+    25 00000416 E85F00              <2>     call Boot.RealModeUtilities.GetCursorPosition ; 获取光标地址
+    26 00000419 83C404              <2>     add sp, 2 * 2
     27                              <2> 
     28                              <2>     ; 打印字符串前准备
-    29 000003FC 8B7614              <2>     mov si, [bp + 20] ; 字符串首址
-    30 000003FF B409                <2>     mov ah, 0x09 ; 子功能 09H 打印字符串
-    31 00000401 8A7E12              <2>     mov bh, [bp + 18] ; page_number
-    32 00000404 B90100              <2>     mov cx, 1 ; 每个字符打印 1 次
-    33 00000407 8A5E16              <2>     mov bl, [bp + 22] ; 字符颜色属性
-    34 0000040A 4E                  <2>     dec si ; 首字符前一个位置
+    29 0000041C 8B7614              <2>     mov si, [bp + 20] ; 字符串首址
+    30 0000041F B409                <2>     mov ah, 0x09 ; 子功能 09H 打印字符串
+    31 00000421 8A7E12              <2>     mov bh, [bp + 18] ; page_number
+    32 00000424 B90100              <2>     mov cx, 1 ; 每个字符打印 1 次
+    33 00000427 8A5E16              <2>     mov bl, [bp + 22] ; 字符颜色属性
+    34 0000042A 4E                  <2>     dec si ; 首字符前一个位置
     35                              <2> Boot.RealModeUtilities.Print.PutNextChar:
-    36 0000040B 46                  <2>     inc si
-    37 0000040C 8A04                <2>     mov al, [si] ; 取出下个字符
+    36 0000042B 46                  <2>     inc si
+    37 0000042C 8A04                <2>     mov al, [si] ; 取出下个字符
     38                              <2>     ; if (al == 0)
-    39 0000040E 3C00                <2>     cmp al, 0x00 ; 是否为结束符
-    40 00000410 741B                <2>     je Boot.RealModeUtilities.Print.Return ; 结束
+    39 0000042E 3C00                <2>     cmp al, 0x00 ; 是否为结束符
+    40 00000430 741B                <2>     je Boot.RealModeUtilities.Print.Return ; 结束
     41                              <2>     ; else if (al == '\r')
-    42 00000412 3C0D                <2>     cmp al, 0x0d ; 是否为回车符
-    43 00000414 741C                <2>     je Boot.RealModeUtilities.Print.CarriageReturn ; 回车
+    42 00000432 3C0D                <2>     cmp al, 0x0d ; 是否为回车符
+    43 00000434 741C                <2>     je Boot.RealModeUtilities.Print.CarriageReturn ; 回车
     44                              <2>     ; else if (al == '\n')
-    45 00000416 3C0A                <2>     cmp al, 0x0a ; 是否为换行符
-    46 00000418 742B                <2>     je Boot.RealModeUtilities.Print.LineFeed ; 换行
+    45 00000436 3C0A                <2>     cmp al, 0x0a ; 是否为换行符
+    46 00000438 742B                <2>     je Boot.RealModeUtilities.Print.LineFeed ; 换行
     47                              <2>     ; else
-    48 0000041A CD10                <2>     int 0x10 ; 可打印字符
+    48 0000043A CD10                <2>     int 0x10 ; 可打印字符
     49                              <2>     ; 打印完一个字符后，光标后移一位
-    50 0000041C FF46FE              <2>     inc word [bp - 2] ; position++;
-    51 0000041F FF76FE              <2>     push word [bp - 2] ; param position
-    52 00000422 FF7612              <2>     push word [bp + 18] ; param page_number
-    53 00000425 E84100              <2>     call Boot.RealModeUtilities.SetCursorPosition
-    54 00000428 83C404              <2>     add sp, 2 * 2
-    55 0000042B EBDE                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    50 0000043C FF46FE              <2>     inc word [bp - 2] ; position++;
+    51 0000043F FF76FE              <2>     push word [bp - 2] ; param position
+    52 00000442 FF7612              <2>     push word [bp + 18] ; param page_number
+    53 00000445 E84100              <2>     call Boot.RealModeUtilities.SetCursorPosition
+    54 00000448 83C404              <2>     add sp, 2 * 2
+    55 0000044B EBDE                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
     56                              <2> Boot.RealModeUtilities.Print.Return:
-    57 0000042D 83C402              <2>     add sp, 2 ; 回收 position 占用的内存
-    58 00000430 61                  <2>     popa
-    59 00000431 C3                  <2>     ret
+    57 0000044D 83C402              <2>     add sp, 2 ; 回收 position 占用的内存
+    58 00000450 61                  <2>     popa
+    59 00000451 C3                  <2>     ret
     60                              <2> Boot.RealModeUtilities.Print.CarriageReturn: 
-    61 00000432 8166FE00FF          <2>     and word [bp - 2], 0xFF00 ; position 高字节为行，低字节为列，将列数清零
-    62 00000437 FF76FE              <2>     push word [bp - 2] ; position
-    63 0000043A FF7612              <2>     push word [bp + 18] ; page_number
-    64 0000043D E82900              <2>     call Boot.RealModeUtilities.SetCursorPosition
-    65 00000440 83C404              <2>     add sp, 2 * 2
-    66 00000443 EBC6                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    61 00000452 8166FE00FF          <2>     and word [bp - 2], 0xFF00 ; position 高字节为行，低字节为列，将列数清零
+    62 00000457 FF76FE              <2>     push word [bp - 2] ; position
+    63 0000045A FF7612              <2>     push word [bp + 18] ; page_number
+    64 0000045D E82900              <2>     call Boot.RealModeUtilities.SetCursorPosition
+    65 00000460 83C404              <2>     add sp, 2 * 2
+    66 00000463 EBC6                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
     67                              <2> Boot.RealModeUtilities.Print.LineFeed: 
-    68 00000445 8146FE0001          <2>     add word [bp - 2], 0x0100 ; position 高字节为行，低字节为列，行数增 1
-    69 0000044A FF76FE              <2>     push word [bp - 2] ; position
-    70 0000044D FF7612              <2>     push word [bp + 18] ; page_number
-    71 00000450 E81600              <2>     call Boot.RealModeUtilities.SetCursorPosition
-    72 00000453 83C404              <2>     add sp, 2 * 2
-    73 00000456 EBB3                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
+    68 00000465 8146FE0001          <2>     add word [bp - 2], 0x0100 ; position 高字节为行，低字节为列，行数增 1
+    69 0000046A FF76FE              <2>     push word [bp - 2] ; position
+    70 0000046D FF7612              <2>     push word [bp + 18] ; page_number
+    71 00000470 E81600              <2>     call Boot.RealModeUtilities.SetCursorPosition
+    72 00000473 83C404              <2>     add sp, 2 * 2
+    73 00000476 EBB3                <2>     jmp Boot.RealModeUtilities.Print.PutNextChar
     74                              <2> %undef PARAM_STRING_OFFSET
     75                              <2> %undef PARAM_COLOR_OPTION_OFFSET
     76                              <2> %undef PARAM_COLOR_PALETTE_OFFSET
@@ -565,17 +579,17 @@
      6                              <3> [bits 16]
      7                              <3> Boot.RealModeUtilities.GetCursorPosition:
      8                              <3> Boot.RealModeUtilities.GetCursorPosition.Initialize:
-     9 00000458 60                  <3>     pusha
-    10 00000459 89E5                <3>     mov bp, sp
-    11 0000045B B403                <3>     mov ah, 0x03
-    12 0000045D 8A7E12              <3>     mov bh, [bp + 18] ; 页号
+     9 00000478 60                  <3>     pusha
+    10 00000479 89E5                <3>     mov bp, sp
+    11 0000047B B403                <3>     mov ah, 0x03
+    12 0000047D 8A7E12              <3>     mov bh, [bp + 18] ; 页号
     13                              <3> Boot.RealModeUtilities.GetCursorPosition.Get:
-    14 00000460 CD10                <3>     int 0x10
-    15 00000462 8B5E14              <3>     mov bx, [bp + 20] ; bx = position
-    16 00000465 8917                <3>     mov [bx], dx ; *bx = dx（dx 中存放指针位置）
+    14 00000480 CD10                <3>     int 0x10
+    15 00000482 8B5E14              <3>     mov bx, [bp + 20] ; bx = position
+    16 00000485 8917                <3>     mov [bx], dx ; *bx = dx（dx 中存放指针位置）
     17                              <3> Boot.RealModeUtilities.GetCursorPosition.Return:
-    18 00000467 61                  <3>     popa
-    19 00000468 C3                  <3>     ret
+    18 00000487 61                  <3>     popa
+    19 00000488 C3                  <3>     ret
     20                              <3> %endif
     78                              <2> %include "Boot/RealModeUtilities/SetCursorPosition.asm"
      1                              <3> %ifndef BOOT_REALMODEUTILITIES_SETCURSORPOSITION_ASM
@@ -585,16 +599,16 @@
      5                              <3> [bits 16]
      6                              <3> Boot.RealModeUtilities.SetCursorPosition:
      7                              <3> Boot.RealModeUtilities.SetCursorPosition.Initialize:
-     8 00000469 60                  <3>     pusha
-     9 0000046A 89E5                <3>     mov bp, sp
-    10 0000046C B402                <3>     mov ah, 0x02
-    11 0000046E 8A7E12              <3>     mov bh, [bp + 18] ; 页号
-    12 00000471 8B5614              <3>     mov dx, [bp + 20] ; 位置
+     8 00000489 60                  <3>     pusha
+     9 0000048A 89E5                <3>     mov bp, sp
+    10 0000048C B402                <3>     mov ah, 0x02
+    11 0000048E 8A7E12              <3>     mov bh, [bp + 18] ; 页号
+    12 00000491 8B5614              <3>     mov dx, [bp + 20] ; 位置
     13                              <3> Boot.RealModeUtilities.SetCursorPosition.Set:
-    14 00000474 CD10                <3>     int 0x10
+    14 00000494 CD10                <3>     int 0x10
     15                              <3> Boot.RealModeUtilities.SetCursorPosition.Return:
-    16 00000476 61                  <3>     popa
-    17 00000477 C3                  <3>     ret
+    16 00000496 61                  <3>     popa
+    17 00000497 C3                  <3>     ret
     18                              <3> %endif
     79                              <2> %endif
     63                              <1> %include "Boot/RealModeUtilities/Halt.asm"
@@ -602,8 +616,8 @@
      2                              <2> %define BOOT_REALMODEUTILITIES_HALT_ASM
      3                              <2> [bits 16]
      4                              <2> Boot.RealModeUtilities.Halt:
-     5 00000478 F4                  <2>     hlt
-     6 00000479 EBFD                <2>     jmp Boot.RealModeUtilities.Halt
+     5 00000498 F4                  <2>     hlt
+     6 00000499 EBFD                <2>     jmp Boot.RealModeUtilities.Halt
      7                              <2> %endif
     64                              <1> %include "Boot/Memory/ZeroMemory16.asm"
      1                              <2> %ifndef BOOT_MEMORY_ZEROMEMORY16_ASM
@@ -614,22 +628,22 @@
      6                              <2> %define wLength [bp + 20]
      7                              <2> Boot.Memory.ZeroMemory16:
      8                              <2> Boot.Memory.ZeroMemory16.Initialize:
-     9 0000047B 60                  <2>     pusha
-    10 0000047C 89E5                <2>     mov bp, sp
-    11 0000047E 8B7612              <2>     mov si, pBase
-    12 00000481 8B4E14              <2>     mov cx, wLength
+     9 0000049B 60                  <2>     pusha
+    10 0000049C 89E5                <2>     mov bp, sp
+    11 0000049E 8B7612              <2>     mov si, pBase
+    12 000004A1 8B4E14              <2>     mov cx, wLength
     13                              <2> Boot.Memory.ZeroMemory16.Loop:
-    14 00000484 C60400              <2>     mov byte [si], 0
-    15 00000487 46                  <2>     inc si
-    16 00000488 E2FA                <2>     loop Boot.Memory.ZeroMemory16.Loop
+    14 000004A4 C60400              <2>     mov byte [si], 0
+    15 000004A7 46                  <2>     inc si
+    16 000004A8 E2FA                <2>     loop Boot.Memory.ZeroMemory16.Loop
     17                              <2> Boot.Memory.ZeroMemory16.Return:
-    18 0000048A 61                  <2>     popa
-    19 0000048B C3                  <2>     ret
+    18 000004AA 61                  <2>     popa
+    19 000004AB C3                  <2>     ret
     20                              <2> %undef pBase
     21                              <2> %undef wLength
     22                              <2> %endif
     65                              <1> %endif
-   231                                  %include "Boot/RealModeUtilities/Halt.asm"
+   245                                  %include "Boot/RealModeUtilities/Halt.asm"
      1                              <1> %ifndef BOOT_REALMODEUTILITIES_HALT_ASM
      2                              <1> %define BOOT_REALMODEUTILITIES_HALT_ASM
      3                              <1> [bits 16]
@@ -637,7 +651,7 @@
      5                              <1>     hlt
      6                              <1>     jmp Boot.RealModeUtilities.Halt
      7                              <1> %endif
-   232                                  %include "Boot/RealModeUtilities/Print.asm"
+   246                                  %include "Boot/RealModeUtilities/Print.asm"
      1                              <1> %ifndef BOOT_REALMODEUTILITIES_PRINT_ASM
      2                              <1> %define BOOT_REALMODEUTILITIES_PRINT_ASM
      3                              <1> ; 调用 BIOS 打印功能打印 C-Style 字符串
@@ -717,7 +731,7 @@
     77                              <1> %include "Boot/RealModeUtilities/GetCursorPosition.asm"
     78                              <1> %include "Boot/RealModeUtilities/SetCursorPosition.asm"
     79                              <1> %endif
-   233                                  %include "Boot/ProtectedModeUtilities/Print.asm"
+   247                                  %include "Boot/ProtectedModeUtilities/Print.asm"
      1                              <1> %ifndef BOOT_PROTECTEDMODEUTILITIES_PRINT_ASM
      2                              <1> %define BOOT_PROTECTEDMODEUTILITIES_PRINT_ASM
      3                              <1> %include "Boot/Memory/Segmentation.S"
@@ -740,43 +754,43 @@
     17                              <2> %define SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE (0x5 << 3)
     18                              <2> %endif
      4                              <1> ; 以同一种颜色打印字符
-     5                              <1> ; Print(void* lpBuffer, const unsigned char* lpString, unsigned DWORD dwColor)
+     5                              <1> ; Print(void* lpBuffer, const unsigned char* lpString, DWORD dwColor)
      6                              <1> %define lpBuffer [ebp + 36]
      7                              <1> %define lpString [ebp + 40]
      8                              <1> %define dwColor [ebp + 44]
      9                              <1> [bits 32]
     10                              <1> Boot.ProtectedModeUtilities.Print:
-    11 0000048C 60                  <1>     pushad
-    12 0000048D 89E5                <1>     mov ebp, esp ; 栈底
-    13 0000048F 66B82800            <1>     mov ax, SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE
-    14 00000493 8EE8                <1>     mov gs, ax
-    15 00000495 8A652C              <1>     mov ah, dwColor ; 高位保存颜色
-    16 00000498 8B7528              <1>     mov esi, lpString ; 字符串首地址
-    17 0000049B 8B5D24              <1>     mov ebx, lpBuffer ; 显存地址
+    11 000004AC 60                  <1>     pushad
+    12 000004AD 89E5                <1>     mov ebp, esp ; 栈底
+    13 000004AF 66B82800            <1>     mov ax, SEGMENT_SELECTOR_GRAPHIC_TEXT_MODE
+    14 000004B3 8EE8                <1>     mov gs, ax
+    15 000004B5 8A652C              <1>     mov ah, dwColor ; 高位保存颜色
+    16 000004B8 8B7528              <1>     mov esi, lpString ; 字符串首地址
+    17 000004BB 8B5D24              <1>     mov ebx, lpBuffer ; 显存地址
     18                              <1> Boot.ProtectedModeUtilities.Print.PutChar:
-    19 0000049E 8A06                <1>     mov al, [esi] ; 取出一个字符
-    20 000004A0 46                  <1>     inc esi
-    21 000004A1 3C00                <1>     cmp al, 0x00 ; 是否为 NUL 字符
-    22 000004A3 7409                <1>     je Boot.ProtectedModeUtilities.Print.Return
-    23 000004A5 65668903            <1>     mov [gs:ebx], ax ; 写入显存单元
-    24 000004A9 83C302              <1>     add ebx, 2
-    25 000004AC EBF0                <1>     jmp Boot.ProtectedModeUtilities.Print.PutChar
+    19 000004BE 8A06                <1>     mov al, [esi] ; 取出一个字符
+    20 000004C0 46                  <1>     inc esi
+    21 000004C1 3C00                <1>     cmp al, 0x00 ; 是否为 NUL 字符
+    22 000004C3 7409                <1>     je Boot.ProtectedModeUtilities.Print.Return
+    23 000004C5 65668903            <1>     mov [gs:ebx], ax ; 写入显存单元
+    24 000004C9 83C302              <1>     add ebx, 2
+    25 000004CC EBF0                <1>     jmp Boot.ProtectedModeUtilities.Print.PutChar
     26                              <1> Boot.ProtectedModeUtilities.Print.Return:
-    27 000004AE 61                  <1>     popad
-    28 000004AF C3                  <1>     ret
+    27 000004CE 61                  <1>     popad
+    28 000004CF C3                  <1>     ret
     29                              <1> %undef lpBuffer
     30                              <1> %undef lpString
     31                              <1> %undef dwColor
     32                              <1> %endif
-   234                                  %include "Boot/ProtectedModeUtilities/Halt.asm"
+   248                                  %include "Boot/ProtectedModeUtilities/Halt.asm"
      1                              <1> %ifndef BOOT_PROTECTEDMODEUTILITIES_HALT_ASM
      2                              <1> %define BOOT_PROTECTEDMODEUTILITIES_HALT_ASM
      3                              <1> [bits 32]
      4                              <1> Boot.ProtectedModeUtilities.Halt:
-     5 000004B0 F4                  <1>     hlt
-     6 000004B1 EBFD                <1>     jmp Boot.ProtectedModeUtilities.Halt
+     5 000004D0 F4                  <1>     hlt
+     6 000004D1 EBFD                <1>     jmp Boot.ProtectedModeUtilities.Halt
      7                              <1> %endif
-   235                                  %include "Boot/ProtectedModeUtilities/ReadDisk.asm"
+   249                                  %include "Boot/ProtectedModeUtilities/ReadDisk.asm"
      1                              <1> ; ReadDisk(DWORD nSectors, LPVOID lpDstBuf, DWORD dwLBA)
      2                              <1> ; 读取主磁盘上若干扇区
      3                              <1> ; @param nSectors 读取的扇区数（取值范围：0 ~ 255，其中 0 表示读取 256 个扇区）
@@ -793,25 +807,25 @@
     14                              <1> %define dwLBA    dword [ebp + 44]
     15                              <1> [bits 32]
     16                              <1> Boot.ProtectedModeUtilities.ReadDisk:
-    17 000004B3 60                  <1>     pusha
-    18 000004B4 89E5                <1>     mov ebp, esp
-    19 000004B6 8B4D24              <1>     mov ecx, nSectors ; 待读取扇区数 
+    17 000004D3 60                  <1>     pusha
+    18 000004D4 89E5                <1>     mov ebp, esp
+    19 000004D6 8B4D24              <1>     mov ecx, nSectors ; 待读取扇区数 
     20                              <1> Boot.ProtectedModeUtilities.ReadDisk.Loop:
-    21 000004B9 FF752C              <1>     push dwLBA
-    22 000004BC FF7528              <1>     push lpDstBuf
-    23 000004BF E816000000          <1>     call Boot.ProtectedModeUtilities.ReadSector ; 读取一个扇区
-    24 000004C4 83C408              <1>     add esp, 4 * 2 ; 弹出栈顶参数
-    25 000004C7 720E                <1>     jc Boot.ProtectedModeUtilities.ReadDisk.Error
+    21 000004D9 FF752C              <1>     push dwLBA
+    22 000004DC FF7528              <1>     push lpDstBuf
+    23 000004DF E816000000          <1>     call Boot.ProtectedModeUtilities.ReadSector ; 读取一个扇区
+    24 000004E4 83C408              <1>     add esp, 4 * 2 ; 弹出栈顶参数
+    25 000004E7 720E                <1>     jc Boot.ProtectedModeUtilities.ReadDisk.Error
     26                              <1>     ; 更新读磁盘参数
-    27 000004C9 81452800020000      <1>     add lpDstBuf, 512 ; 缓冲区起始位置后移 512 字节，为一扇区大小
-    28 000004D0 FF452C              <1>     inc dwLBA ; 下一个 LBA 地址代表的扇区
-    29 000004D3 E2E4                <1>     loop Boot.ProtectedModeUtilities.ReadDisk.Loop
-    30 000004D5 EB01                <1>     jmp Boot.ProtectedModeUtilities.ReadDisk.Return
+    27 000004E9 81452800020000      <1>     add lpDstBuf, 512 ; 缓冲区起始位置后移 512 字节，为一扇区大小
+    28 000004F0 FF452C              <1>     inc dwLBA ; 下一个 LBA 地址代表的扇区
+    29 000004F3 E2E4                <1>     loop Boot.ProtectedModeUtilities.ReadDisk.Loop
+    30 000004F5 EB01                <1>     jmp Boot.ProtectedModeUtilities.ReadDisk.Return
     31                              <1> Boot.ProtectedModeUtilities.ReadDisk.Error:
-    32 000004D7 F9                  <1>     stc ; 读取出现错误
+    32 000004F7 F9                  <1>     stc ; 读取出现错误
     33                              <1> Boot.ProtectedModeUtilities.ReadDisk.Return:
-    34 000004D8 61                  <1>     popa
-    35 000004D9 C3                  <1>     ret
+    34 000004F8 61                  <1>     popa
+    35 000004F9 C3                  <1>     ret
     36                              <1> %undef nSectors
     37                              <1> %undef lpDstBuf
     38                              <1> %undef dwLBA
@@ -858,64 +872,64 @@
     15                              <2> [bits 32]
     16                              <2> Boot.ProtectedModeUtilities.ReadSector:
     17                              <2> Boot.ProtectedModeUtilities.ReadSector.Initialize:
-    18 000004DA 60                  <2>     pusha
-    19 000004DB F8                  <2>     clc ; 进位标志清零
-    20 000004DC FC                  <2>     cld
-    21 000004DD 89E5                <2>     mov ebp, esp
-    22 000004DF 8B4528              <2>     mov eax, dwLBA ; LBA 地址
-    23 000004E2 8B7D24              <2>     mov edi, lpDstBuf ; es:edi 指向缓冲区
-    24 000004E5 6A09                <2>     push dword MAX_RETRY_TIMES ; 剩余重试次数
-    25 000004E7 BAF2010000          <2>     mov edx, rSectCnt
-    26 000004EC B801000000          <2>     mov eax, 1 ; 读入 1 个扇区
-    27 000004F1 66EF                <2>     out dx, ax
-    28 000004F3 8B4528              <2>     mov eax, dwLBA
+    18 000004FA 60                  <2>     pusha
+    19 000004FB F8                  <2>     clc ; 进位标志清零
+    20 000004FC FC                  <2>     cld
+    21 000004FD 89E5                <2>     mov ebp, esp
+    22 000004FF 8B4528              <2>     mov eax, dwLBA ; LBA 地址
+    23 00000502 8B7D24              <2>     mov edi, lpDstBuf ; es:edi 指向缓冲区
+    24 00000505 6A09                <2>     push dword MAX_RETRY_TIMES ; 剩余重试次数
+    25 00000507 BAF2010000          <2>     mov edx, rSectCnt
+    26 0000050C B801000000          <2>     mov eax, 1 ; 读入 1 个扇区
+    27 00000511 66EF                <2>     out dx, ax
+    28 00000513 8B4528              <2>     mov eax, dwLBA
     29                              <2>     ; 存入 LBA 0~7 位地址
-    30 000004F6 66BAF301            <2>     mov dx, rSectN_LBAlo
-    31 000004FA EE                  <2>     out dx, al
-    32 000004FB C1E808              <2>     shr eax, 8
+    30 00000516 66BAF301            <2>     mov dx, rSectN_LBAlo
+    31 0000051A EE                  <2>     out dx, al
+    32 0000051B C1E808              <2>     shr eax, 8
     33                              <2>     ; 存入 LBA 8 ~ 15 位地址
-    34 000004FE 66BAF401            <2>     mov dx, rCylo_LBAmid
-    35 00000502 EE                  <2>     out dx, al
-    36 00000503 C1E808              <2>     shr eax, 8
+    34 0000051E 66BAF401            <2>     mov dx, rCylo_LBAmid
+    35 00000522 EE                  <2>     out dx, al
+    36 00000523 C1E808              <2>     shr eax, 8
     37                              <2>     ; 存入 LBA 16 ~ 23 位地址
-    38 00000506 66BAF501            <2>     mov dx, rCyhi_LBAhi
-    39 0000050A EE                  <2>     out dx, al
-    40 0000050B C1E808              <2>     shr eax, 8
+    38 00000526 66BAF501            <2>     mov dx, rCyhi_LBAhi
+    39 0000052A EE                  <2>     out dx, al
+    40 0000052B C1E808              <2>     shr eax, 8
     41                              <2>     ; 存入 LBA 24 ~ 27 位地址
-    42 0000050E 66BAF601            <2>     mov dx, rDrv_Head
-    43 00000512 0CE0                <2>     or al, 0b1110_0000 ; rDrv_Head 设置为 LBA 模式，使用 Primary Disk，因此高四位为 1110
-    44 00000514 EE                  <2>     out dx, al
+    42 0000052E 66BAF601            <2>     mov dx, rDrv_Head
+    43 00000532 0CE0                <2>     or al, 0b1110_0000 ; rDrv_Head 设置为 LBA 模式，使用 Primary Disk，因此高四位为 1110
+    44 00000534 EE                  <2>     out dx, al
     45                              <2>     ; 写入读命令
-    46 00000515 66BAF701            <2>     mov dx, rStatus_Cmd
-    47 00000519 B020                <2>     mov al, READ_OPERATION
-    48 0000051B EE                  <2>     out dx, al
-    49 0000051C 837DFC00            <2>     cmp dwRetryTimes, 0
-    50 00000520 7422                <2>     je Boot.ProtectedModeUtilities.ReadSector.Fail ; 次数耗尽，出错
-    51 00000522 FF4DFC              <2>     dec dwRetryTimes
+    46 00000535 66BAF701            <2>     mov dx, rStatus_Cmd
+    47 00000539 B020                <2>     mov al, READ_OPERATION
+    48 0000053B EE                  <2>     out dx, al
+    49 0000053C 837DFC00            <2>     cmp dwRetryTimes, 0
+    50 00000540 7422                <2>     je Boot.ProtectedModeUtilities.ReadSector.Fail ; 次数耗尽，出错
+    51 00000542 FF4DFC              <2>     dec dwRetryTimes
     52                              <2> Boot.ProtectedModeUtilities.ReadSector.Check:
     53                              <2>     ; dx 保存的端口用于获取磁盘状态
-    54 00000525 66BAF603            <2>     mov dx, rAltStatus_DevCtrl
-    55 00000529 EC                  <2>     in al, dx
-    56 0000052A A821                <2>     test al, 0b0010_0001 ; error
-    57 0000052C 75AC                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.Initialize ; retry
-    58 0000052E A880                <2>     test al, 0b1000_0000 ; busy
-    59 00000530 75F3                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.Check ; keep checking until data ready
-    60 00000532 A808                <2>     test al, 0b0000_1000 ; data ready
-    61 00000534 7500                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.ReadData
+    54 00000545 66BAF603            <2>     mov dx, rAltStatus_DevCtrl
+    55 00000549 EC                  <2>     in al, dx
+    56 0000054A A821                <2>     test al, 0b0010_0001 ; error
+    57 0000054C 75AC                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.Initialize ; retry
+    58 0000054E A880                <2>     test al, 0b1000_0000 ; busy
+    59 00000550 75F3                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.Check ; keep checking until data ready
+    60 00000552 A808                <2>     test al, 0b0000_1000 ; data ready
+    61 00000554 7500                <2>     jnz Boot.ProtectedModeUtilities.ReadSector.ReadData
     62                              <2> Boot.ProtectedModeUtilities.ReadSector.ReadData:
-    63 00000536 66BAF001            <2>     mov dx, rData ; 数据端口
-    64 0000053A B900010000          <2>     mov ecx, 256 ; 256 words
-    65 0000053F F3666D              <2>     rep insw
-    66 00000542 EB01                <2>     jmp Boot.ProtectedModeUtilities.ReadSector.Return
+    63 00000556 66BAF001            <2>     mov dx, rData ; 数据端口
+    64 0000055A B900010000          <2>     mov ecx, 256 ; 256 words
+    65 0000055F F3666D              <2>     rep insw
+    66 00000562 EB01                <2>     jmp Boot.ProtectedModeUtilities.ReadSector.Return
     67                              <2> Boot.ProtectedModeUtilities.ReadSector.Fail:
-    68 00000544 F9                  <2>     stc ; 有进位表示出错
+    68 00000564 F9                  <2>     stc ; 有进位表示出错
     69                              <2> Boot.ProtectedModeUtilities.ReadSector.Return:
-    70 00000545 EC                  <2>     in al, dx
-    71 00000546 A840                <2>     test al, 0b0100_0000
-    72 00000548 74FB                <2>     jz Boot.ProtectedModeUtilities.ReadSector.Return
-    73 0000054A 83C404              <2>     add esp, 4
-    74 0000054D 61                  <2>     popa
-    75 0000054E C3                  <2>     ret
+    70 00000565 EC                  <2>     in al, dx
+    71 00000566 A840                <2>     test al, 0b0100_0000
+    72 00000568 74FB                <2>     jz Boot.ProtectedModeUtilities.ReadSector.Return
+    73 0000056A 83C404              <2>     add esp, 4
+    74 0000056D 61                  <2>     popa
+    75 0000056E C3                  <2>     ret
     76                              <2> 
     77                              <2> 
     78                              <2> %undef dwLBA
@@ -925,7 +939,7 @@
     82                              <2> %undef READ_OPERATION
     83                              <2> %endif
     40                              <1> %endif
-   236                                  %include "Boot/Memory/ZeroMemory16.asm"
+   250                                  %include "Boot/Memory/ZeroMemory16.asm"
      1                              <1> %ifndef BOOT_MEMORY_ZEROMEMORY16_ASM
      2                              <1> %define BOOT_MEMORY_ZEROMEMORY16_ASM
      3                              <1> [bits 16]
@@ -948,7 +962,7 @@
     20                              <1> %undef pBase
     21                              <1> %undef wLength
     22                              <1> %endif
-   237                                  %include "Boot/Memory/ZeroMemory32.asm"
+   251                                  %include "Boot/Memory/ZeroMemory32.asm"
      1                              <1> %ifndef BOOT_MEMORY_ZEROMEMORY32_ASM
      2                              <1> %define BOOT_MEMORY_ZEROMEMORY32_ASM
      3                              <1> %define lpBase [ebp + 36]
@@ -957,21 +971,21 @@
      6                              <1> ; ZeroMemory(LPVOID lpBase, DWORD dwLength)
      7                              <1> Boot.Memory.ZeroMemory32:
      8                              <1> Boot.Memory.ZeroMemory32.Initialize:
-     9 0000054F 60                  <1>     pushad
-    10 00000550 89E5                <1>     mov ebp, esp
-    11 00000552 8B7524              <1>     mov esi, lpBase
-    12 00000555 8B4D28              <1>     mov ecx, dwLength
+     9 0000056F 60                  <1>     pushad
+    10 00000570 89E5                <1>     mov ebp, esp
+    11 00000572 8B7524              <1>     mov esi, lpBase
+    12 00000575 8B4D28              <1>     mov ecx, dwLength
     13                              <1> Boot.Memory.ZeroMemory32.Loop:
-    14 00000558 C60600              <1>     mov byte [esi], 0
-    15 0000055B 46                  <1>     inc esi
-    16 0000055C E2FA                <1>     loop Boot.Memory.ZeroMemory32.Loop
+    14 00000578 C60600              <1>     mov byte [esi], 0
+    15 0000057B 46                  <1>     inc esi
+    16 0000057C E2FA                <1>     loop Boot.Memory.ZeroMemory32.Loop
     17                              <1> Boot.Memory.ZeroMemory32.Return:
-    18 0000055E 61                  <1>     popad
-    19 0000055F C3                  <1>     ret
+    18 0000057E 61                  <1>     popad
+    19 0000057F C3                  <1>     ret
     20                              <1> %undef lpBase
     21                              <1> %undef dwLength
     22                              <1> %endif
-   238                                  %include "Boot/Memory/InstallContiguousPTEs.asm"
+   252                                  %include "Boot/Memory/InstallContiguousPTEs.asm"
      1                              <1> %ifndef BOOT_MEMORY_INSTALLCONTIGUOUSPTES_ASM
      2                              <1> %define BOOT_MEMORY_INSTALLCONTIGUOUSPTES_ASM
      3                              <1> ; InstallContiguousPTEs(LPVOID lpBase, LPVOID lpFrame, DWORD dwProperty, DWORD dwCount)
@@ -986,28 +1000,28 @@
     12                              <1> [bits 32]
     13                              <1> Boot.Memory.InstallContiguousPTEs:
     14                              <1> Boot.Memory.InstallContiguousPTEs.Initialize:
-    15 00000560 60                  <1>     pushad
-    16 00000561 89E5                <1>     mov ebp, esp
-    17 00000563 8B5D24              <1>     mov ebx, lpBase
-    18 00000566 8B4528              <1>     mov eax, lpFrame
-    19 00000569 0B452C              <1>     or eax, dwProperty
-    20 0000056C 8B4D30              <1>     mov ecx, dwCount
-    21 0000056F BE00000000          <1>     mov esi, 0
+    15 00000580 60                  <1>     pushad
+    16 00000581 89E5                <1>     mov ebp, esp
+    17 00000583 8B5D24              <1>     mov ebx, lpBase
+    18 00000586 8B4528              <1>     mov eax, lpFrame
+    19 00000589 0B452C              <1>     or eax, dwProperty
+    20 0000058C 8B4D30              <1>     mov ecx, dwCount
+    21 0000058F BE00000000          <1>     mov esi, 0
     22                              <1> Boot.Memory.InstallContiguousPTEs.Loop:
-    23 00000574 890433              <1>     mov [ebx + esi], eax
-    24 00000577 83C604              <1>     add esi, 4
-    25 0000057A 0500100000          <1>     add eax, 0x1000 ; 下一个 4 KiB 页框
-    26 0000057F E2F3                <1>     loop Boot.Memory.InstallContiguousPTEs.Loop
+    23 00000594 890433              <1>     mov [ebx + esi], eax
+    24 00000597 83C604              <1>     add esi, 4
+    25 0000059A 0500100000          <1>     add eax, 0x1000 ; 下一个 4 KiB 页框
+    26 0000059F E2F3                <1>     loop Boot.Memory.InstallContiguousPTEs.Loop
     27                              <1> Boot.Memory.InstallContiguousPTEs.Return:
-    28 00000581 61                  <1>     popad
-    29 00000582 C3                  <1>     ret
+    28 000005A1 61                  <1>     popad
+    29 000005A2 C3                  <1>     ret
     30                              <1> 
     31                              <1> %undef lpBase
     32                              <1> %undef lpFrame
     33                              <1> %undef dwProperty
     34                              <1> %undef dwCount
     35                              <1> %endif
-   239                                  %include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
+   253                                  %include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
      1                              <1> %ifndef BOOT_PROTECTEDMODEUTILITIES_RESOLVEELF32_ASM
      2                              <1> %define BOOT_PROTECTEDMODEUTILITIES_RESOLVEELF32_ASM
      3                              <1> ; ResolveELF32(LPVOID lpBase)
@@ -1067,31 +1081,31 @@
     57                              <1> %define p_align dword [ebx + esi + 28]
     58                              <1> [bits 32]
     59                              <1> Boot.ProtectedModeUtilities.ResolveELF32:
-    60 00000583 60                  <1>     pusha
-    61 00000584 89E5                <1>     mov ebp, esp
-    62 00000586 8B5D24              <1>     mov ebx, lpBase ; ELF32 文件基址
-    63 00000589 8B731C              <1>     mov esi, e_phoff ; 程序头表在整个 ELF32 文件中的偏移量，也即第零个程序头的起始地址，每解析完一个程序头，esi 的值增加 e_phentsize
-    64 0000058C 0FB74B2C            <1>     movzx ecx, e_phnum ; 程序头的数目
+    60 000005A3 60                  <1>     pusha
+    61 000005A4 89E5                <1>     mov ebp, esp
+    62 000005A6 8B5D24              <1>     mov ebx, lpBase ; ELF32 文件基址
+    63 000005A9 8B731C              <1>     mov esi, e_phoff ; 程序头表在整个 ELF32 文件中的偏移量，也即第零个程序头的起始地址，每解析完一个程序头，esi 的值增加 e_phentsize
+    64 000005AC 0FB74B2C            <1>     movzx ecx, e_phnum ; 程序头的数目
     65                              <1> Boot.ProtectedModeUtilities.ResolveELF32.Loop:
-    66 00000590 833C3300            <1>     cmp p_type, 0
-    67 00000594 7417                <1>     je Boot.ProtectedModeUtilities.ResolveELF32.Next
-    68 00000596 FF743310            <1>     push p_filesz ; dwLen
+    66 000005B0 833C3300            <1>     cmp p_type, 0
+    67 000005B4 7417                <1>     je Boot.ProtectedModeUtilities.ResolveELF32.Next
+    68 000005B6 FF743310            <1>     push p_filesz ; dwLen
     69                              <1>     ; eax 保存文件中段的起始地址
-    70 0000059A 89D8                <1>     mov eax, ebx ; ELF32 文件调入内存的基址
-    71 0000059C 03443304            <1>     add eax, p_offset ; 段的偏移量
-    72 000005A0 50                  <1>     push eax ; lpSrc
-    73 000005A1 FF743308            <1>     push p_vaddr ; lpDst
-    74 000005A5 E813000000          <1>     call Boot.Memory.CopyMemory ; 重定位段到指定虚拟内存位置
-    75 000005AA 83C40C              <1>     add esp, 4 * 3
+    70 000005BA 89D8                <1>     mov eax, ebx ; ELF32 文件调入内存的基址
+    71 000005BC 03443304            <1>     add eax, p_offset ; 段的偏移量
+    72 000005C0 50                  <1>     push eax ; lpSrc
+    73 000005C1 FF743308            <1>     push p_vaddr ; lpDst
+    74 000005C5 E813000000          <1>     call Boot.Memory.CopyMemory ; 重定位段到指定虚拟内存位置
+    75 000005CA 83C40C              <1>     add esp, 4 * 3
     76                              <1> Boot.ProtectedModeUtilities.ResolveELF32.Next:
-    77 000005AD 0FB7432A            <1>     movzx eax, e_phentsize
-    78 000005B1 01C6                <1>     add esi, eax ; 下一个程序头
-    79 000005B3 E2DB                <1>     loop Boot.ProtectedModeUtilities.ResolveELF32.Loop
+    77 000005CD 0FB7432A            <1>     movzx eax, e_phentsize
+    78 000005D1 01C6                <1>     add esi, eax ; 下一个程序头
+    79 000005D3 E2DB                <1>     loop Boot.ProtectedModeUtilities.ResolveELF32.Loop
     80                              <1> Boot.ProtectedModeUtilities.ResolveELF32.Return:
-    81 000005B5 8B4318              <1>     mov eax, e_entry ; 程序入口虚拟地址（返回值）
-    82 000005B8 894524              <1>     mov lpBase, eax ; 返回内核入口地址
-    83 000005BB 61                  <1>     popa
-    84 000005BC C3                  <1>     ret
+    81 000005D5 8B4318              <1>     mov eax, e_entry ; 程序入口虚拟地址（返回值）
+    82 000005D8 894524              <1>     mov lpBase, eax ; 返回内核入口地址
+    83 000005DB 61                  <1>     popa
+    84 000005DC C3                  <1>     ret
     85                              <1> %undef lpBase
     86                              <1> %undef e_ident
     87                              <1> %undef e_type
@@ -1125,19 +1139,74 @@
      7                              <2> 
      8                              <2> [bits 32]
      9                              <2> Boot.Memory.CopyMemory:
-    10 000005BD 60                  <2>     pusha
-    11 000005BE 89E5                <2>     mov ebp, esp
-    12 000005C0 8B7528              <2>     mov esi, lpSrc
-    13 000005C3 8B7D24              <2>     mov edi, lpDst
-    14 000005C6 8B4D2C              <2>     mov ecx, dwLen
+    10 000005DD 60                  <2>     pusha
+    11 000005DE 89E5                <2>     mov ebp, esp
+    12 000005E0 8B7528              <2>     mov esi, lpSrc
+    13 000005E3 8B7D24              <2>     mov edi, lpDst
+    14 000005E6 8B4D2C              <2>     mov ecx, dwLen
     15                              <2> Boot.Memory.CopyMemory.Loop:
-    16 000005C9 F3A4                <2>     rep movsb
+    16 000005E9 F3A4                <2>     rep movsb
     17                              <2> Boot.Memory.CopyMemory.Return:
-    18 000005CB 61                  <2>     popa
-    19 000005CC C3                  <2>     ret
+    18 000005EB 61                  <2>     popa
+    19 000005EC C3                  <2>     ret
     20                              <2> %undef lpDst
     21                              <2> %undef lpSrc
     22                              <2> %undef dwLen
     23                              <2> %endif
    109                              <1> %endif
-   240 000005CD 00<rep 233h>            times (LOADER_CODE_SIZE - ($ - $$)) db 0
+   254                                  %include "IO/stdio/VTextLocateCursor.asm"
+     1                              <1> %ifndef _asm_VTextLocateCursor_
+     2                              <1> %define _asm_VTextLocateCursor_
+     3                              <1> ; DWORD asm_LocateVTextCursor()
+     4                              <1> ; 返回值保存在 eax 寄存器中
+     5                              <1> [global asm_VTextLocateCursor]
+     6                              <1> [bits 32]
+     7                              <1> asm_VTextLocateCursor:
+     8 000005ED 52                  <1>     push edx
+     9 000005EE 31C0                <1>     xor eax, eax
+    10 000005F0 66BAD403            <1>     mov dx, 0x03d4 ; CRT Controller Address Register
+    11 000005F4 B00E                <1>     mov al, 0x0e ; Cursor Location High Register
+    12 000005F6 EE                  <1>     out dx, al ; Enable CRT Controller Address Register -> Cursor Location High Register
+    13 000005F7 66BAD503            <1>     mov dx, 0x03d5 ; CRT Controller Data Registers
+    14 000005FB EC                  <1>     in al, dx ; Read High Cursor Location
+    15 000005FC 88C4                <1>     mov ah, al
+    16                              <1> 
+    17 000005FE 66BAD403            <1>     mov dx, 0x03d4 ; CRT Controller Address Register
+    18 00000602 B00F                <1>     mov al, 0x0f ; Cursor Location Low Register
+    19 00000604 EE                  <1>     out dx, al ; Enable CRT Controller Address Register -> Cursor Location Low Register
+    20 00000605 66BAD503            <1>     mov dx, 0x03d5 ; CRT Controller Data Registers
+    21 00000609 EC                  <1>     in al, dx ; Read Low Cursor Location
+    22 0000060A 5A                  <1>     pop edx
+    23 0000060B C3                  <1>     ret
+    24                              <1> %endif
+   255                                  %include "IO/stdio/VTextPositionCursor.asm"
+     1                              <1> %ifndef _asm_VTextPositionCursor_
+     2                              <1> %define _asm_VTextPositionCursor_
+     3                              <1> ; void __cdecl asm_PositionVTextCursor(DWORD dwPosition)
+     4                              <1> %define dwPosition dword [ebp + 36]
+     5                              <1> [global asm_VTextPositionCursor]
+     6                              <1> [bits 32]
+     7                              <1> asm_VTextPositionCursor:
+     8 0000060C 60                  <1>     pushad
+     9 0000060D 89E5                <1>     mov ebp, esp
+    10 0000060F 8B5D24              <1>     mov ebx, dwPosition ; 取出地址，有效数据存放在 bx 中
+    11                              <1> 
+    12 00000612 66BAD403            <1>     mov dx, 0x03D4 ; CRT Controller Address Register
+    13 00000616 B00E                <1>     mov al, 0x0E ; Cursor Location High Register
+    14 00000618 EE                  <1>     out dx, al ; select CRT Controller Address Register -> Cursor Location High Register
+    15 00000619 66BAD503            <1>     mov dx, 0x03D5 ; CRT Controller Data Register
+    16 0000061D 88F8                <1>     mov al, bh ; High Address
+    17 0000061F EE                  <1>     out dx, al ; Write High Cursor Location
+    18                              <1> 
+    19 00000620 66BAD403            <1>     mov dx, 0x03D4 ; CRT Controller Address Register
+    20 00000624 B00F                <1>     mov al, 0x0F ; Cursor Location Low Register
+    21 00000626 EE                  <1>     out dx, al ; select CRT Controller Address Register -> Cursor Location Low Register
+    22 00000627 66BAD503            <1>     mov dx, 0x03D5 ; CRT Controller Data Register
+    23 0000062B 88D8                <1>     mov al, bl ; Low Address
+    24 0000062D EE                  <1>     out dx, al ; Write Low Cursor Location
+    25                              <1>     
+    26 0000062E 61                  <1>     popad
+    27 0000062F C3                  <1>     ret
+    28                              <1> %undef dwPosition
+    29                              <1> %endif
+   256 00000630 00<rep 1D0h>            times (LOADER_CODE_SIZE - ($ - $$)) db 0

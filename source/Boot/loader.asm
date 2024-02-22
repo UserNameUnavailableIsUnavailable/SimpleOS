@@ -191,12 +191,19 @@ Boot.Loader.PagingEnable:
     add esp, 0xC000_0000 ; esp 指向内核空间
     add esp, 6
     jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.PagingEnable.OK ; 刷新流水线
-Boot.Loader.PagingEnable.OK:    
+Boot.Loader.PagingEnable.OK:
+    call asm_VTextLocateCursor
+    shl eax, 1
     push dword 0b0000_1010
     push dword Boot.Loader.Page.OK_MSG
-    push dword 3200
+    push dword eax
     call Boot.ProtectedModeUtilities.Print
-    add esp, 4 * 2
+    add esp, 4 * 3
+    add eax, 160
+    shr eax, 1
+    push eax
+    call asm_VTextPositionCursor
+    add esp, 4
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 [bits 32]
 %define KERNEL_FILE_BASE (0xC00E_8000)
@@ -206,12 +213,19 @@ Boot.Loader.LoadKernel:
     push dword 192 ; 192 个扇区待加载
     call Boot.ProtectedModeUtilities.ReadDisk
     add esp, 4 * 3
-    jc Boot.ProtectedModeUtilities.Halt ; 出现错误
-    push dword 0b0000_1010
+    ; jc Boot.ProtectedModeUtilities.Halt ; 出现错误
+    call asm_VTextLocateCursor ; eax = 光标位置
+    shl eax, 1 ; 乘以 2 得到显存偏移
+    push dword 0b0000_1010 ; 颜色
     push dword Boot.Loader.LoadKernel.OK_MSG
-    push dword 3360
+    push dword eax
     call Boot.ProtectedModeUtilities.Print
-    add esp, 4 * 2
+    add esp, 4 * 3
+    add eax, 160
+    shr eax, 1
+    push eax
+    call asm_VTextPositionCursor
+    add esp, 4
 ; 解析内核，调入内存
 [bits 32]
 Boot.Loader.ResolveKernel:
@@ -237,4 +251,6 @@ Boot.Loader.LoadKernel.OK_MSG:
 %include "Boot/Memory/ZeroMemory32.asm"
 %include "Boot/Memory/InstallContiguousPTEs.asm"
 %include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
+%include "IO/stdio/VTextLocateCursor.asm"
+%include "IO/stdio/VTextPositionCursor.asm"
 times (LOADER_CODE_SIZE - ($ - $$)) db 0
