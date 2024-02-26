@@ -1,6 +1,7 @@
 {
     "files.associations": {
         "simpledef.h": "c",
-        "stdio.h": "c"
+        "stdio.h": "c",
+        "intgate.h": "c"
     }
 }
