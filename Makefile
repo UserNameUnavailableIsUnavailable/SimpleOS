@@ -63,9 +63,6 @@ all: $(MODULES)
 # 单独构建每个模块
 $(MODULES):
 	$(MAKE) --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
-test:
-	Set-Content -Path $(BUILD)/run.ps1 -Value "bochs -f `"$(CONFIG)/$(BOCHS_RUN_CONFIG)`" -log `"$(BOCHS_RUN_LOG)`""
-	Set-Content -Path $(BUILD)/debug.ps1 -Value "bochsdbg -f `"$(CONFIG)/$(BOCHS_DEBUG_CONFIG)`" -dbglog `"$(BOCHS_DEBUG_LOG)`""
 img:	
 	Copy-Item -Path "$(TEMPLATE)/$(DISK_FILE)" -Destination "$(BUILD)/$(IMG_NAME)"
 # MBR 分区位于磁盘 0 号扇区

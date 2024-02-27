@@ -1,10 +1,7 @@
-#include "IO/stdio.h"
+#include "IO/screen.h"
 int SimpleMain(void)
 {
-    // VTextClearHost();
-    // VTextPutString("\r\n");
-    // VTextPutString("\r\n");
+    // VTextClear();
     VTextPutString("Welcome to SimpleOS world!\r\n", 0b00001010);
-    // ClearHost();
     while (1);
 }

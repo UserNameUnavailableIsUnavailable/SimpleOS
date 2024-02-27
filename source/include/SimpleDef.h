@@ -1,6 +1,6 @@
 #pragma once
 typedef int BOOL;
-#define TURE (1)
+#define TRUE (1)
 #define FALSE (0)
 
 typedef signed char CHAR;
@@ -38,3 +38,5 @@ typedef BYTE *PBYTE;
 typedef WORD *PWORD;
 typedef DWORD *PDWORD;
 typedef QWORD *PQWORD;
+
+#define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )

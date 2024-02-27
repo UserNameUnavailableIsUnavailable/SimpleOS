@@ -2,6 +2,7 @@
     "files.associations": {
         "simpledef.h": "c",
         "stdio.h": "c",
-        "intgate.h": "c"
+        "intgate.h": "c",
+        "screen.h": "c"
     }
 }

@@ -24,7 +24,7 @@ Boot.ProtectedModeUtilities.ReadSector.Initialize:
     push dword MAX_RETRY_TIMES ; 剩余重试次数
     mov edx, rSectCnt
     mov eax, 1 ; 读入 1 个扇区
-    out dx, ax
+    out dx, al
     mov eax, dwLBA
     ; 存入 LBA 0~7 位地址
     mov dx, rSectN_LBAlo
@@ -69,7 +69,7 @@ Boot.ProtectedModeUtilities.ReadSector.Fail:
 Boot.ProtectedModeUtilities.ReadSector.Return:
     in al, dx
     test al, 0b0100_0000
-    jz Boot.ProtectedModeUtilities.ReadSector.Return
+    jnz Boot.ProtectedModeUtilities.ReadSector.Return
     add esp, 4
     popa
     ret

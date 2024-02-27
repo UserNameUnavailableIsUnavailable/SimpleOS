@@ -5,7 +5,7 @@ extern volatile const DWORD g_IntProcCnt;
 extern PDWORD g_IntProc;
 extern 
 
-IntGateDescriptor igd[256] = { 0 };
+IntGateDescriptor igd[] = { 0 };
 
 static void InitializeIDT()
 {

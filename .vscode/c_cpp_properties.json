@@ -3,8 +3,7 @@
         {
             "name": "Win32",
             "includePath": [
-                "${workspaceFolder}/**",
-                "${workspaceFolder}/source",
+                "${workspaceFolder}/source/include"
                 
             ],
             "defines": [

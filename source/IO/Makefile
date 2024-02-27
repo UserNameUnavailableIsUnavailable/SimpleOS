@@ -1,5 +1,5 @@
 MODULE := IO
-SUBMODULES := stdio
+SUBMODULES := screen
 VPATH := $(_SOURCE) $(_BUILD)
 .PHONY: CheckBuildPath $(SUBMODULES)
 all: $(SUBMODULES) 

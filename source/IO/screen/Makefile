@@ -1,6 +1,6 @@
-SUBMODULE := stdio
-ASM_UNITS := VTextLocateCursor VTextPositionCursor VTextPutChar VTextClearHost
-C_UNITS := stdio
+SUBMODULE := screen
+ASM_UNITS :=
+C_UNITS := screen
 OBJECTS := $(addsuffix .asm~, $(ASM_UNITS)) $(addsuffix .c~, $(C_UNITS))
 
 CLANG_FLAGS := --verbose -c -m32 -nostdlib --target=x86_64-pc-linux-gnu -I "$(SOURCE)/include"

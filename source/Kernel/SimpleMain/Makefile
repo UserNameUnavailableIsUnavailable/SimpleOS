@@ -1,9 +1,9 @@
 SUBMODULE := SimpleMain
 C_UNITS := SimpleMain
 OBJECTS := $(addsuffix .c~, $(C_UNITS))
-EXTERNALS := IO/stdio.obj
+EXTERNALS := IO/screen.obj
 LLD_FLAGS := --verbose -m elf_i386
-CLANG_FLAGS := --verbose -c -m32 -nostdlib --target=x86_64-pc-linux-gnu -I $(SOURCE)/include
+CLANG_FLAGS := --verbose -g -c -m32 -nostdlib --target=x86_64-pc-linux-gnu -I $(SOURCE)/include
 VPATH := $(_BUILD)
 
 all: $(OBJECTS) $(EXTERNALS)

@@ -64,11 +64,18 @@ Boot.Loader.EnterProtectedMode:
     mov es, ax
     mov ss, ax
     mov esp, LOADER_STACK_BASE
+    call asm_VTextLocateCursor
+    mov ebx, eax
+    shl eax, 1
     push dword 0b0000_1010
     push dword Boot.Loader.EnterProtectedMode.OK_MSG
-    push dword 3040
+    push dword eax
     call Boot.ProtectedModeUtilities.Print
     add esp, 4 * 3
+    add ebx, 80
+    push ebx
+    call asm_VTextPositionCursor
+    add esp, 4
 Boot.Loader.PageMemory:
     ; 页目录表、768 号页表清零
     push PAGE_SIZE
@@ -251,6 +258,6 @@ Boot.Loader.LoadKernel.OK_MSG:
 %include "Boot/Memory/ZeroMemory32.asm"
 %include "Boot/Memory/InstallContiguousPTEs.asm"
 %include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
-%include "IO/stdio/VTextLocateCursor.asm"
-%include "IO/stdio/VTextPositionCursor.asm"
+%include "IO/screen/VTextLocateCursor.asm"
+%include "IO/screen/VTextPositionCursor.asm"
 times (LOADER_CODE_SIZE - ($ - $$)) db 0

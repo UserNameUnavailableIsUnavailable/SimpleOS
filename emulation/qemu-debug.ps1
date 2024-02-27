@@ -1,0 +1,1 @@
+qemu-system-i386.exe ../build/SimpleOS.img -S -s
