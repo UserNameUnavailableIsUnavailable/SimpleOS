@@ -1,9 +1,0 @@
-     1                                  section code vstart=0x7c00
-     2 00000000 B8[0000]                mov ax, $$
-     3 00000003 B8[0000]                mov ax, section.code.start
-     4 00000006 B8[0000]                mov ax, section.data.start
-     5 00000009 B8[0900]                mov ax, $
-     6 0000000C EBFE                    jmp $
-     7                                  
-     8                                  section data vstart=0x900
-     9 00000000 B8[0000]                mov ax, $$
