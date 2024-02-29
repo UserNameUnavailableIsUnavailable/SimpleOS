@@ -3,6 +3,8 @@
         "simpledef.h": "c",
         "stdio.h": "c",
         "intgate.h": "c",
-        "screen.h": "c"
+        "screen.h": "c",
+        "pic.h": "c",
+        "stdlib.h": "c"
     }
 }

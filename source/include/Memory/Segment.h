@@ -1,7 +1,6 @@
 #pragma once
 #include "SimpleDef.h"
 
-
 // Segment Descriptor
 //// 平坦模型，地址从0开始
 #define SEGMENT_DESCRITOR_BASE  (0)
@@ -45,41 +44,27 @@ typedef struct
     BYTE bAVL;
 } SegmentDescriptor, *PSegmentDescriptor;
 
-QWORD MakeSegmentDescriptor(PSegmentDescriptor pSegD)
-{
-    return (
-        (pSegD->wLimit & 0xFFFFu) | // [15:00]
-        ((pSegD->dwBase & 0xFFFFFFu) << 16) | // [39:16]
-        (pSegD->bType << 40) | // [43:40]
-        (pSegD->bFlag_S << 44) | // [44]
-        (pSegD->bDPL << 45) | // [46:45]
-        (pSegD->bFlag_P << 47) | // [47]
-        ((pSegD->wLimit & 0xFu) << 48) | // [51:48]
-        (pSegD->bAVL << 52) | // [52]
-        (pSegD->bFlag_L << 53) | // [53]
-        (pSegD->bFlag_DB << 54) | // [54]
-        (pSegD->bFlag_G << 55) | // [55]
-        ((pSegD->dwBase & 0xFF000000) << 56) // [63:56]
-        );
-}
+#define MakeSegmentDescriptor(wLimit, dwBase, bType, bFlag_S, bDPL, bFlag_P, bAVL, bFlag_DB, bFlag_G) \
+( \
+        ((QWORD)wLimit & 0xFFFFu) | /* [15:00] */ \
+        ((QWORD)(dwBase & 0xFFFFFFu) << 16) | /* [39:16] */\
+        ((QWORD)bType << 40) | /*  [43:40] */ \
+        ((QWORD)bFlag_S << 44) |   /* [44] */ \
+        ((QWORD)bDPL << 45) | /* [46:45] */ \
+        ((QWORD)bFlag_P << 47) | /* [47] */ \
+        ((QWORD)(wLimit & 0xFu) << 48) | /* [51:48] */ \
+        ((QWORD)bAVL << 52) | /* [52] */ \
+        ((QWORD)bFlag_L << 53) | /* [53] */ \
+        ((QWORD)bFlag_DB << 54) | /* [54] */ \
+        ((QWORD)bFlag_G << 55) | /* [55] */ \
+        ((QWORD)(dwBase & 0xFF000000) << 56) /* [63:56] */ \
+)
 
-typedef struct
-{
-    WORD wIndex;
-    BYTE bFlag_TI;
-    BYTE bRPL;
-} SegmentSelector, *PSegmentSelector;
-
-
-
-QWORD MakeSegmentSelector(PSegmentSelector pSegSel)
-{
-    return (pSegSel->wIndex << 3) | (pSegSel->bFlag_TI << 2) | (pSegSel->bRPL);
-}
+#define MakeSegmentSelector(bRPL, bFlag_TI, wIndex) (((WORD)wIndex << 3) | ((WORD)bFlag_TI << 2) | ((WORD)bRPL))
 
 // 段选择子
-#define SEGMENT_CODE  (0x1 << 3)
-#define SEGMENT_DATA  (0x2 << 3)
-#define SEGMENT_VCOLOR (0x3 << 3)
-#define SEGMENT_VBLACKWHITE (0x4 << 3)
-#define SEGMENT_VTEXT (0x5 << 3)
+#define SEGMENT_CODE  (WORD)(0x1 << 3)
+#define SEGMENT_DATA  (WORD)(0x2 << 3)
+#define SEGMENT_VCOLOR (WORD)(0x3 << 3)
+#define SEGMENT_VBLACKWHITE (WORD)(0x4 << 3)
+#define SEGMENT_VTEXT (WORD)(0x5 << 3)

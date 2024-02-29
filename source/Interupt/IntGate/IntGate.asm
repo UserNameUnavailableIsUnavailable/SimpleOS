@@ -2,21 +2,25 @@
 %define __INT_GATE_ASM__
 
 [bits 32]
-%define ERRNO_UNDEFINED dword 0
+%define ERRNO_UNDEFINED push dword 0
 %define ERRNO_DEFINED nop
 
 extern VTextPutString
-global g_IntProc
-global g_IntProcCnt
-g_IntProcCnt dd 33
-g_IntProc:
+%define quote(&content) content
+global g_dwIntProcAddr
+global g_dwIntProcCnt
 
+g_dwIntProcCnt: dd 33
+g_dwIntProcAddr: dd IntProcAddrArray
 %macro IntProc 2
-section INT_PROC align=8
-    g_IntProc%1:
-        dd IntProc%1
-section INT_HANDLER follow=INT_PROC
-    IntProc%1:
+section INT_PROC
+    %ifndef ONCE
+    %define ONCE
+    IntProcAddrArray:
+    %endif
+        dd IntProc_%1
+section INT_HANDLER
+    IntProc_%1:
         %2
         add esp, 4 ; 跳过 ERRNO
         push dword 0b0000_1010
@@ -27,8 +31,9 @@ section INT_HANDLER follow=INT_PROC
         out 0xA0, al
         out 0x20, al
         iret
-section INT_MSG follow=INT_HANDLER
-    INT_MSG_%1 db "Interupt %1.", 0x0d, 0x0a, 0x00
+section INT_MSG
+    INT_MSG_%1 db "Interupt ", quote(%1), ".", 0x0d, 0x0a, 0x00
+%endmacro
 
 IntProc 0x00, ERRNO_UNDEFINED
 IntProc 0x01, ERRNO_UNDEFINED
@@ -63,4 +68,7 @@ IntProc 0x1D, ERRNO_UNDEFINED
 IntProc 0x1E, ERRNO_DEFINED
 IntProc 0x1F, ERRNO_UNDEFINED
 IntProc 0x20, ERRNO_UNDEFINED
+
+
+
 %endif

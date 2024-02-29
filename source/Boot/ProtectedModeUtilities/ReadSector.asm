@@ -68,8 +68,8 @@ Boot.ProtectedModeUtilities.ReadSector.Fail:
     stc ; 有进位表示出错
 Boot.ProtectedModeUtilities.ReadSector.Return:
     in al, dx
-    test al, 0b0100_0000
-    jnz Boot.ProtectedModeUtilities.ReadSector.Return
+    ; test al, 0b0100_0000
+    ; jnz Boot.ProtectedModeUtilities.ReadSector.Return
     add esp, 4
     popa
     ret

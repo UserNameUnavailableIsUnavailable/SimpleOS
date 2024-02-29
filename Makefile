@@ -8,6 +8,7 @@ ifeq ($(OS), Windows_NT)
 	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
 	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
 	export NASM := nasm
+	export CLANG_DEBUG_FLAG := -g
 else
 	SHELL = pwsh
 	export CLANG := clang
@@ -48,17 +49,16 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel
+MODULES :=  Boot IO Kernel Util Interupt
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) clean test img
+.PHONY : all $(MODULES) clean img
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
 	$(MAKE) img
-	$(MAKE) test
 
 # 单独构建每个模块
 $(MODULES):
