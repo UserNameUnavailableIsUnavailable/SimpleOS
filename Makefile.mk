@@ -58,12 +58,14 @@ VPATH:=$(_CONFIG) $(_BUILD)
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
-	$(MAKE) img
+	$(MAKE) img --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
 
 # 单独构建每个模块
 $(MODULES):
-	$(MAKE) --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
-img:	
+	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
+Interupt: IO Util
+Kernel: IO Interupt Util
+img:
 	Copy-Item -Path "$(TEMPLATE)/$(DISK_FILE)" -Destination "$(BUILD)/$(IMG_NAME)"
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/Boot/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc

@@ -5,4 +5,4 @@ VPATH := $(_SOURCE) $(_BUILD)
 all: $(SUBMODULES) 
 $(SUBMODULES):
 	New-Item -Type Directory -Force -Path "$(BUILD)/$(MODULE)"
-	$(MAKE) --directory="$(SOURCE)/$(MODULE)/$@" SHELL="$(SHELL)" MODULE="$(MODULE)"
+	$(MAKE) --file=Makefile.mk --directory="$(SOURCE)/$(MODULE)/$@" SHELL="$(SHELL)" MODULE="$(MODULE)"
