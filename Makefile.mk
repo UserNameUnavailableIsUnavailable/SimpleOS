@@ -54,25 +54,27 @@ VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) clean img
+.PHONY : all $(MODULES) clean img binary
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
+	$(MAKE) binary --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
 	$(MAKE) img --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
 
-# 单独构建每个模块
+# 单独构建每个模块，采用部分链接方式分阶段产生 .obj，最后制作镜像时完成最终链接
 $(MODULES):
 	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
-Interupt: IO Util
-Kernel: IO Interupt Util
+# 将各个 .obj 链接并重定向，入口为 SimpleMain
+binary:
+	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 img:
 	Copy-Item -Path "$(TEMPLATE)/$(DISK_FILE)" -Destination "$(BUILD)/$(IMG_NAME)"
 # MBR 分区位于磁盘 0 号扇区
-	dd if=$(BUILD)/Boot/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
+	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
-	dd if=$(BUILD)/Boot/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
+	dd if=$(BUILD)/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
-	dd if=$(BUILD)/Kernel/SimpleMain.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 # 清空构建记录
 clean : | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)

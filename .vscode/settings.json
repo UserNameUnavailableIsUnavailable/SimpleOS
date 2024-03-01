@@ -5,6 +5,9 @@
         "intgate.h": "c",
         "screen.h": "c",
         "pic.h": "c",
-        "stdlib.h": "c"
+        "stdlib.h": "c",
+        "stddef.h": "c",
+        "intexcept.h": "c",
+        "clock.h": "c"
     }
 }

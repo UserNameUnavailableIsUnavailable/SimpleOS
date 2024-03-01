@@ -9,9 +9,9 @@
 
 #### 安装教程
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+```Powershell
+    ./make.ps1
+```
 
 #### 使用说明
 

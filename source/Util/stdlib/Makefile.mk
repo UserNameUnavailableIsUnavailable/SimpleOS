@@ -1,5 +1,5 @@
 SUBMODULE := stdlib
-C_UNITS := itoa utoa
+C_UNITS := itoa utoa strlen
 OBJECTS := $(addsuffix .c~, $(C_UNITS))
 CLANG_FLAGS := --verbose $(CLANG_DEBUG_FLAG) -c -m32 -nostdlib --target=x86_64-pc-linux-gnu -I $(SOURCE)/include
 LLD_FLAGS := --verbose --relocatable -m elf_i386

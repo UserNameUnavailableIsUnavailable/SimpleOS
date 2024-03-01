@@ -1,13 +1,12 @@
 MODULE := Boot
 SUBMODULES := MBR Loader
 VPATH := $(_SOURCE) $(_BUILD)
-MODULE_SOURCE := $(SOURCE)/$(MODULE)
-MODULE_BUILD := $(BUILD)/$(MODULE)
 TARGETS := MBR.bin Loader.bin
-.PHONY: $(MODULE) $(SUBMODULES) CheckBuildPath
+.PHONY: $(MODULE) $(SUBMODULES)
+NASM_FLAGS := -I $(SOURCE)
 
-$(TARGETS): CheckBuildPath MBR.asm loader.asm boot_property.S DiskProperty.S RealModeUtilities ProtectedModeUtilities Memory | $(MODULE_BUILD)
-	nasm -i "$(SOURCE)" "$(MODULE_SOURCE)/MBR.asm" -o "$(MODULE_BUILD)/MBR.bin" -l "$(MODULE_BUILD)/MBR.lst"
-	nasm -i "$(SOURCE)" "$(MODULE_SOURCE)/loader.asm" -o "$(MODULE_BUILD)/loader.bin" -l "$(MODULE_BUILD)/loader.lst"
-CheckBuildPath:
-	New-Item -Type Directory -Force -Path "$(MODULE_BUILD)"
+$(TARGETS):
+	New-Item -Type Directory -Force -Path $(BUILD)/$(MODULE)
+	nasm $(NASM_FLAGS) $(SOURCE)/$(MODULE)/MBR.asm -o $(BUILD)/$(MODULE)/MBR.bin -l $(BUILD)/$(MODULE)/MBR.lst
+	nasm $(NASM_FLAGS) $(SOURCE)/$(MODULE)/loader.asm -o $(BUILD)/$(MODULE)/loader.bin -l $(BUILD)/$(MODULE)/loader.lst
+	Move-Item -Destination $(BUILD) -Path $(BUILD)/$(MODULE)/*.bin

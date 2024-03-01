@@ -11,7 +11,7 @@ static void __cdecl VTextPositionStart(WORD wPosition);
 static void __cdecl VTextCopyLine(DWORD dwDstLine, DWORD dwSrcLine);
 static void __cdecl VTextClearLine(DWORD dwStart, DWORD dwLines);
 
-static int __cdecl VTextPutCharWithAttr(int nChar);
+int __cdecl VTextPutChar(int nChar);
 
 static WORD __cdecl VTextLocateCursor(void)
 {
@@ -180,7 +180,7 @@ void __cdecl VTextClear(void)
    );
 }
 
-static int __cdecl VTextPutCharWithAttr(int nChar)
+int __cdecl VTextPutChar(int nChar)
 {
     volatile WORD w_GS = 0;
     /* 保存 GS 到一块内存中，等同于压栈，再设置 GS 为相应选择子 */
@@ -243,7 +243,7 @@ static int __cdecl VTextPutCharWithAttr(int nChar)
     }
     else // 不可打印字符
     {
-        VTextPutCharWithAttr((nChar & 0xFF00) | (int)'?'); // 保留颜色，输出问号
+        VTextPutChar((nChar & 0xFF00) | (int)'?'); // 保留颜色，输出问号
     }
     __asm__(
         "movw %[w_GS], %%gs"
@@ -258,7 +258,7 @@ int __cdecl VTextPutString(PCSTR pcstr, int nColor)
     PCSTR pBegin = pcstr;
     while (*pcstr != 0)
     {
-        VTextPutCharWithAttr((int)*pcstr & 0x00FF | (nColor << 8)); // 颜色部分清零后设定为指定颜色
+        VTextPutChar((int)*pcstr & 0x00FF | (nColor << 8)); // 颜色部分清零后设定为指定颜色
         pcstr++;
     }
     return pcstr - pBegin;

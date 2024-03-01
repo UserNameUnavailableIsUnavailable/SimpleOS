@@ -31,4 +31,5 @@
 #define VTEXT_LINE_LIMIT (203) /* 80 * 25 模式下最多容纳 204 行文字，范围为 0 ~ 203 */
 
 void __cdecl VTextClear(void);
+int __cdecl VTextPutChar(int nChar);
 int __cdecl VTextPutString(PCSTR pcstr, int nColor);

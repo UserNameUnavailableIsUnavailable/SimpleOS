@@ -1,5 +1,5 @@
 #include "IO/screen.h"
-#include "Interupt/IntGate.h"
+#include "Interupt/IntExcept.h"
 int SimpleMain(void)
 {
     VTextClear();
@@ -7,8 +7,10 @@ int SimpleMain(void)
     VTextPutString("[INFO] Start initializing the KERNEL.\r\n", VTEXT_FOREGROUND_CYAN | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK);
     InstallIDT();
     __asm__("sti");
+    // int* ptr = (int*)0xD0000000;
+//   *ptr = 5;
     while (1)
     {
-        __asm__("hlt");
+        // __asm__("hlt");
     }
 }
