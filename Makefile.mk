@@ -1,7 +1,8 @@
 # SimpleOS 在 Windows 平台下开发，二进制文件可以采用 PE 或 ELF 两种规范。
 # 考虑到 SimpleOS 的大部分设计理念参考 Linux，因此采用 ELF 作为二进制规范。
-# 若在 Windows 平台下需要使用交叉编译工具，此处使用的交叉编译工具为 LLVM-MinGW。
+# 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
+
 CROSS_TOOLCHAIN_PATH := C:/toolchain/CrossUtils/llvm-mingw-20240207-ucrt-x86_64/bin
 ifeq ($(OS), Windows_NT)
 	SHELL := pwsh.exe
@@ -16,6 +17,7 @@ else
 	export NASM := nasm
 	export CLANG_DEBUG_FLAG := -g
 endif
+
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台
@@ -37,8 +39,8 @@ export _CONFIG := $(_ROOT)/config
 export BUILD := $(ROOT)/build
 export _BUILD := $(_ROOT)/build
 # 模板路径
-TEMPLATE := $(ROOT)/template
-_TEMPLATE := $(_ROOT)/template
+# TEMPLATE := $(ROOT)/template
+# _TEMPLATE := $(_ROOT)/template
 # 磁盘属性
 DISK_FILE := hd_1GiB.img
 # 操作系统镜像文件
@@ -69,7 +71,7 @@ $(MODULES):
 binary:
 	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 img:
-	Copy-Item -Path "$(TEMPLATE)/$(DISK_FILE)" -Destination "$(BUILD)/$(IMG_NAME)"
+	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
