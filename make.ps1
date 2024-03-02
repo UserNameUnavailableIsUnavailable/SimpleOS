@@ -1,10 +1,15 @@
+$MAKE = "make"
+if (($PSVersionTable).Platform -eq "Win32NT")
+{
+	$MAKE = "mingw32-make"
+}
 if ($args.Count -eq 0)
 {
-    mingw32-make --file=Makefile.mk --directory=$PSScriptRoot
+    &$MAKE -f Makefile.mk --directory=$PSScriptRoot
 }
 foreach ($mod in $args)
 {
-    mingw32-make --file=Makefile.mk --directory=$PSScriptRoot $mod
+    &$MAKE -f Makefile.mk --directory=$PSScriptRoot $mod
     if (-not $?)
     {
         return $False

@@ -1,1 +1,1 @@
-qemu-system-i386.exe ../build/SimpleOS.img
+qemu-system-i386 ../build/SimpleOS.img
