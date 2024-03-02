@@ -12,7 +12,7 @@ ifeq ($(OS), Windows_NT)
 else
 	SHELL = pwsh
 	export CLANG := clang
-	export LLD := lld
+	export LLD := ld.lld
 	export NASM := nasm
 endif
 # 项目名称
