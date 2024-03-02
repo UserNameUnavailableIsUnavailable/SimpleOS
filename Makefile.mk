@@ -10,10 +10,11 @@ ifeq ($(OS), Windows_NT)
 	export NASM := nasm
 	export CLANG_DEBUG_FLAG := -g
 else
-	SHELL = pwsh
+	SHELL := pwsh
 	export CLANG := clang
 	export LLD := ld.lld
 	export NASM := nasm
+	export CLANG_DEBUG_FLAG := -g
 endif
 # 项目名称
 export PROJECT_NAME := SimpleOS

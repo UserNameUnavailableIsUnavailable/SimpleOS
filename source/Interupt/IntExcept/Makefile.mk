@@ -2,7 +2,7 @@ SUBMODULE := IntExcept
 C_UNITS := IntExcept
 ASM_UNITS := IntExcept
 OBJECTS := $(addsuffix .c~, $(C_UNITS)) $(addsuffix .asm~, $(ASM_UNITS))
-CLANG_FLAGS := --verbose $(CLANG_DEBUG_FLAG) -c -m32 -nostdlib --target=i386-pc-linux-gnu -I $(SOURCE)/include
+CLANG_FLAGS := --verbose $(CLANG_DEBUG_FLAG) -c -m32 -nostdlib --target=i386-pc-linux-gnu-elf -I $(SOURCE)/include
 NASM_FLAGS := -f elf32 -I $(SOURCE)/include
 LLD_FLAGS := --verbose --relocatable -m elf_i386
 VPATH := $(_BUILD)
