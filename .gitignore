@@ -3,11 +3,5 @@
 *.img
 *.lst
 # folders
-<<<<<<< HEAD
-build
-=======
 build/
-template/
->>>>>>> eb71645468e852959c4c62787494bc51163c3309
-
 template/
