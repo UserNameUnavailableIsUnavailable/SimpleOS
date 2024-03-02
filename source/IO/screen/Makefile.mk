@@ -3,7 +3,7 @@ ASM_UNITS :=
 C_UNITS := screen
 OBJECTS := $(addsuffix .asm~, $(ASM_UNITS)) $(addsuffix .c~, $(C_UNITS))
 
-CLANG_FLAGS := --verbose -c -m32 -nostdlib --target=x86_64-pc-linux-gnu -I $(SOURCE)/include
+CLANG_FLAGS := --verbose -c -m32 -nostdlib --target=i386-pc-linux-gnu -I $(SOURCE)/include
 NASM_FLAGS := -f elf32 -I $(SOURCE)/include
 LLD_FLAGS := --verbose -m elf_i386 --relocatable
 VPATH := $(_BUILD)/$(MODULE)

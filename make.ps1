@@ -5,7 +5,7 @@ if ($args.Count -eq 0)
 foreach ($mod in $args)
 {
     mingw32-make --file=Makefile.mk --directory=$PSScriptRoot $mod
-    if (not $?)
+    if (-not $?)
     {
         return $False
     }

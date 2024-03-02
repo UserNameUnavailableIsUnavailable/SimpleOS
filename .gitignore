@@ -1,5 +1,6 @@
 # files
 *.log
 *.img
+*.lst
 # folders
-build/
+build
