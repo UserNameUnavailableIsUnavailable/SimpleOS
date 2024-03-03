@@ -1,13 +1,14 @@
 {
+    "C_Cpp.default.compilerPath": "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.39.33519/bin/HostX64/x64/cl.exe",
+    "workbench.colorTheme": "Solarized Dark",
+    "C_Cpp.codeAnalysis.clangTidy.codeAction.showDocumentation": true,
+    "C_Cpp.autocompleteAddParentheses": true,
+    "C_Cpp.default.cppStandard": "c++11",
+    "C_Cpp.default.cStandard": "c11",
+    "C_Cpp.default.intelliSenseMode": "windows-msvc-x86",
+    "C_Cpp.formatting": "vcFormat",
     "files.associations": {
-        "simpledef.h": "c",
-        "stdio.h": "c",
-        "intgate.h": "c",
-        "screen.h": "c",
-        "pic.h": "c",
-        "stdlib.h": "c",
-        "stddef.h": "c",
-        "intexcept.h": "c",
-        "clock.h": "c"
-    }
+        "stdarg.h": "c",
+        "vcruntime.h": "c"
+    },
 }

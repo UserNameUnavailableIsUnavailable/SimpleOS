@@ -1,5 +1,5 @@
 MODULE := Interupt
-SUBMODULES := IntExcept Clock
+SUBMODULES := IntExcept Clock Debug
 VPATH := $(_SOURCE) $(_BUILD)
 .PHONY: CheckBuildPath $(SUBMODULES)
 all: $(SUBMODULES) 

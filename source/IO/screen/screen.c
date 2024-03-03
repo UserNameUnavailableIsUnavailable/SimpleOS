@@ -2,6 +2,7 @@
 #include "IO/screen.h"
 #include "IO/port.h"
 #include "Memory/Segment.h"
+#include "Util/stdlib.h"
 
 static WORD __cdecl VTextLocateCursor(void);
 static WORD __cdecl VTextLocateStart(void);
@@ -220,9 +221,9 @@ int __cdecl VTextPutChar(int nChar)
     }
     else if ((nChar & 0xFF) == '\t')
     {
-        wCursor <<= 3; // nCursor /= 8，当前处于第几个制表位
+        wCursor >>= 3; // nCursor /= 8，当前处于第几个制表位
         wCursor++; // 下个制表位
-        wCursor >>= 3; // nCursor *= 8
+        wCursor <<= 3; // nCursor *= 8
         VTextPositionCursor(wCursor);
     }
     else if ((nChar & 0xFF) == '\n')
@@ -264,6 +265,68 @@ int __cdecl VTextPutString(PCSTR pcstr, int nColor)
     return pcstr - pBegin;
 }
 
-
-
+int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
+{
+    int ret = 0;
+    LPINT lpParamBase = &nColor + 1; // 首个参数地址
+    DWORD dwIndex = 0u; // 第几个参数
+    BOOL bParseFlag = FALSE;
+    while (*lpcsFmt)
+    {
+        if (!bParseFlag) // 当前字符不解析
+        {
+            if (*lpcsFmt == '%') // 下个字符解析
+            {
+                bParseFlag = TRUE; // 下个字符解析
+            }
+            else // 正常字符
+            {
+                VTextPutChar((int)*lpcsFmt & 0x00FF | (nColor << 8)); // 打印字符
+                ret++;
+            }
+            lpcsFmt++; // 下个字符
+        }
+        else // 当前字符解析
+        {            
+            bParseFlag = FALSE; // 下个字符不解析 
+            if (*lpcsFmt == 'd') // 整数
+            {
+                char buf[33];
+                ret += VTextPutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
+                dwIndex++;
+            }
+            else if (*lpcsFmt == 'u') // 无符号整数
+            {
+                char buf[33];
+                ret += VTextPutString(utoa(*(unsigned int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
+                dwIndex++;
+            }
+            else if (*lpcsFmt == 'x') // 十六进制
+            {
+                char buf[9];
+                ret += VTextPutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 16), nColor) - 1;
+                dwIndex++;
+            }
+            else if (*lpcsFmt == 'c') // 字符，传参时字符提升为 4 字节
+            {
+                VTextPutChar(*(int*)(lpParamBase + dwIndex) & 0x00FF | (nColor << 8));
+                ret++;  // 一个字符
+                dwIndex++;
+            }
+            else if (*lpcsFmt == 's') // 字符串
+            {
+                LPCSTR lpcs = (LPCSTR)*(lpParamBase + dwIndex); // 指向字符串的指针
+                ret += VTextPutString(lpcs, nColor) - 1;
+                dwIndex++;
+            }
+            else if (*lpcsFmt == '%') // 转义
+            {
+                VTextPutChar('%' & 0x00FF | (nColor << 8));
+                ret++;
+            }
+            lpcsFmt++;
+        }
+    }
+    return ret;
+}
 
