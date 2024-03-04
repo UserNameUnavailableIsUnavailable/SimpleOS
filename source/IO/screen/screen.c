@@ -385,15 +385,19 @@ int __cdecl VTextPutChar(int nChar, int nColor)
 {
     nChar = nChar & 0x00FF | ((nColor & 0x00FF) << 8);
     const WORD cwSEGMENT_VTEXT = SEGMENT_VTEXT;
+    volatile WORD wGS;
     __asm
     {
-        push gs
+        mov ax, gs
+        mov wGS, ax
         mov ax, cwSEGMENT_VTEXT
         mov gs, ax
-        push dword ptr nChar
-        call VTextPutCharWithAttr
-        add esp, 4
-        pop gs
+    }
+    VTextPutCharWithAttr(nChar);
+    __asm
+    {
+        mov ax, wGS
+        mov gs, ax
     }
     return nChar;
 }
