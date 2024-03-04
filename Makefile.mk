@@ -52,7 +52,7 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel Util Interupt Register
+MODULES :=  Boot IO Kernel Util Interupt
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块

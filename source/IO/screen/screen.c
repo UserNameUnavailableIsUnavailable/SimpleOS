@@ -1,6 +1,6 @@
 #include "SimpleDef.h"
 #include "IO/screen.h"
-#include "IO/port.h"
+#include "Util/intrin.h"
 #include "Memory/Segment.h"
 #include "Util/stdlib.h"
 

@@ -1,6 +1,6 @@
 #define _8253_
 #include "Interupt/Clock.h"
-#include "IO/port.h"
+#include "Util/intrin.h"
 #include "IO/screen.h"
 
 void InitializePIT(void)

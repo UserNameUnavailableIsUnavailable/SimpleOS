@@ -1,7 +1,7 @@
 #define _8259A_
 #include "SimpleDef.h"
 #include "Util/stdlib.h"
-#include "IO/port.h"
+#include "Util/intrin.h"
 #include "Interupt/IntExcept.h"
 #include "IO/screen.h"
 #include "Memory/Segment.h"

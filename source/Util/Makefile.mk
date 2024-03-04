@@ -1,7 +1,7 @@
 MODULE := Util
 SUBMODULES := stdlib
 VPATH := $(_SOURCE) $(_BUILD)
-.PHONY: CheckBuildPath $(SUBMODULES)
+.PHONY: $(SUBMODULES)
 all: $(SUBMODULES) 
 $(SUBMODULES):
 	New-Item -Type Directory -Force -Path "$(BUILD)/$(MODULE)"
