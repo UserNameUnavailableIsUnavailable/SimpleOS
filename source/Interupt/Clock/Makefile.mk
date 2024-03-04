@@ -2,7 +2,7 @@ SUBMODULE := Clock
 C_UNITS := Clock
 ASM_UNITS := 
 OBJECTS := $(addsuffix .c~, $(C_UNITS)) $(addsuffix .asm~, $(ASM_UNITS))
-CLANG_FLAGS := --verbose $(CLANG_DEBUG_FLAG) -c -m32 -nostdlib --target=i386-pc-linux-gnu-elf -I $(SOURCE)/include
+CLANG_FLAGS := --verbose $(CLANG_DEBUG_FLAG) -c -m32 -nostdlib --target=i386-pc-linux-gnu-elf -I $(SOURCE)/include -fasm-blocks
 NASM_FLAGS := -f elf32 -I $(SOURCE)/include
 LLD_FLAGS := --verbose --relocatable -m elf_i386
 VPATH := $(_BUILD)

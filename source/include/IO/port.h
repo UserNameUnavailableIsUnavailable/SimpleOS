@@ -1,63 +1,72 @@
 #pragma once
 #include "SimpleDef.h"
 
-static inline void outb(WORD wPort, BYTE bData)
+static inline void __outbyte(WORD wPort, BYTE bData)
 {
-    __asm__(
-        "outb %b[bData], %w[wPort]\n"
-        :
-        : [wPort] "Nd" (wPort), [bData] "a" (bData)
-    );
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        mov al, bData
+        out dx, al
+        pop edx
+    }
 }
 
-static inline void outw(WORD wPort, WORD wData)
+static inline void __outword(WORD wPort, WORD wData)
 {
-    __asm__(
-        "outw %w[wData], %w[wPort]\n"
-        :
-        : [wPort] "Nd" (wPort), [wData] "a" (wData)
-    );
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        mov ax, wData
+        out dx, ax
+        pop edx
+    }
 }
 
-static inline void outl(WORD wPort, DWORD dwData)
+static inline void __outdword(WORD wPort, DWORD dwData)
 {
-    __asm__(
-        "outl %d[dwData], %w[wPort]\n"
-        :
-        : [wPort] "Nd" (wPort), [dwData] "a" (dwData)
-    ); 
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        mov eax, dwData
+        out dx, eax
+        pop edx
+    }
 }
 
-static inline BYTE inb(WORD wPort)
+static inline BYTE __inbyte(WORD wPort)
 {
-    BYTE bData;
-    __asm__(
-        "inb %w[wPort], %b[bData]\n"
-        : [bData] "=a" (bData)
-        : [wPort] "Nd" (wPort)
-    );
-    return bData;
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        in al, dx
+        pop edx
+    }
 }
 
 
-static inline WORD inw(WORD wPort)
+static inline WORD __inword(WORD wPort)
 {
-    WORD wData;
-    __asm__(
-        "inw %w[wPort] %w[bData]\n"
-        : [bData] "=a" (wData)
-        : [wPort] "Nd" (wPort)
-    );
-    return wData;
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        in ax, dx
+        pop edx
+    }
 }
 
-static inline DWORD inl(WORD wPort)
+static inline DWORD __indword(WORD wPort)
 {
-    DWORD dwData;
-    __asm__(
-        "inl %w[wPort] %d[dwData]\n"
-        : [dwData] "=a" (dwData)
-        : [wPort] "Nd" (wPort)
-    );
-    return dwData;
+    __asm
+    {
+        push edx
+        mov dx, wPort
+        in eax, dx
+        pop edx
+    }
 }

@@ -22,10 +22,7 @@ void __cdecl InstallIDT(void);
 
 void IntExceptRoutine(IntExceptContext int_except_context)
 {
-    VTextPutString("Interupt 0x", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED | VTEXT_FOREGROUND_BRIGHT);
-    char buf[33];    
-    VTextPutString(utoa(int_except_context.dwVector, buf, 16), VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED | VTEXT_FOREGROUND_BRIGHT);\
-    VTextPutString("\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED | VTEXT_FOREGROUND_BRIGHT);\
+    VTextPrintFormatted("Interupt 0x%x.\r\n", VTEXT_FOREGROUND_MAGENTA | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK, int_except_context.dwVector);
 }
 
 /* 初始化 PIC 用于接收外部中断 */
@@ -33,20 +30,20 @@ void __cdecl InitializePIC(void)
 {
 #ifdef _8259A_
     /* 初始化主片 */
-    outb(PIC_MASTER_CTRL_PORT, 0x11);
-    outb(PIC_MASTER_DATA_PORT, 0x20); // 0x20 ~ 0x27
-    outb(PIC_MASTER_DATA_PORT, 0x04); // IRQ2 接 slave
-    outb(PIC_MASTER_DATA_PORT, 0x01); //EOI
+    __outbyte(PIC_MASTER_CTRL_PORT, 0x11);
+    __outbyte(PIC_MASTER_DATA_PORT, 0x20); // 0x20 ~ 0x27
+    __outbyte(PIC_MASTER_DATA_PORT, 0x04); // IRQ2 接 slave
+    __outbyte(PIC_MASTER_DATA_PORT, 0x01); //EOI
     /* 初始化从片 */
-    outb(PIC_SLAVE_CTRL_PORT, 0x11);
-    outb(PIC_SLAVE_DATA_PORT, 0x28);
-    outb(PIC_SLAVE_DATA_PORT, 0x02); // 连接到主片的 IRQ2
-    outb(PIC_SLAVE_DATA_PORT, 0x01); //EOI
+    __outbyte(PIC_SLAVE_CTRL_PORT, 0x11);
+    __outbyte(PIC_SLAVE_DATA_PORT, 0x28);
+    __outbyte(PIC_SLAVE_DATA_PORT, 0x02); // 连接到主片的 IRQ2
+    __outbyte(PIC_SLAVE_DATA_PORT, 0x01); //EOI
 
-    outb(PIC_MASTER_DATA_PORT, 0xFE); // 打开时钟中断
-    outb(PIC_SLAVE_DATA_PORT, 0xFF);
+    __outbyte(PIC_MASTER_DATA_PORT, 0xFE); // 打开时钟中断
+    __outbyte(PIC_SLAVE_DATA_PORT, 0xFF);
 #endif
-    VTextPutString("[OK] Successfully initialize PIC.\r\n", VTEXT_FOREGROUND_BROWN | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK);
+    VTextPutString("[OK] Successfully initialize PIC.\r\n", VTEXT_COLOR_OK);
 }
 
 /* 填写 IDT */
@@ -77,15 +74,17 @@ void __cdecl FillIDT(IntGateDescriptor* lpIDT, DWORD dwAvl, LPCVOID* lpProcAddr,
 void __cdecl LoadIDT(const IntGateDescriptor* lpIDT, DWORD dwCnt)
 {
     QWORD qwIDTR = (QWORD)((dwCnt << 3)  - 1) | ((QWORD)(lpIDT) << 16); // 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放
-    __asm__(
-        "lidt %[qwIDTR]"
-        :
-        : [qwIDTR] "m" (qwIDTR)
-        ); // lidt [qwIDTR]
+    // __asm__(
+    //     "lidt %[qwIDTR]"
+    //     :
+    //     : [qwIDTR] "m" (qwIDTR)
+    //     ); // lidt [qwIDTR]
+    __asm
+    {
+        lidt qwIDTR
+    }
     char strCnt[33];
-    VTextPutString("[OK] Successfully install ", VTEXT_FOREGROUND_BROWN | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK);
-    VTextPutString(utoa(dwCnt, strCnt, 10), VTEXT_FOREGROUND_BROWN | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK);
-    VTextPutString(" IDT Entries.\r\n", VTEXT_FOREGROUND_BROWN | VTEXT_FOREGROUND_BRIGHT | VTEXT_BACKGROUND_BLACK);
+    VTextPrintFormatted("[OK] Successfully install %u IDT Entries.\r\n", VTEXT_COLOR_OK, dwCnt);
 }
 
 void __cdecl InstallIDT(void)

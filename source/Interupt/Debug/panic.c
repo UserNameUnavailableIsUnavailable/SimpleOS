@@ -6,20 +6,12 @@
 
 void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
 {
-    __asm__("cli");
-    DWORD dwEFLAGS = __ReadEFLAGS();
+    __asm cli
+    DWORD dwEFLAGS = ReadEFLAGS();
     char buf[33];
-    VTextPutString("[ERROR]", VTEXT_COLOR_ERR);
-    VTextPutString(" File: ", VTEXT_COLOR_ERR);
-    VTextPutString(lpsFileName, VTEXT_COLOR_ERR);
-    VTextPutString(" Line: ", VTEXT_COLOR_ERR);
-    VTextPutString(utoa(dwLine, buf, 10), VTEXT_COLOR_ERR);
-    VTextPutString(" Function: ", VTEXT_COLOR_ERR);
-    VTextPutString(lpcsFunc, VTEXT_COLOR_ERR);
-    VTextPutString(" Condition: ", VTEXT_COLOR_ERR);
-    VTextPutString(lpcsCondition, VTEXT_COLOR_ERR);
+    VTextPrintFormatted("[ERROR] KERNEL_ASSERT failed: Enter into PANIC mode.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n", VTEXT_COLOR_ERR, lpsFileName, dwLine, lpcsFunc, lpcsCondition);
     while (TRUE)
     {
-        __asm__("hlt");
+        __asm hlt
     }
 }

@@ -14,18 +14,4 @@ typedef DWORD EFLAGS;
 #define OVERFLOW_FLAG (11u) /* 溢出标志 */ 
 
 /*检查标志位是否打开 */
-static inline DWORD __ReadEFLAGS()
-{
-    volatile DWORD dwEFLAGS = 0;
-    /* Clang 支持使用微软内联汇编格式，但是在 VSCode 中为了不让语法检查报错，需要将编译器设置成 cl.exe */
-    __asm
-    {
-        push eax
-        pushf
-        mov eax, [esp]
-        mov dwEFLAGS, eax
-        popf
-        pop eax
-    }
-    return dwEFLAGS;
-}
+extern DWORD ReadEFLAGS(void);
