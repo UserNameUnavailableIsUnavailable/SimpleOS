@@ -1,0 +1,5 @@
+settings set target.x86-disassembly-flavor intel
+gdb-remote localhost:1234
+target modules add ../build/SimpleOS.out
+target modules load --file SimpleOS.out --slide 0
+breakpoint set --name SimpleMain

@@ -8,7 +8,7 @@ int SimpleMain(void)
     VTextPutString("[INFO] Start initializing the KERNEL.\r\n", VTEXT_COLOR_INFO);
     InstallIDT();
     __asm sti
-    VTextClear();
+    // VTextClear();
     KERNEL_ASSERT(0 == 1)
     while (1)
     {

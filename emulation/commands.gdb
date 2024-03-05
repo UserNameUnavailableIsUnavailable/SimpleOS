@@ -1,3 +1,4 @@
-target remote localhost:1234
 set disassembly-flavor intel
-b SimpleMain
+target remote localhost:1234
+symbol-file ../build/SimpleOS.out
+break SimpleMain
