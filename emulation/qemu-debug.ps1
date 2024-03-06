@@ -4,16 +4,17 @@ param(
     [validateset('gdb', 'lldb')]
     [string] $option
 )
-
+Push-Location
 enum DEBUGGER_ENUM {gdb; lldb}
 [DEBUGGER_ENUM] $debugger = $option
-Start-Job -ScriptBlock {qemu-system-i386 ../build/SimpleOS.img -S -s}
-Clear-Host
+Set-Location $PSScriptRoot/..
 if ($debugger -eq [DEBUGGER_ENUM]::gdb)
 {
-    gdb --command=./commands.gdb
+    Start-Process -FilePath gdb -ArgumentList "-command=./emulation/commands.gdb"
 }
 elseif ($debugger -eq [DEBUGGER_ENUM]::lldb)
 {
-    lldb --source ./commands.lldb 
+    Start-Process -FilePath lldb -ArgumentList "--source ./emulation/commands.lldb"
 }
+qemu-system-i386 -S -gdb tcp::1234 -drive file=./build/SimpleOS.img,format=raw,media=disk,index=0
+Pop-Location

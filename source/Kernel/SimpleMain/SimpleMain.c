@@ -3,7 +3,7 @@
 #include "Interupt/debug.h"
 int SimpleMain(void)
 {
-    VTextClear();
+    TextClear();
     VTextPutString("[INFO] Welcome to SimpleOS world!\r\n", VTEXT_COLOR_INFO);
     VTextPutString("[INFO] Start initializing the KERNEL.\r\n", VTEXT_COLOR_INFO);
     InstallIDT();

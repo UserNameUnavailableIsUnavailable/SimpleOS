@@ -1,6 +1,6 @@
 command script import C:\toolchain\MSYS2\ucrt64\lib\python3.11\site-packages\voltron\entry.py
 settings set target.x86-disassembly-flavor intel
-gdb-remote localhost:1234
-target modules add ../build/SimpleOS.out
+target create --no-dependents --arch i386 ./build/SimpleOS.out
 target modules load --file SimpleOS.out --slide 0
+gdb-remote localhost:1234
 breakpoint set --name SimpleMain
