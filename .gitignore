@@ -3,6 +3,7 @@
 *.img
 *.lst
 *.pdf
+*.aux
 # folders
 build/
 template/
