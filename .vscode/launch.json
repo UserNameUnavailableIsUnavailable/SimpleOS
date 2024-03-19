@@ -29,11 +29,4 @@
             ]
         },
     ]
-} // "name": "Remote Debugging",
-    // "type": "lldb",
-    // "request": "custom",
-    // "initCommands":
-    // [
-    // ],
-    // [
-    // ],
+}

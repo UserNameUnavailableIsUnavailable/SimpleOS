@@ -2,6 +2,7 @@
 *.log
 *.img
 *.lst
+*.pdf
 # folders
 build/
 template/
