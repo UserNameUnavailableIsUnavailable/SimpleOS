@@ -1,7 +1,7 @@
 \documentclass{ctexart}
 \usepackage{amsmath, amsthm, amssymb, graphviz}
 \usepackage{array}
-\usepackage{multirow}
+\usepackage[longtable]{multirow}
 \usepackage{longtable}
 \usepackage{ragged2e}
 \usepackage{fancyvrb}
@@ -10,16 +10,23 @@
 \usepackage{fancyhdr}
 \usepackage{float}
 \usepackage{listings}
+\usepackage{longtable}
+\usepackage{ltxtable}
+\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=black]{hyperref}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{caption} 
+
 \lstset
 {
    breaklines=true,
-   basicstyle=\ttfamily
+   basicstyle=\ttfamily,
+   numbers=left,
+   linewidth=15cm,
+   frame=single
 }
 \pagestyle{fancy}
 \geometry{a4paper, scale=0.75}
-\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=black]{hyperref}
-\usepackage[dvipsnames]{xcolor}
-
+\captionsetup[table]{skip=10pt}
 \title{基于 x86 体系结构的 Simple 操作系统}
 \author{戴政奕}
 
@@ -27,5 +34,9 @@
 \begin{document}
 \maketitle
 \input{Sections/01_x86-Boot.tex}
+\clearpage
 \input{Sections/02_MBR.tex}
+\clearpage
+\input{Sections/03_BootLoader.tex}
+\clearpage
 \end{document}

@@ -1,5 +1,6 @@
-\begin{table}[!h!t]
+\begin{table}[H]
     \Centering
+    \caption{实模式 1 MiB 内存布局}
     \begin{tabular}{|>{\RaggedRight\small\arraybackslash}p{5cm}|>{\RaggedRight\small\arraybackslash}p{7.5cm}|}
     \hline
     \textbf{地址范围} & \textbf{描述}\\
@@ -31,5 +32,4 @@
     \verb|0xF FFF0| \textasciitilde{} \verb|0xF FFFF| & BIOS Entrypoint: \verb|jmpf 0xF000:0xFFF0|\\
     \hline
     \end{tabular}
-    \caption{实模式 1 MBytes 内存空间布局}
 \end{table}
