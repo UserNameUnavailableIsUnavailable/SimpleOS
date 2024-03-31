@@ -1,18 +1,31 @@
-\documentclass[11pt, oneside, a4paper]{article}
-\usepackage{ctex} % article 文档类使用 ctex 包就可以显示 UTF-8 文字
+\documentclass{ctexart}
+\usepackage{amsmath, amsthm, amssymb, graphviz}
 \usepackage{array}
 \usepackage{multirow}
-\usepackage{threeparttable}
-\usepackage{booktabs}
-\usepackage{tabularx}
-\usepackage{ragged2e}
 \usepackage{longtable}
-\usepackage{ltxtable}
-\title{Day 03}
-\author{dzy}
-\date{\today}
+\usepackage{ragged2e}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{listings}
+\lstset
+{
+   breaklines=true,
+   basicstyle=\ttfamily
+}
+\pagestyle{fancy}
+\geometry{a4paper, scale=0.75}
+\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=black]{hyperref}
+\usepackage[dvipsnames]{xcolor}
+
+\title{基于 x86 体系结构的 Simple 操作系统}
+\author{戴政奕}
+
 
 \begin{document}
-
-
-\enddocument
+\maketitle
+\input{Sections/01_x86-Boot.tex}
+\input{Sections/02_MBR.tex}
+\end{document}

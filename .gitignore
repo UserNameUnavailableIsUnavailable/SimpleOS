@@ -4,6 +4,7 @@
 *.lst
 *.pdf
 *.aux
+*.out
 # folders
 build/
 template/
