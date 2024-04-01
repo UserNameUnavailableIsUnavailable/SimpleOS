@@ -1,9 +1,8 @@
-# files
-*.log
-*.img
-*.lst
-*.pdf
-*.aux
-# folders
-build/
-template/
+*
+!.vscode
+!emulation
+!scripts
+!source
+!make.ps1
+!Makefile.mk
+!README*
