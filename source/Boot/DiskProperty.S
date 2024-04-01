@@ -1,8 +1,0 @@
-%ifndef DISK_PROPERTY_S
-%define DISK_PROPERTY_S
-%define SECTORS_PER_TRACK 18
-%define NUMBER_OF_HEADS 2
-%define NUMBER_OF_CYLINDERS 80
-; 每个扇区512字节
-%define SECTOR_SIZE 512 
-%endif
