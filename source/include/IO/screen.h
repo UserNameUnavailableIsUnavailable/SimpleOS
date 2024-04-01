@@ -32,8 +32,13 @@
 #define CRT_CONTROLLER_CURSOR_LOCATION_HIGH (0x0E) /* 选项：光标地址高字节 */
 #define CRT_CONTROLLER_CURSOR_LOCATION_LOW (0x0F)
 
-#define VTEXT_LIMIT (0x7F7F) /* 显存文本段内有效地址 0 ~ 0x7FFF，考虑到 80 * 25模式下每行占 160 字节，故实际可用范围为 0 ~ 0x7F7F */
-#define VTEXT_LINE_LIMIT (203) /* 80 * 25 模式下最多容纳 204 行文字，范围为 0 ~ 203 */
+// 显存基址
+#define VCOLOR_BASE (0xC0002000)
+#define VCOLOR_SIZE (0x10000)
+#define VBLKWHT_BASE (0xC0012000)
+#define VBLKWHT_SIZE (0x8000)
+#define VTEXT_BASE (0xC001A000)
+#define VTEXT_SIZE (0x8000)
 
 void __cdecl VTextClear(void);
 int __cdecl VTextPutChar(int nChar, int nColor);

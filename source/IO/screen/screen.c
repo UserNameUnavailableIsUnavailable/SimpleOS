@@ -10,10 +10,15 @@ static void __cdecl VTextPositionCursor(WORD wPosition);
 static void __cdecl VTextPositionStart(WORD wPosition);
 
 static inline void __cdecl VTextCopyLine(DWORD dwDstLine, DWORD dwSrcLine);
-static inline void __cdecl VTextClearLine(DWORD dwStart, DWORD dwLines);
+static inline void __cdecl VTextClearLine(DWORD dwStart, DWORD dwcLines);
 
 static int __cdecl VTextPutCharWithAttr(int nChar);
 
+/*
+@brief 获取文本模式下的光标位置
+@param void
+@return 光标位置
+*/
 static WORD __cdecl VTextLocateCursor(void)
 {
     /*
@@ -27,7 +32,11 @@ static WORD __cdecl VTextLocateCursor(void)
     return MAKEWORD(bCursorPosLow, bCursorPosHigh);
 }
 
-/* 读取当前屏幕对应内存起始位置 */
+/*
+@brief 读取当前屏幕在显存起始位置
+@param void
+@return 显存起始位置
+*/
 static WORD __cdecl VTextLocateStart(void)
 {
     __outbyte(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_START_ADDR_HIGH);
@@ -37,6 +46,11 @@ static WORD __cdecl VTextLocateStart(void)
     return MAKEWORD(bStartLow, bStartHigh);
 }
 
+/*
+@brief 设置屏幕的显存起始地址
+@param wPosition 显存地址
+@return void
+*/
 static void __cdecl VTextPositionStart(WORD wPosition)
 {
     __outbyte(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_START_ADDR_HIGH);
@@ -64,115 +78,43 @@ static void __cdecl VTextPositionStart(WORD wPosition)
 // }
 
 /* 
-复制一行到指定位置
-@param dwDstLine
-@param dwSrcLine
+@brief 复制一行到指定位置
+@param dwDstLine 目标行
+@param dwSrcLine 被复制的行
 @return void
-@note 使用该函数前，须自行将 GS 寄存器设置为 VTEXT 段选择子，提高执行效率（尤其是在循环中）
 */
 static inline void __cdecl VTextCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
 {
-    dwDstLine *= 160;
-    dwSrcLine *= 160;
-    /* 认为 GS 已经指向正确的段 */
-    __asm
+    dwDstLine *= 160; // 每行 160 字节，乘以 160 得到该行首字符相对于基址偏移量
+    dwSrcLine *= 160; // 每行 160 字节，乘以 160 得到该行首字符相对于基址偏移量
+    for (int _ = 0; _ < 160; _ += 2)
     {
-            push ecx
-            push esi
-            push edi
-            mov ecx, 80
-            mov edi, dwDstLine
-            mov esi, dwSrcLine
-        VTextCopyLine_Loop:
-            mov ax, gs:[esi]
-            mov gs:[edi], ax
-            add edi, 2
-            add esi, 2
-            loop VTextCopyLine_Loop
-
-            pop edi
-            pop esi
-            pop ecx
+        *((LPWORD)(VTEXT_BASE + dwDstLine + _)) = *((LPWORD)(VTEXT_BASE + dwSrcLine + _)); // 每次最多传送一个字（显存限制）
     }
-    // __asm__(
-    //     "movw %%gs, %[w_GS]\n"
-    //     "movw %[macro_SEGMENT_VTEXT], %%gs\n"
-    //     : [w_GS] "=R" (w_GS)
-    //     : [macro_SEGMENT_VTEXT] "R" (SEGMENT_VTEXT)
-    // );
-
-    // __asm__(
-    //     "push %%ecx\n"
-    //     "push %%eax\n"
-    //     "push %%esi\n"
-    //     "push %%edi\n"
-    //     "movl $80, %%ecx\n"
-    //     "mov %[dwDst], %%edi\n"
-    //     "mov %[dwSrc], %%esi\n"
-    //     "VTextCopyLine.loop:\n"
-    //         "movw %%gs:(%%esi), %%ax\n"
-    //         "movw %%ax, %%gs:(%%edi)\n"
-    //         "addl $2, %%edi\n"
-    //         "addl $2, %%esi\n"
-    //         "loop VTextCopyLine.loop\n"
-    //     "pop %%edi\n"
-    //     "pop %%esi\n"
-    //     "pop %%eax\n"
-    //     "pop %%ecx\n"
-    //     :
-    //     : [dwSrc] "m" (dwSrcLine),
-    //       [dwDst] "m" (dwDstLine)
-    // );
-
-    // __asm__(
-    //     "movw %[w_GS], %%gs\n"
-    //     :
-    //     : [w_GS] "R" (w_GS)
-    // );
 }
 
 /* 
 @brief 从 wStart 开始，向后清空 nLines 行
 @param dwStart 起始行号
-@param dwLines 需要清空的行数
+@param dwcLines 需要清空的行数
 @return void
-@note 需要提前设置 GS 寄存器，使其指向正确的段
 */
-static inline void __cdecl VTextClearLine(DWORD dwStart, DWORD dwLines)
+static inline void __cdecl VTextClearLine(DWORD dwStart, DWORD dwcLines)
 {
-    dwStart *= 160; // 行起始位置对应的段内偏移
-    DWORD dwEnd = dwStart + dwLines * 160 - 1; // 结束位置
-    __asm
+    dwStart *= 160; // 每行 160 字节，乘以 160 得到行首字符相对于基址的偏移量
+    DWORD dwEnd = dwStart + dwcLines * 160; // 结束位置的后一个字符
+    while (dwStart < dwEnd)
     {
-            push edi
-            mov edi, dwStart         
-        VTextClearLine_Loop:
-            cmp edi, dwEnd
-            ja VTextClearLine_Done
-            mov word ptr gs:[edi],  0
-            add edi, 2
-            jmp VTextClearLine_Loop
-        VTextClearLine_Done:
-            pop edi
+        *((LPWORD)(VTEXT_BASE + dwStart)) = 0;
+        dwStart += 2;
     }
-//     __asm__(
-//         "push %%gs\n"
-//         "movw %[macro_SEGMENT_VTEXT], %%gs\n"
-//         "VTextClearLine.loop:\n"
-//             "cmpl %[dwEnd], %[dwStart]\n"
-//             "ja VTextClearLine.done\n"
-//             "movw $0, %%gs:(%[dwStart])\n"
-//             "add $2, %[dwStart]\n"
-//             "jmp VTextClearLine.loop\n"
-//         "VTextClearLine.done:"
-//             "pop %%gs\n"
-//     : 
-//     : [macro_SEGMENT_VTEXT] "R" (SEGMENT_VTEXT),
-//       [dwStart] "r" ((DWORD)dwStart),
-//       [dwEnd] "rm" ((DWORD)dwEnd)
-//    );
 }
 
+/*
+@brief 设置光标位置
+@param wPosition 光标位置
+@note 当光标位置超出 80 * 25 页面范围会自动调整
+*/
 static void __cdecl VTextPositionCursor(WORD wPosition)
 {
     // wPosition = wPosition % (VTEXT_LIMIT >> 2); // 光标限制在 VTEXT 段内，多出部分 wrap around
@@ -200,59 +142,22 @@ static void __cdecl VTextPositionCursor(WORD wPosition)
 }
 
 /*
-@brief 将整个 VTEXT 段清零
+@brief 将整个显存文本段清零
 @param void
 @return void
 */
 void __cdecl VTextClear(void)
 {
-   VTextPositionCursor(0);
-   const WORD cwSEGMENT_VTEXT = SEGMENT_VTEXT;
-   const DWORD cwVTEXT_LIMIT = VTEXT_LIMIT;
-   __asm
-   {
-            push gs
-            push edi
-            mov ax, cwSEGMENT_VTEXT
-            mov gs, ax
-            mov edi, 0
-        VTextClear_Loop:
-            cmp edi, cwVTEXT_LIMIT
-            ja VTextClear_Done
-            mov word ptr gs:[edi], 0
-            add edi, 2
-            jmp VTextClear_Loop
-        VTextClear_Done:
-            pop edi
-            pop gs
-   }
-//    __asm__(
-//         "pushl %%eax\n"
-//         "pushl %%esi\n"
-//         "pushl %%gs\n"
-//         "movw %[macro_SEGMENT_VTEXT], %%ax\n"
-//         "movw %%ax, %%gs\n"
-//         "movl $0, %%esi\n"
-//         "VTextClear.loop:\n"
-//             "cmpl %[macro_VTEXT_LIMIT], %%esi\n"
-//             "ja VTextClear.done\n"
-//             "movw $0, %%gs:(%%esi)\n"
-//             "add $2, %%esi\n"
-//             "jmp VTextClear.loop\n"
-//         "VTextClear.done:\n"
-//         "popl %%gs\n"
-//         "popl %%esi\n"
-//         "popl %%eax\n"
-//     : 
-//     : [macro_SEGMENT_VTEXT] "n" (SEGMENT_VTEXT), 
-//       [macro_VTEXT_LIMIT] "n" (VTEXT_LIMIT)
-//    );
+    VTextPositionCursor(0);
+    for (int _ = 0; _ < VTEXT_SIZE; _ += 2)
+    {
+        *((LPWORD)(VTEXT_BASE + _)) = 0;
+    }
 }
 /*
 @brief 打印自带颜色属性的字符
 @param nChar 带有颜色属性的字符
 @return 打印的字符
-@note 使用前需要指定 GS 段寄存器，使其指向 VText 段
 */
 static int  __cdecl VTextPutCharWithAttr(int nChar)
 {
@@ -260,23 +165,7 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
     DWORD dwVTextOff = wCursor << 1; // dwVTextOff = dwCursor * 2
     if ((nChar & 0xFF) >= 20)
     {
-        __asm
-        {
-            push eax
-            push edi
-            mov eax, nChar
-            mov edi, dwVTextOff
-            mov word ptr gs:[edi], ax
-            pop edi
-            pop eax
-        }
-        // __asm__
-        // (
-        //     "movw %[nChar], %%gs:(%[dwVTextOff])\n" 
-        //     :
-        //     :   [nChar] "nr" ((WORD)nChar), 
-        //         [dwVTextOff] "r" (dwVTextOff)
-        // ); // 在光标处写入字符
+        *((LPWORD)(VTEXT_BASE + dwVTextOff)) = (WORD)nChar;
         wCursor++; // 光标后移
         VTextPositionCursor(wCursor); // 设定光标新位置
     }
@@ -290,22 +179,7 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
         dwVTextOff -= 2;
         VTextPositionCursor(wCursor); // 设定光标新位置
         nChar = 0xFF00 & nChar | ' '; // 字符替换为空格，颜色属性保留
-        __asm
-        {
-            push eax
-            push edi
-            mov eax, nChar
-            mov edi, dwVTextOff
-            mov word ptr gs:[edi], ax
-            pop edi
-            pop eax
-        }
-        // __asm__
-        // (
-        //     "movw %[whitespace], %%gs:(%[dwVTextOff])\n"
-        //     :
-        //     : [whitespace] "r" ((WORD)(0xFF00 & nChar | ' ')), [dwVTextOff] "r" (dwVTextOff) /* 保留颜色，但字符替换为空格 */
-        // ); // 光标新位置填充为空格
+        *((LPWORD)(VTEXT_BASE + dwVTextOff)) = (WORD)nChar;
     }
     else if ((nChar & 0xFF) == '\t')
     {
@@ -332,14 +206,8 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
     }
     else // 不可打印字符
     {
-        VTextPutCharWithAttr((nChar & 0xFF00) | (int)'?'); // 保留颜色，输出问号
+        VTextPutCharWithAttr((nChar & 0xFF00) | '?'); // 保留颜色，输出问号
     }
-    // __asm__
-    // (
-    //     "movw %[w_GS], %%gs"
-    //     :
-    //     : [w_GS] "R" (w_GS)
-    // ); // 恢复 GS 为原值
     return nChar;
 }
 
@@ -353,24 +221,10 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
 int __cdecl VTextPutString(LPCSTR lpcstr, int nColor)
 {
     LPCSTR lpcsBegin = lpcstr;
-    volatile WORD wGS = 0;
-    const WORD cwSEGMENT_VTEXT = SEGMENT_VTEXT;
-    __asm
-    {
-        mov ax, gs
-        mov wGS, ax
-        mov ax, cwSEGMENT_VTEXT
-        mov gs, ax
-    }
     while (*lpcstr != 0)
     {
         VTextPutCharWithAttr((int)*lpcstr & 0x00FF | (nColor << 8)); // 颜色部分清零后设定为指定颜色
         lpcstr++;
-    }
-    __asm
-    {
-        mov ax, wGS
-        mov gs, ax
     }
     return lpcstr - lpcsBegin;
 }
@@ -384,21 +238,7 @@ int __cdecl VTextPutString(LPCSTR lpcstr, int nColor)
 int __cdecl VTextPutChar(int nChar, int nColor)
 {
     nChar = nChar & 0x00FF | ((nColor & 0x00FF) << 8);
-    const WORD cwSEGMENT_VTEXT = SEGMENT_VTEXT;
-    volatile WORD wGS;
-    __asm
-    {
-        mov ax, gs
-        mov wGS, ax
-        mov ax, cwSEGMENT_VTEXT
-        mov gs, ax
-    }
     VTextPutCharWithAttr(nChar);
-    __asm
-    {
-        mov ax, wGS
-        mov gs, ax
-    }
     return nChar;
 }
 

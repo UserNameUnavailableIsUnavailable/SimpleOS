@@ -68,6 +68,3 @@ typedef struct
 #define SEGMENT_VCOLOR (WORD)(0x3 << 3)
 #define SEGMENT_VBLACKWHITE (WORD)(0x4 << 3)
 #define SEGMENT_VTEXT (WORD)(0x5 << 3)
-
-// 显存基址
-#define VCOLOR_BASE
