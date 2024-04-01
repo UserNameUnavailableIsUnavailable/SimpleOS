@@ -1,9 +1,7 @@
-# files
-*.log
-*.img
-*.lst
-*.pdf
-*.aux
-# folders
-build/
-template/
+*
+!Paper/
+!Scripts/
+!source
+!make.ps1
+!Makefile*
+!README*
