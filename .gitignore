@@ -2,7 +2,6 @@
 *.log
 *.img
 *.lst
-*.pdf
 *.aux
 *.out
 # folders
