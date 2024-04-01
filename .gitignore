@@ -1,10 +1,4 @@
-# files
-*.log
-*.img
-*.lst
+*
+!Paper/
 *.aux
-*.out
-# folders
-build/
-template/
-.vscode/
+*.log
