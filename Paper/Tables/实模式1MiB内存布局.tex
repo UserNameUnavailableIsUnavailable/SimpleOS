@@ -3,7 +3,7 @@
     \caption{实模式 1 MiB 内存布局}
     \begin{tabular}{|>{\RaggedRight\small\arraybackslash}p{5cm}|>{\RaggedRight\small\arraybackslash}p{7.5cm}|}
     \hline
-    \textbf{地址范围} & \textbf{描述}\\
+    \Centering\textbf{地址范围} & \Centering\textbf{描述}\\
     \hline
     \verb|0x0 0000| \textasciitilde{} \verb|0x0 03FF| & IVT (Interupt Vector Table)\\
     \hline
@@ -11,23 +11,23 @@
     \hline
     \verb|0x0 0500| \textasciitilde{} \verb|0x0 7BFF| & Available \\
     \hline
-    \verb|0x0 7C00| \textasciitilde{} \verb|0x0 7DFF| & MBR(Master Boot Record)\\
+    \verb|0x0 7C00| \textasciitilde{} \verb|0x0 7DFF| & MBR (Master Boot Record)\\
     \hline
     \verb|0x0 7E00| \textasciitilde{} \verb|0x9 FBFF| & Available \\
     \hline
     \verb|0x9 FC00| \textasciitilde{} \verb|0x9 FFFF| & Extended BIOS Data Area (EDBA)\\
     \hline
-    \verb|0xA 0000| \textasciitilde{} \verb|0xA FFFF| & Color Display Adapter\\
+    \verb|0xA 0000| \textasciitilde{} \verb|0xA FFFF| & Video Display Memory (Color)\\
     \hline
-    \verb|0xB 0000| \textasciitilde{} \verb|0xB 7FFF| & Black \& White Display Adapter\\
+    \verb|0xB 0000| \textasciitilde{} \verb|0xB 7FFF| & Video Display Memory (Black \& White)\\
     \hline
-    \verb|0xB 8000| \textasciitilde{} \verb|0xB FFFF| & Text Mode Display Adapter\\
+    \verb|0xB 8000| \textasciitilde{} \verb|0xB FFFF| & Video Display Memory (Text-Mode)\\
     \hline
-    \verb|0xC 0000| \textasciitilde{} \verb|0xC 7FFF| & Display Adapter BIOS\\
+    \verb|0xC 0000| \textasciitilde{} \verb|0xC 7FFF| & Video BIOS\\
     \hline
-    \verb|0xC 8000| \textasciitilde{} \verb|0xE FFFF| & Hardware Adapter ROM, Memory-Mapped I/O devices\\
+    \verb|0xC 8000| \textasciitilde{} \verb|0xE FFFF| & Hardware ROM, Memory-Mapped I/O devices\\
     \hline
-    \verb|0xF 0000| \textasciitilde{} \verb|0xF FFEF| & BIOS Firmware\\
+    \verb|0xF 0000| \textasciitilde{} \verb|0xF FFEF| & BIOS\\
     \hline
     \verb|0xF FFF0| \textasciitilde{} \verb|0xF FFFF| & BIOS Entrypoint: \verb|jmpf 0xF000:0xFFF0|\\
     \hline
