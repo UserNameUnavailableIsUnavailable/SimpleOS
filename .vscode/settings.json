@@ -1,5 +1,5 @@
 {
-    "workbench.colorTheme": "Solarized Dark",
+    "workbench.colorTheme": "Visual Studio 2017 Dark - C++",
     "C_Cpp.codeAnalysis.clangTidy.codeAction.showDocumentation": true,
     "C_Cpp.autocompleteAddParentheses": true,
     "C_Cpp.default.cppStandard": "c++11",
