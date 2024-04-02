@@ -74,7 +74,7 @@ MBR 扇区只有 512 Bytes，能够完成的工作很有限。MBR 最重要的�
 \begin{figure}[H]
     \Centering
     \caption{MBR 使用 BIOS 磁盘中断加载 BootLoader 的一般流程}
-    \includegraphics[scale=0.75]{Assets/Section02/MBR使用BIOS磁盘中断加载引导.pdf}
+    \includegraphics[scale=0.75]{Paper/Assets/Section02/MBR使用BIOS磁盘中断加载引导.pdf}
 \end{figure}
 
 MBR 将 BootLoader 调入内存后，就可以通过一条跳转指令跳转至 BootLoader 起始地址执行。另外，MBR 分区必须以魔数 \verb|0x55 0xAA| 结尾，剩余的未使用空间最好清零。以上两点在 NASM 中可以使用如下伪指令实现。

@@ -57,7 +57,7 @@ VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) clean img binary
+.PHONY : all $(MODULES) CLEAN Img Binary Paper
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
@@ -68,9 +68,9 @@ all: $(MODULES)
 $(MODULES):
 	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
-binary:
+Binary:
 	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
-img:
+Img:
 	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
@@ -78,7 +78,9 @@ img:
 	dd if=$(BUILD)/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+Paper:
+	New-Item -Type Directory -Force -Path $(BUILD)/Paper
+	xelatex --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
-clean : | $(_BUILD)
+CLEAN: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)
-# 检查构建路径是否存在，不存在则创建

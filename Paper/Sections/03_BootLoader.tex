@@ -15,7 +15,7 @@ GDT 的地址及大小信息保存在专门的 \verb|GDTR| 寄存器中。x86 �
 \begin{figure}[H]
     \Centering
     \caption{GDTR 寄存器}
-    \includegraphics{Assets/Section03/GDTR.pdf}
+    \includegraphics{Paper/Assets/Section03/GDTR.pdf}
 \end{figure}
 
 不同于实模式，保护模式下的段寄存器中存放的是被称为段选择子（Segment Selector）的数据结构。每个段选择子中存放了描述符的编号、类型（全局描述符或局部描述符）、请求特权级。当需要访问某个内存地址时，首先要指定段选择子。当前指令所在的段选择子保存在 \verb|CS| 寄存器中，访存时，默认的段选择子保存在 \verb|DS| 寄存器中。需要指出，0 号 GDT 表项留作错误检测，以防止在未设置 GDT 的情况下进行访存，任何尝试访问 0 号段的指令都会导致 CPU 触发异常。因此，有效的段选择子索引只能从 1 开始。
@@ -23,7 +23,7 @@ GDT 的地址及大小信息保存在专门的 \verb|GDTR| 寄存器中。x86 �
 \begin{figure}[H]
     \Centering
     \caption{段选择子结构}
-    \includegraphics{Assets/Section03/选择子.pdf}
+    \includegraphics{Paper/Assets/Section03/选择子.pdf}
 \end{figure}
 
 x86 体系结构下的任何访存操作都必须通过分段机制，这意味着访问具有不同功能的段需要频繁地切换寄存器中的段选择子，这会给程序编写和内存管理带来很大麻烦。另外，x86 保护模式还提供了分页机制，分页机制同样也提供了对内存访问的保护功能，这就造成了分段机制和分页机制在功能上的重复。综合考虑以上因素，现代操作系统设计中一般采用平坦模型。平坦内存模型中，所有的指令和数据都处于同一个段内。就 x86 体系结构而言，要实现平坦模型只需要在 GDT 设置两个表项。一个表项为指令段，另一个表项为数据段，段的范围覆盖整个 32 位的地址空间。之所以要区分指令和数据，是因为 x86 内存段必须区分指令段和数据段两种类型。在现代操作系统中，\verb|CS| 寄存器存放代码段的选择子，\verb|DS| 寄存器存放数据段的选择子，其余的段寄存器（\verb|ES|、\verb|FS|、\verb|GS|）原则上不使用。不过，在 BootLoader 开启分页机制之前，段寄存器仍然还有用武之地。操作系统内核中对内存访问的控制则由分页机制保障，x86 分页机制下每个页表项占 4 Bytes，页表中的高 20 位存放物理页号，剩余 12 位存放控制位。
@@ -41,12 +41,12 @@ x86 体系结构下，虚拟地址占 32 位，每个物理页占 4 KiB，页表
 \begin{figure}[H]
     \Centering
     \caption{页目录及 768 号页表布局}
-    \includegraphics[scale=0.75]{Assets/Section03/页表映射.pdf}
+    \includegraphics[scale=0.75]{Paper/Assets/Section03/页表映射.pdf}
 \end{figure}
 
 详细的分页方案见下表。
 
-\LTXtable{\linewidth}{Assets/Section03/实模式1MiB地址空间在保护模式下的映射.tex}
+\LTXtable{\linewidth}{Paper/Assets/Section03/实模式1MiB地址空间在保护模式下的映射.tex}
 
 在 x86 体系结构发展早期，像 8088 这样的处理器有 20 根地址线，访存时将段地址左移 4 位，此过程中高位移丢。因此，在 8088 处理器上，当段地址的值过大时，由于只有 20 根地址线（\verb|A0 ~ A19|），内存地址会回绕到低地址处，这一特性被称作内存回绕（Memory Wraparound）。但是，当地址线位数扩展后，访存时使用到这一特性的代码就无法保证正确运行，甚至会出现段错误。为了保持对 16 位代码的兼容性，x86 给 20 号地址线 \verb|A20| 增加了开关。进入 32 位保护模式后，地址空间需要扩大到 32 位，因此必须要先将 20 号地址线打开。
 
