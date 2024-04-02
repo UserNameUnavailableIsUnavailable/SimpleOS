@@ -1,7 +1,2 @@
-*
-!emulation/
-!scripts/
-!source/
-!make.ps1
-!Makefile.mk
-!README*
+.vscode/
+build/
