@@ -33,6 +33,8 @@
 #define CRT_CONTROLLER_CURSOR_LOCATION_LOW (0x0F)
 
 // 显存基址
+// C 语言中的整型常量都是无符号的
+// 不要在其后添加 u 后缀，在内联汇编时使用这样的宏常量不会产生格式问题
 #define VCOLOR_BASE (0xC0002000)
 #define VCOLOR_SIZE (0x10000)
 #define VBLKWHT_BASE (0xC0012000)
