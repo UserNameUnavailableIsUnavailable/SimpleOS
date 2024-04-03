@@ -28,4 +28,5 @@
 %define PAGE_DIRECTORY_BASE (0x2000)
 ; 0x300 号页表 基址：0x2000
 %define PAGE_TABLE_768_BASE (0x3000)
+%define KERNEL_FILE_BASE (0xC00E_8000)
 %endif

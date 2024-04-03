@@ -213,7 +213,6 @@ Boot.Loader.PagingEnable.OK:
     add esp, 4
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 [bits 32]
-%define KERNEL_FILE_BASE (0xC00E_8000)
 Boot.Loader.LoadKernel:
     push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
     push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
