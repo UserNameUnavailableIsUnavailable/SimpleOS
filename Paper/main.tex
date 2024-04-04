@@ -16,13 +16,18 @@
 \usepackage[dvipsnames]{xcolor}
 \usepackage{caption}
 \usepackage{graphviz}
-
+\usepackage[outputdir=build/Paper]{minted}
+\usepackage{CJKpunct}
+\punctstyle{CCT}
 \lstset
 {
    breaklines=true,
    basicstyle=\ttfamily,
    numbers=left,
    linewidth=\linewidth,
+   columns=flexible,
+    numbersep=1em, % 设置行号的具体位置
+    numberstyle=\footnotesize % 缩小行号
    %frame=single
 }
 
