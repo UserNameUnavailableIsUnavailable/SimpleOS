@@ -80,7 +80,7 @@ Image:
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 Paper:
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
-	xelatex --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
 CLEAN: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)
