@@ -79,8 +79,121 @@ MBR 扇区只有 512 Bytes，能够完成的工作很有限。MBR 最重要的�
 
 MBR 将 BootLoader 调入内存后，就可以通过一条跳转指令跳转至 BootLoader 起始地址执行。另外，MBR 分区必须以魔数 \verb|0x55 0xAA| 结尾，剩余的未使用空间最好清零。以上两点在 NASM 中可以使用如下伪指令实现。
 
-\begin{lstlisting}
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
 jmp 0x0000:0x0600 ; BootLoader 内存起始地址
 times (SECTOR_SIZE - ($ - $$) - 2) db 0 ; ($ - $$)表示当前段已经写入的字节数，末尾两个字节固定
 db 0x55, 0xaa
-\end{lstlisting}
+\end{minted}
+
+\subsection{使用 BIOS 中断打印日志信息}
+
+采用上述方式设计的 MBR 在运行时不会输出任何信息，这对于程序调试是不利的。Bochs 允许对程序进行汇编级调试，但是汇编级调试定位程序逻辑上的漏洞是很困难的。因此，最好在 MBR 运行时输出一些能够帮助判断程序当前执行状态的日志信息。BIOS 提供了 \verb|0x10| 号中断，用于控制 VGA 显卡设备。其中，\verb|0x09| 号子功能可在文本模式下打印带属性的 ASCII 字符。
+
+\vspace{2em}
+\begin{minipage}{14cm}
+    \Centering
+    \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
+        \hline
+        \Centering\textbf{BIOS 中断 --- 打印字符}\\
+        \hline
+        中断 10H\\
+        功能号 09H\\
+        功能 向显存写入带属性的字符\\
+        输入\\
+        \quad{}AH = 09H\\
+        \quad{}BH = 显示屏页号\\
+        \quad{}CX = 连续写入几次该字符\\
+        \quad{}AL = 字符的 ASCII 编码\\
+        \quad{}BL = 字符属性\\
+        \hline
+    输出\\
+    \quad{}无\\
+    \hline
+    \end{tabular}
+\end{minipage}
+\vspace{2em}
+
+文本模式对应于实模式 1 MiB 内存布局下的 \verb|0xB'8000 ~ 0xB'FFFF| 地址范围。VGA 文本模式下，一页屏幕上每行最多可显示 80 个字符，每个字符由 8 位的字符属性和 8 位的 ASCII 编码构成，一屏共包含 25 个这样的行，故 VGA 文本模式又称 8025 模式。8025 模式下共有 32768 字节，一屏显示的字符占 4000 字节，因此，8025 模式专用的显存中可保存 8 页这样的屏幕，编号为 0 \textasciitilde{} 7，也即上表中 \verb|BH| 中存放的显示屏页号。字符属性用于控制字符的前景色和背景色，具体的配置方式见下表。
+
+\begin{figure}[H]
+    \Centering
+    \caption{字符属性}
+    \includegraphics[scale=0.75]{Paper/Assets/Section01/Char-Attributes.pdf}
+\end{figure}
+
+在实际的显存中，一个字符占用一个字的大小。其中，低字节存放字符的 ASCII 编码，高字节存放字符属性。可以通过直接向显存写入字符的方式让显卡在屏幕上输出字符，也可以调用 BIOS 中断做到这一点。前者看起来似乎更为直接，之所以选用 BIOS 中断，是因为 BIOS 中断添加了对诸如回车字符（Carriage Return，CR）和换行字符（Line Feed，LF）等控制字符的支持，且会在打印字符后调整光标寄存器的值。所谓光标寄存器，实际上就是保存屏幕上闪烁的光标位置的寄存器。在 BootLoader 进入保护模式以及进入操作系统内核后，BIOS 中断无法继续使用时，重新实现字符串的打印操作就需要修改光标寄存器，具体实现将在后续的章节中详细介绍。总之，BIOS 已经封装好了字符打印函数，上层的程序只需要调用就行，不需要关心具体实现。
+
+打印字符串的函数实现如下，调用方将字符串首元素地址压入栈中，然后调用该函数，函数就会循环地取出字符串中的字符打印，直至碰到第一个空结束符（即 \verb|'\0'|）字符结束。使用该函数，就可以辅助输出一些自定义的日志信息。在 BootLoader 进入 32 位保护模式之前，该字符串打印函数一直可以使用。
+
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+    ; print(WORD page_number, BYTE* string, WORD color)
+; @param page_number
+; @param string 字符串首址
+; @param color 低字节存放颜色属性，高字节用于对齐，无意义
+; @note 字符串以 Null Terminator 结尾（'\0'）
+%define PARAM_STRING_OFFSET 4
+%define PARAM_COLOR_OPTION_OFFSET 6
+%define PARAM_COLOR_PALETTE_OFFSET 7
+bits 16
+Boot.RealModeUtilities.Print:
+Boot.RealModeUtilities.Print.Initialize:
+    pusha
+    mov bp, sp
+    push word 0 ; short position = 0;
+    ; 函数调用，获取光标地址
+    lea di, [bp - 2] ; di = &position;
+    push di ; &position
+    push word [bp + 18] ; page_number
+    call Boot.RealModeUtilities.GetCursorPosition ; 获取光标地址
+    add sp, 2 * 2
+
+    ; 打印字符串前准备
+    mov si, [bp + 20] ; 字符串首址
+    mov ah, 0x09 ; 子功能 09H 打印字符串
+    mov bh, [bp + 18] ; page_number
+    mov cx, 1 ; 每个字符打印 1 次
+    mov bl, [bp + 22] ; 字符颜色属性
+    dec si ; 首字符前一个位置
+Boot.RealModeUtilities.Print.PutNextChar:
+    inc si
+    mov al, [si] ; 取出下个字符
+    ; if (al == 0)
+    cmp al, 0x00 ; 是否为结束符
+    je Boot.RealModeUtilities.Print.Return ; 结束
+    ; else if (al == '\r')
+    cmp al, 0x0d ; 是否为回车符
+    je Boot.RealModeUtilities.Print.CarriageReturn ; 回车
+    ; else if (al == '\n')
+    cmp al, 0x0a ; 是否为换行符
+    je Boot.RealModeUtilities.Print.LineFeed ; 换行
+    ; else
+    int 0x10 ; 可打印字符
+    ; 打印完一个字符后，光标后移一位
+    inc word [bp - 2] ; position++;
+    push word [bp - 2] ; param position
+    push word [bp + 18] ; param page_number
+    call Boot.RealModeUtilities.SetCursorPosition
+    add sp, 2 * 2
+    jmp Boot.RealModeUtilities.Print.PutNextChar
+Boot.RealModeUtilities.Print.Return:
+    add sp, 2 ; 回收 position 占用的内存
+    popa
+    ret
+Boot.RealModeUtilities.Print.CarriageReturn: 
+    and word [bp - 2], 0xFF00 ; position 高字节为行，低字节为列，将列数清零
+    push word [bp - 2] ; position
+    push word [bp + 18] ; page_number
+    call Boot.RealModeUtilities.SetCursorPosition
+    add sp, 2 * 2
+    jmp Boot.RealModeUtilities.Print.PutNextChar
+Boot.RealModeUtilities.Print.LineFeed: 
+    add word [bp - 2], 0x0100 ; position 高字节为行，低字节为列，行数增 1
+    push word [bp - 2] ; position
+    push word [bp + 18] ; page_number
+    call Boot.RealModeUtilities.SetCursorPosition
+    add sp, 2 * 2
+    jmp Boot.RealModeUtilities.Print.PutNextChar
+%undef PARAM_STRING_OFFSET
+%undef PARAM_COLOR_OPTION_OFFSET
+%undef PARAM_COLOR_PALETTE_OFFSET
+\end{minted}

@@ -329,7 +329,7 @@ typedef struct
 
 \mintinline{c}{p_align}，程序段在内存映像和文件映像中按多少字节对齐。\mintinline{c}{0} 或 \mintinline{c}{1} 表示无对齐要求。
 
-下表是 \mintinline{c}{readelf} 获取到的 \mintinline{c}{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表位于文件内偏移为 52 Bytes 处，共有 7 个程序段头。程序入口地址 \mintinline{c}{SimpleMain} 为 \lstinline|0xC006'7940|。
+下表是 \mintinline{bash}{readelf} 获取到的 \mintinline{c}{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表位于文件内偏移为 52 Bytes 处，共有 7 个程序段头。程序入口地址 \mintinline{c}{SimpleMain} 为 \lstinline|0xC006'7940|。
 
 \begin{verbatim}
 ELF Header:
