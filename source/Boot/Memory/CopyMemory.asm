@@ -5,7 +5,7 @@
 %define lpSrc dword [ebp + 40]
 %define dwLen dword [ebp + 44]
 
-[bits 32]
+bits 32
 Boot.Memory.CopyMemory:
     pusha
     mov ebp, esp

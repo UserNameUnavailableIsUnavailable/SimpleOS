@@ -31,6 +31,7 @@ jmp MBR.ReadBootloaderFromDisk                ; 与0x90共同构成BS_jmpBoot字
 ;     db "FAT12   "                 ; BS_FilSysType 文件系统类型，必须填满8字节
 ;     times 18 db 0
 ; 从磁盘中加载 bootloader 到内存中
+bits 16
 MBR.ReadBootloaderFromDisk:
     xor ax, ax
     mov ds, ax

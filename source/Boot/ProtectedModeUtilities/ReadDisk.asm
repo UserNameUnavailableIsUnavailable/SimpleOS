@@ -12,7 +12,7 @@
 %define nSectors dword [ebp + 36]
 %define lpDstBuf dword [ebp + 40]
 %define dwLBA    dword [ebp + 44]
-[bits 32]
+bits 32
 Boot.ProtectedModeUtilities.ReadDisk:
     pusha
     mov ebp, esp

@@ -9,7 +9,7 @@
 %define lpFrame [ebp + 40]
 %define dwProperty [ebp + 44]
 %define dwCount [ebp + 48]
-[bits 32]
+bits 32
 Boot.Memory.InstallContiguousPTEs:
 Boot.Memory.InstallContiguousPTEs.Initialize:
     pushad

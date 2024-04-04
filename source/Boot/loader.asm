@@ -4,7 +4,7 @@
 %include "Boot/Memory/PageAttributes.S"
 org LOADER_CODE_BASE
 
-[bits 16]
+bits 16
 xor ax, ax
 mov ds, ax
 mov ss, ax
@@ -57,7 +57,7 @@ Boot.Loader.EnableProtectionBit:
     mov cr0, eax
 Boot.Loader.RefreshPipeline:
     jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.EnterProtectedMode
-[bits 32]
+bits 32
 Boot.Loader.EnterProtectedMode:
     mov ax, SEGMENT_SELECTOR_DATA
     mov ds, ax
@@ -92,7 +92,7 @@ Boot.Loader.PageMemory:
     mov [PAGE_DIRECTORY_BASE + 768 * 4], eax
 ; 建立 768 号页表
 
-[bits 32]
+bits 32
 Boot.Memory.InstallPageTable768:
     mov ebx, PAGE_TABLE_768_BASE
     ; IVT, BIOS Data, bootloader
@@ -165,7 +165,7 @@ Boot.Memory.InstallPageTable768:
     call Boot.Memory.InstallContiguousPTEs
     add esp, 4 * 4
 ; 重新加载 GDT
-[bits 32]
+bits 32
 Boot.Loader.PagingEnable:
     sub esp, 6 ; GDTR 占 6 字节
     sgdt [esp] ; 暂存 GDTR
@@ -212,7 +212,7 @@ Boot.Loader.PagingEnable.OK:
     call asm_VTextPositionCursor
     add esp, 4
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
-[bits 32]
+bits 32
 Boot.Loader.LoadKernel:
     push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
     push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
@@ -233,7 +233,7 @@ Boot.Loader.LoadKernel:
     call asm_VTextPositionCursor
     add esp, 4
 ; 解析内核，调入内存
-[bits 32]
+bits 32
 Boot.Loader.ResolveKernel:
     push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
     call Boot.ProtectedModeUtilities.ResolveELF32 ; 解析内核文件，重定位到正确位置

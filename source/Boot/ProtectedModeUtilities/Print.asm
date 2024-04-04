@@ -6,7 +6,7 @@
 %define lpBuffer [ebp + 36]
 %define lpString [ebp + 40]
 %define dwColor [ebp + 44]
-[bits 32]
+bits 32
 Boot.ProtectedModeUtilities.Print:
     pushad
     mov ebp, esp ; 栈底

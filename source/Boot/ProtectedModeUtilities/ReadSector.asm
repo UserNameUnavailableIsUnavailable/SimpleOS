@@ -12,7 +12,7 @@
 
 %define MAX_RETRY_TIMES (9)
 %define READ_OPERATION (0x20)
-[bits 32]
+bits 32
 Boot.ProtectedModeUtilities.ReadSector:
 Boot.ProtectedModeUtilities.ReadSector.Initialize:
     pusha

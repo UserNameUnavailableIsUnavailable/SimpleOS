@@ -3,8 +3,8 @@
 # 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
 
-CROSS_TOOLCHAIN_PATH := C:/toolchain/CrossUtils/llvm-mingw-20240207-ucrt-x86_64/bin
 ifeq ($(OS), Windows_NT)
+	CROSS_TOOLCHAIN_PATH := C:/toolchain/cross/llvm-mingw-ucrt64-cross-toolchain/bin
 	SHELL := pwsh.exe
 	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
 	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
@@ -52,7 +52,7 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel Util Interupt
+MODULES :=  Boot IO Kernel Util Interupt Memory
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
@@ -70,7 +70,7 @@ $(MODULES):
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
 Binary:
 	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
-Img:
+Image:
 	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc

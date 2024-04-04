@@ -2,7 +2,7 @@
 %define BOOT_REALMODEUTILITIES_SETCURSORPOSITION_ASM
 ; SetCursorPosition(unsigned short page_number, unsigned short position)
 ; @param 指针位置，高字节表示行，低字节表示列
-[bits 16]
+bits 16
 Boot.RealModeUtilities.SetCursorPosition:
 Boot.RealModeUtilities.SetCursorPosition.Initialize:
     pusha
