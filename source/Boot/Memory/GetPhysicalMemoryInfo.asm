@@ -7,7 +7,7 @@
 
 %define pBuffer [bp + 34]
 %define dwCapacity [bp + 36]
-[bits 16]
+bits 16
 Boot.Memory.GetPhysicalMemoryInfo:
 Boot.Memory.GetPhysicalMemoryInfo.Initialize:
     pushad

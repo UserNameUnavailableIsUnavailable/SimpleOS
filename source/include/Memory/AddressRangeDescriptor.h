@@ -2,6 +2,8 @@
 
 #include "SimpleDef.h"
 
+#define MEMORY_ADDRESS_MAP_BASE ((LPVOID)0xC0062000)
+
 typedef struct
 {
     DWORD dwBaseAddrLow; // 低 32 位地址

@@ -55,7 +55,7 @@
 %define p_flags dword [ebx + esi + 24]
 ; p_align, 4 B
 %define p_align dword [ebx + esi + 28]
-[bits 32]
+bits 32
 Boot.ProtectedModeUtilities.ResolveELF32:
     pusha
     mov ebp, esp

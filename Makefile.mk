@@ -52,7 +52,7 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel Util Interupt
+MODULES :=  Boot IO Kernel Util Interupt Memory
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
@@ -68,9 +68,9 @@ all: $(MODULES)
 $(MODULES):
 	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
-binary:
+Binary:
 	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
-img:
+Image:
 	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc

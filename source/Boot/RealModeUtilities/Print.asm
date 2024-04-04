@@ -12,7 +12,7 @@
 %define PARAM_STRING_OFFSET 4
 %define PARAM_COLOR_OPTION_OFFSET 6
 %define PARAM_COLOR_PALETTE_OFFSET 7
-[bits 16]
+bits 16
 Boot.RealModeUtilities.Print:
 Boot.RealModeUtilities.Print.Initialize:
     pusha
