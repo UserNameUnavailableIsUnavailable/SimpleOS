@@ -1,0 +1,62 @@
+\section{操作系统内核开发---内存管理}
+
+\subsection{获取内存信息}
+
+在 BootLoader 中，我们并没有一开始就直接初始化 GDT 进入 32 位保护模式，而是先调用 \verb|0x15| 号 BIOS 中断获取每段物理内存的地址范围描述符 ARDS，将其存入内存地址图（Address Memory Map）。操作系统内核就是通过该数据结构获知物理内存信息，进而实现内存管理的。因此，在实现内存管理之前，首先要从内存地址图中获取可用的内存信息。
+
+首先，将地址范围描述符定义为如下的结构体。在结构体之前的宏定义 \verb|MEMORY_ADDRESS_MAP_BASE| 中存放的是内存地址图的基址，这是在分页方案中预设好的。由于本项目的操作系统工作于 32 位环境中，因此在实际使用下述结构体时将忽略地址范围描述符中的高 32 位字段。其中，\verb|dwType| 字段代表了内存类型，只有 \verb|dwType| 值为 1 才代表本段内存可用。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+#define MEMORY_ADDRESS_MAP_BASE ((LPVOID)0xC0062000)
+typedef struct
+{
+    DWORD dwBaseAddrLow; // 低 32 位地址
+    DWORD dwBaseAddrHigh; // 高 32 位地址（x64）
+    DWORD dwLengthLow; // 低 32 位长度
+    DWORD dwLengthHigh; // 高 32 位长度（x64）
+    DWORD dwType; // 值为 0 表示可用，否则不可用
+    DWORD dwExtendedAttributes; // 扩展属性字段
+} AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
+\end{minted}
+
+然后，我们可以编写一个简单的函数 \verb|QueryMemoryInfo|，在操作系统入口函数 \verb|SimpleMain| 中调用它，查看物理内存分配情况。可用内存标记为 Available，以蓝色打印；不可用内存标记为 UnAvailable，以红色打印。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+/*
+@brief 获取内存信息
+@param lpMemoryAddressMap
+@return void
+@note 可用内存空间标记为 Available（蓝色），不可用内存空间标记为 UnAvailable（红色）
+*/
+void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
+{
+        VTextPrintFormatted("Detecting Available Memory Space.\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_GREEN);
+    while (lpMemoryAddressMap->dwLengthLow != 0) // 本段内存长度非零
+    {
+        if (lpMemoryAddressMap->dwType == 1)
+            VTextPrintFormatted(
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_BLUE,
+                lpMemoryAddressMap->dwBaseAddrLow, 
+                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                "Available"
+            );
+        else
+            VTextPrintFormatted(
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED,
+                lpMemoryAddressMap->dwBaseAddrLow, 
+                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                "UnAvailable"
+            );
+        lpMemoryAddressMap++;
+    }
+}
+\end{minted}
+
+编译该模块，将编译后得到的中间文件链接到操作系统内核后重新制作镜像，然后在虚拟机上查看运行结果。
+
+\begin{figure}[H]
+  \Centering
+  \includegraphics[scale=0.8]{Paper/Assets/Section05/QueryMemoryInfo.png}
+\end{figure}
+
+需要指出的是，地址范围描述符中的地址都是实际的物理地址。对照实模式下 1MiB 内存布局不难看出 \verb|0x0000'0000| \textasciitilde{} \verb|0x0009'FBFF| 刚好对应于 EDBA 之前的那部分内存空间（包含了 IVT、BootLoader、页目录、页表等数据结构及操作系统内核）；\verb|0x0009'FC00| \textasciitilde{} \verb|0x0009'FFFF| 对应于 RDBA；\verb|0x000F'0000| \textasciitilde{} \verb|0x000F'FFFF| 则是像 BIOS 等固件的映射区域，这与实模式的内存映射是完全一致的；随后是一大块可用的内存空间 \verb|0x0010'0000| \textasciitilde{} \verb|0x01FD'FFFF|，其大小为 32,374,784 Bytes，共 7,904 个页面，对于本项目实现的操作系统而言绰绰有余；最后是两片不可用的内存范围。由此可以看出，物理地址并不是连续的，而是若干片离散的连续空间。

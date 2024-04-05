@@ -85,7 +85,7 @@ times (SECTOR_SIZE - ($ - $$) - 2) db 0 ; ($ - $$)表示当前段已经写入的
 db 0x55, 0xaa
 \end{minted}
 
-\subsection{使用 BIOS 中断打印日志信息}
+\subsection{在 MBR 中打印日志信息}
 
 采用上述方式设计的 MBR 在运行时不会输出任何信息，这对于程序调试是不利的。Bochs 允许对程序进行汇编级调试，但是汇编级调试定位程序逻辑上的漏洞是很困难的。因此，最好在 MBR 运行时输出一些能够帮助判断程序当前执行状态的日志信息。BIOS 提供了 \verb|0x10| 号中断，用于控制 VGA 显卡设备。其中，\verb|0x09| 号子功能可在文本模式下打印带属性的 ASCII 字符。
 
@@ -196,3 +196,13 @@ Boot.RealModeUtilities.Print.LineFeed:
 %undef PARAM_COLOR_OPTION_OFFSET
 %undef PARAM_COLOR_PALETTE_OFFSET
 \end{minted}
+
+在 MBR 中编写一些日志信息，然后将 MBR 使用 \verb|dd| 工具写入磁盘，使用 Bochs 运行后可看到如下的效果。
+
+\begin{figure}[H]
+  \Centering
+  \caption{MBR 打印日志信息}
+  \includegraphics[scale=0.8]{Paper/Assets/Section02/MBR-Print-Logs.png}
+\end{figure}
+
+
