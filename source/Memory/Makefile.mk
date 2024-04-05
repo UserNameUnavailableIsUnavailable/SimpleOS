@@ -1,8 +1,4 @@
 MODULE := Memory
-SUBMODULES := MemoryInitializer
-.PHONY: $(SUBMODULES)
-all: $(SUBMODULES)
-$(SUBMODULES):
-	New-Item -Type Directory -Force -Path $(BUILD)/$(MODULE)
-	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$(MODULE)/$@ SHELL="$(SHELL)" MODULE=$(MODULE)
-	Move-Item -Destination $(BUILD) -Path $(BUILD)/$(MODULE)/*.obj -Force
+SUBMODULES := PrimitiveMemoryManagement
+
+include $(SOURCE)/include/MakeModule.in.mk
