@@ -52,13 +52,17 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  IO Kernel Util Interupt Memory
+# 操作系统模块
+OS_MODULES :=  IO Kernel Util Interupt Memory
+# 所有模块
+MODULES := Boot $(OS_MODULES)
+# 操作系统待链接的目标文件
+OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) clean img binary
-OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(MODULES)))
+.PHONY : all Boot $(MODULES) clean Binary Image
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force

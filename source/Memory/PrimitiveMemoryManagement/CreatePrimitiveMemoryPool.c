@@ -5,8 +5,8 @@
 
 BOOL g_isPrimitiveMemoryPoolBitmapEnabled = FALSE;
 LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
-volatile DWORD g_bPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
-                                                     
+volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
+volatile DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE; // 用于加快查找速度的索引
 /*
 @brief 开辟原始内存池。
 @param lpMemoryAddressMap 内存地址图基址
@@ -31,9 +31,9 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
         lpMemoryAddressMap++;
     }
     KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase && g_isPrimitiveMemoryPoolBitmapEnabled) // 必须要能够正确初始化原始内存池
-    for (int i = 0; i < sizeof(g_bPrimitiveMemoryPoolBitmap); i++)
+    for (int i = 0; i < sizeof(g_dwaPrimitiveMemoryPoolBitmap); i++)
     {
-        g_bPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
+        g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
     }
     VTextPutString("[OK] Successfully creates primitive memory pool.\r\n", VTEXT_COLOR_OK);
 }

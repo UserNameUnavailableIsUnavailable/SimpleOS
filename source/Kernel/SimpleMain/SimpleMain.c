@@ -11,10 +11,19 @@ int SimpleMain(void)
     InstallIDT();
     QueryMemoryInfo(MEMORY_ADDRESS_MAP_BASE);
     CreatePrimitiveMemoryPool(MEMORY_ADDRESS_MAP_BASE);
-    int offset = PrimitivePageAllocate();
-    VTextPrintFormatted("[OK] Successfully allocates one page bit with offset: %d\r\n", VTEXT_COLOR_OK, offset);
-    offset /= 32;
-    VTextPrintFormatted("[INFO] Affected dword: %x\r\n", VTEXT_COLOR_INFO, g_bPrimitiveMemoryPoolBitmap[offset]);
+    int offset;
+    for (int i = 0; i < 513; i++)
+    {
+        offset = PrimitivePageAllocate();
+        if (offset != -1)
+        {
+            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_OK, offset, g_dwMemoryPoolBitmapSearchIndex);
+        }
+        else
+        {
+            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, offset, g_dwMemoryPoolBitmapSearchIndex);
+        }
+    }
     // __asm sti
     // VTextClear();
     // KERNEL_ASSERT(0 == 1)

@@ -11,7 +11,7 @@
 void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
 {
     VTextPrintFormatted("Detecting Available Memory Space.\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_GREEN);
-    while (lpMemoryAddressMap->dwLengthLow != 0) // 本段内存长度非零
+    while (lpMemoryAddressMap->dwLengthLow != 0) // 有效的 ARDS
     {
         if (lpMemoryAddressMap->dwType == 1) // 可用内存
         {
