@@ -12,7 +12,7 @@
 
 为了提高 CPU 执行指令的效率，在实际的操作系统中常要求栈帧按照一定的方式边界对齐（Border Alignment）。不同的体系结构下的操作系统对于边界对齐有不同的要求。例如，SSE 指令集中要求数据按照 16 字节对齐以确保 SSE 指令的执行效率，相应地，64 位 Windows 和 Linux 操作系统中都要求函数调用时栈帧遵循 16 字节边界对齐规则。
 
-本项目开发的操作系统工作于 32 位环境下，采用 4 字节边界对齐的方式。上述代码中，\verb|Caller| 通过 \verb|call| 发起函数调用时，需要确保 \verb|esp| 按照 4 字节边界对齐，即 \verb|esp mod 4 = 0|，这样可尽可能确保 \verb|Callee| 从栈中一次性读出的 4 字节包含了一条完整的数据（除非是 \mintinline{c}{unsigned long long} 这种占用 8 字节空间的参数，需要两次访存才能取得完整数据）。
+本项目开发的操作系统工作于 32 位环境下，采用 4 字节边界对齐的方式。上述代码中，\verb|Caller| 通过 \verb|call| 发起函数调用时，需要确保 \verb|esp| 按照 4 字节边界对齐，即 \verb|esp mod 4 = 0|，这样可尽可能确保 \verb|Callee| 从栈中一次性读出的 4 字节包含了一条完整的数据（除非是 \mintinline{c}{unsigned long long} 这种占用 8 字节空间的参数，需要两次访存才能取得完整数据）。边界对齐还有额外的好处，由于栈中的每个参数都是 4 字节的整数倍，因此可以利用这一特性实现可变参数（Variable Parameters），即函数的参数个数可以是不确定的，C 标准库中的 \verb|printf| 就是最好的例子。本节在实现 \verb|VTextPrintFormatted| 时将会使用到这一技术。
 
 
 \begin{minted}{nasm}
@@ -230,7 +230,7 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
 }
 \end{minted}
 
-有了基本的字符打印函数，不难实现的字符串打印函数 \verb|VTextPutString|。接下来，可基于 \verb|VTextPutString| 实现格式化字符串打印函数 \verb|VTextPrintFormatted|，该函数中使用到了之前实现的将整数转为字符串的功能。
+有了基本的字符打印函数，不难实现的字符串打印函数 \verb|VTextPutString|。接下来，可基于 \verb|VTextPutString| 实现格式化字符串打印函数 \verb|VTextPrintFormatted|，该函数中使用到了之前实现的将整数转为字符串的功能。\verb|VTextPrintFormatted| 接受可变参数，由于函数遵循 C 标准调用约定，因此这些参数都会按照自右向左的顺序依次压入栈中，每个参数都按照 4 字节边界对齐。通过第一个参数的地址即可确定后续所有可变参数的地址，可变参数的个数根据格式化字符串 \verb|lpcsFmt| 的内容确定。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 /*
@@ -308,3 +308,34 @@ int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
 \end{minted}
 
 至此，一个粗糙的格式化字符串打印功能就实现完成了。
+
+\subsection{内核断言}
+
+断言是一种实用的调试手段，可以在运行时精确定位出错的位置。本项目中的断言宏函数 \verb|KERNEL_ASSERT| 将在断言条件出错时，打印出错的源代码文件路径、行号等信息，其声明如下。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition);
+#define KERNEL_PANIC(...) panic(__FILE__, __LINE__, __FUNCTION__, __VA_ARGS__)
+
+#ifndef __SIMPLEOS_KERNEL_RELEASE__
+#define KERNEL_ASSERT(CONDITION) \
+    if (!(CONDITION)) KERNEL_PANIC(#CONDITION); // 条件不满足，触发 panic
+#else
+#define KERNEL_ASSERT(CONDITION) /* do nothing */
+#endif
+\end{minted}
+
+其中，\verb|panic| 函数实现如下，它使用了之前实现的格式化字符串打印函数以及读取标志寄存器的内联函数 \verb|__readeflags|，断言宏函数就是使用 \verb|panic| 打印出错信息的。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
+{
+    __asm cli
+    DWORD dwEFLAGS = __readeflags();
+    VTextPrintFormatted("[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n", VTEXT_COLOR_ERR, lpsFileName, dwLine, lpcsFunc, lpcsCondition);
+    while (TRUE)
+    {
+        __asm hlt
+    }
+}
+\end{minted}
