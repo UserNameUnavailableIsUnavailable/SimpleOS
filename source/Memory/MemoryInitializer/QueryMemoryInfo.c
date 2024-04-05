@@ -1,26 +1,31 @@
 #include "Memory/QueryMemoryInfo.h"
 #include "IO/screen.h"
 
+/*
+@brief 获取内存信息
+@param lpMemoryAddressMap
+@return void
+@note 可用内存空间标记为 Available（蓝色），不可用内存空间标记为 UnAvailable（红色）
+*/
 void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
 {
+        VTextPrintFormatted("Detecting Available Memory Space.\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_GREEN);
     while (lpMemoryAddressMap->dwLengthLow != 0) // 本段内存长度非零
     {
-        VTextPrintFormatted("Detecting Available Memory Space.\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_GREEN);
-        if (lpMemoryAddressMap->dwType != 0)
+        if (lpMemoryAddressMap->dwType == 1)
             VTextPrintFormatted(
-                "%x ~ %x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_BLUE,
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_BLUE,
                 lpMemoryAddressMap->dwBaseAddrLow, 
                 lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
                 "Available"
             );
         else
-            if (lpMemoryAddressMap->dwType != 0)
-                VTextPrintFormatted(
-                    "%x ~ %x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_BLUE,
-                    lpMemoryAddressMap->dwBaseAddrLow, 
-                    lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
-                    "UnAvailable"
-                );
+            VTextPrintFormatted(
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED,
+                lpMemoryAddressMap->dwBaseAddrLow, 
+                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                "UnAvailable"
+            );
         lpMemoryAddressMap++;
     }
 }

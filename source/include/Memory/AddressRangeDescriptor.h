@@ -11,4 +11,5 @@ typedef struct
     DWORD dwLengthLow; // 低 32 位长度
     DWORD dwLengthHigh; // 高 32 位长度（x64）
     DWORD dwType; // 值为 0 表示可用，否则不可用
+    DWORD dwExtendedAttributes; // 扩展属性字段
 } AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
