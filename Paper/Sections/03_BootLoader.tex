@@ -148,7 +148,7 @@ Boot.Loader.PagingEnable:
     sgdt [esp] ; 暂存 GDTR
     mov ebp, esp
     mov ebx, [ebp + 2] ; 取出 GDT 基址
-    [warning -number-overflow] ; 关闭警告：以下代码会报溢出警告，是有意为之，其目的是将 64 位的段描述符分 2 次存入内存中
+    warning -number-overflow ; 关闭溢出警告：以下代码会报溢出警告，是有意为之，其目的是将 64 位的段描述符分 2 次存入内存中
     ; 重新设置各个全局描述符
     mov dword [ebx + 8], PAGED_CODE_SEGMENT
     mov dword [ebx + 12], PAGED_CODE_SEGMENT >> 32
@@ -160,7 +160,7 @@ Boot.Loader.PagingEnable:
     mov dword [ebx + 36], PAGED_VIDEO_BLACKWHITE_SEGMENT >> 32
     mov dword [ebx + 40], PAGED_VIDEO_TEXT_SEGMENT
     mov dword [ebx + 44], PAGED_VIDEO_TEXT_SEGMENT >> 32
-    [warning +number-overflow] ; 开启溢出警告
+    warning +number-overflow ; 开启溢出警告
     ; 修改 GDT 基址为预设好的虚拟地址
     mov dword [ebp + 2], PAGED_GDT_BASE ; GDT 移入内核空间
     lgdt [esp] ; 修改 GDT 基址，GDTR 提前指向虚拟 GDT 起始地址（开启分页前不可访问）
@@ -173,11 +173,13 @@ Boot.Loader.PagingEnable:
     add esp, 0xC000_0000 ; esp 指向内核空间
     add esp, 6
     jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.PagingEnable.OK ; 刷新流水线
-\subsection{加载操作系统内核}
+\end{minted}
 
 上述代码首先使用 \verb|sgdt| 在栈上暂存 \verb|GDTR| 的值，然后重新将 GDT 中的诸表项改为采用虚拟地址。随后，将 \verb|GDTR| 中的保存的 GDT 基址修改为分页方案中预设的 GDT 基址 \verb|PAGED_GDT_BASE|，然后使用 \verb|lgdt| 重新设置 \verb|GDTR|。此时，分页尚未打开，GDTR 中的基址已经预先设置为虚拟地址。因此，此时不可进行任何访存操作，否则 CPU 会直接抛出异常。这时，紧随其后的动作就是开启分页，将分页方案中的页目录基址存入 \verb|CR3| 控制寄存器，然后打开 \verb|CR0| 控制寄存器中的分页控制位。这样，CPU 中内存管理单元就真正被打开了。之后，还需要正确调整栈指针，使后续的函数调用指令能够正常工作，由于此时栈中已经没有需要使用的数据，因此可直接将 \verb|ESP| 和 \verb|EBP| 移动到某个高地址处。
 
-对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者所处的特权级不同，因而操作系统内核能够使用像 \mintinline{c}{sti} 这样的特权指令。最简单的操作系统内核就是一个不断执行的循环体。在本节中，BootLoader 将实现对这个最简单的操作系统内核的装载，在随后的章节会逐步地完善操作系统内核。
+\subsection{加载原始操作系统内核}
+
+对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者所处的特权级不同，因而操作系统内核能够使用像 \verb|sti| 这样的特权指令。最简单的操作系统内核就是一个不断执行的循环体。在本节中，BootLoader 将实现对这个最简单的操作系统内核的装载，在随后的章节会逐步地完善操作系统内核。
 
 \begin{minted}{c}
 /* The Simplest OS Kernel */
