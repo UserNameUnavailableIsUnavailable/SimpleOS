@@ -3,7 +3,6 @@
 #include "Interupt/debug.h"
 #include "IO/screen.h"
 
-BOOL g_isPrimitiveMemoryPoolBitmapEnabled = FALSE;
 LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
 volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
 volatile DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE; // 用于加快查找速度的索引
@@ -25,12 +24,11 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
             g_lpPrimitiveMemoryPoolBase = (LPVOID)lpMemoryAddressMap->dwBaseAddrLow; // 内存池基址
             lpMemoryAddressMap->dwLengthLow -= 2 * 1024 * 1024; // 长度减去 2 MiB
             lpMemoryAddressMap->dwBaseAddrLow += 2 * 1024 * 1024; // 该段内存基址后移 2 MiB
-            g_isPrimitiveMemoryPoolBitmapEnabled = TRUE; // 位图使能
             break;
         }     
         lpMemoryAddressMap++;
     }
-    KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase && g_isPrimitiveMemoryPoolBitmapEnabled) // 必须要能够正确初始化原始内存池
+    KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase) // 必须要能够正确初始化原始内存池
     for (int i = 0; i < sizeof(g_dwaPrimitiveMemoryPoolBitmap); i++)
     {
         g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
