@@ -1,3 +1,4 @@
+#!/usr/bin/pwsh
 [cmdletbinding()]
 param(
     [parameter(Mandatory=$True)]

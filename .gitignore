@@ -1,3 +1,4 @@
 .vscode/
 Paper/
 build/
+*.log

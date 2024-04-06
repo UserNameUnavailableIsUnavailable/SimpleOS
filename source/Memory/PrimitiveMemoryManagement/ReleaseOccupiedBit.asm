@@ -1,11 +1,8 @@
 bits 32
-
 ; __declspec(naked) DWORD __fastcall ReleaseOccupiedBit(int dwBitOffset, LPDWORD lpdwBitmap)
 ; ecx = nBitOffset
 ; edx = lpdwBitmap
-
 global ReleaseOccupiedBit
-
 ReleaseOccupiedBit:
     mov eax, ecx
     shr eax, 5 ; ecx = nBitOffset / 32 第几个 dword

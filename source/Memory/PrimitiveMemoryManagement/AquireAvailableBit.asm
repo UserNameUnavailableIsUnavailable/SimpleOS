@@ -1,12 +1,9 @@
 bits 32
-
 ; count of dwords in the memory bitmap
-
 ; __declspec(naked) DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, LPDWORD lpdwBitmap)
 ; ecx = cdBitmap count of dwords to be checked in the bitmap, mustn't be zero
 ; edx = lpdwBitmap pointer to bitmap
 global AquireAvailableBit
-
 AquireAvailableBit:
 AquireAvailableBit.Try:
     test ecx, 0xFFFF_FFFF
