@@ -52,24 +52,29 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel Util Interupt Memory
+# 操作系统模块
+OS_MODULES :=  IO Kernel Util Interupt Memory
+# 所有模块
+MODULES := Boot $(OS_MODULES)
+# 操作系统待链接的目标文件
+OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # clean：清理解决方案
-.PHONY : all $(MODULES) CLEAN Img Binary Paper
+.PHONY : all Paper Boot $(MODULES) clean Binary Image
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
-	$(MAKE) binary --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
-	$(MAKE) img --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
+	$(MAKE) Binary --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
+	$(MAKE) Image --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
 
 # 单独构建每个模块，采用部分链接方式分阶段产生 .obj，最后制作镜像时完成最终链接
 $(MODULES):
 	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
 Binary:
-	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
+	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 Image:
 	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区

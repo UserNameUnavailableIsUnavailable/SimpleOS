@@ -29,7 +29,7 @@ Boot.Memory.GetPhysicalMemoryInfo.ClearBuffer: ; 将 ARDST 内容全部清零
 Boot.Memory.GetPhysicalMemoryInfo.Get:
     int 0x15
     jc Boot.Memory.GetPhysicalMemoryInfo.Error ; 有进位表示错误
-    add di, ARDS_SIZE ; 每个 ARDS 占 20 B，每返回一个 ARDS 就让 di 偏移 20 B
+    add di, ARDS_SIZE ; 每个 ARDS 占 24 B，每返回一个 ARDS 就让 di 偏移 24 B
     cmp ebx, 0 ; 已返回所有 ARDS
     je Boot.Memory.GetPhysicalMemoryInfo.OK
     cmp di, dwCapacity ; 检查是否写满 ARDS 表

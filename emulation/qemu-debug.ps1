@@ -16,5 +16,5 @@ elseif ($debugger -eq [DEBUGGER_ENUM]::lldb)
 {
     Start-Process -FilePath lldb -ArgumentList "--source ./emulation/commands.lldb"
 }
-qemu-system-i386 -S -gdb tcp::1234 -drive file=./build/SimpleOS.img,format=raw,media=disk,index=0
+qemu-system-i386 -S -gdb tcp::1234 -drive file=./build/SimpleOS.img,format=raw,media=disk,index=0 -m 32
 Pop-Location

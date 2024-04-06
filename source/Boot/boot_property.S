@@ -12,11 +12,11 @@
 %define LOADER_CODE_BASE (0x600)
 %define LOADER_CODE_SIZE (0x800)
 ; ARDS 及 ARDS 表
-;; 每个 ARDS 占 20 B
-%define ARDS_SIZE (20)
-;; ARDS 表 范围：0x1000 ~ 0x163F，共1600 B，最多容纳 80 个 ARDS
+;; 每个 ARDS 占 24 B
+%define ARDS_SIZE (24)
+;; ARDS 表 范围：0x1000 ~ 0x163F，共1600 B，最多容纳 66 个 ARDS（1584 Bytes）
 %define ARDS_TABLE_BASE (0x1000)
-%define ARDS_TABLE_SIZE (0x640)
+%define ARDS_TABLE_SIZE (1584)
 
 ; GDT 范围 0x1640 ~ 0x1FFF，共 2496 B，最多容纳 312 个 GDT 表项
 ;; 每个全局描述符占 8 B

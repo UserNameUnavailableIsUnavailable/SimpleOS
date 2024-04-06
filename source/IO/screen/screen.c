@@ -242,6 +242,16 @@ int __cdecl VTextPutChar(int nChar, int nColor)
     return nChar;
 }
 
+/*
+@brief 格式化打印
+@param lpcsFmt 格式化字符串
+@nColor 字符颜色
+@... 可变参数
+@return 打印的字符数
+@note 目前支持 %d %u %x %c %s
+*/
+
+
 int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
 {
     int ret = 0;

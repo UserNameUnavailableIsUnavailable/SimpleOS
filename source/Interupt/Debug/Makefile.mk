@@ -2,4 +2,4 @@ SUBMODULE := Debug
 C_UNITS := panic
 ASM_UNITS := 
 
-include $(SOURCE)/include/GenObj.in.mk
+include $(SOURCE)/include/MakeSubmodule.in.mk
