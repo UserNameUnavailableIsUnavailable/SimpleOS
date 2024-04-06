@@ -62,7 +62,7 @@ void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
 
 需要指出的是，地址范围描述符中的地址都是实际的物理地址。对照实模式下 1MiB 内存布局不难看出 \verb|0x0000'0000| \textasciitilde{} \verb|0x0009'FBFF| 刚好对应于 EDBA 之前的那部分内存空间（包含了 IVT、BootLoader、页目录、页表等数据结构及操作系统内核）；\verb|0x0009'FC00| \textasciitilde{} \verb|0x0009'FFFF| 对应于 RDBA；\verb|0x000F'0000| \textasciitilde{} \verb|0x000F'FFFF| 则是像 BIOS 等固件的映射区域，这与实模式的内存映射是完全一致的；随后是一大块可用的内存空间 \verb|0x0010'0000| \textasciitilde{} \verb|0x01FD'FFFF|，其大小为 32,374,784 Bytes，共 7,904 个页面，对于本项目实现的操作系统而言绰绰有余；最后是两片不可用的内存范围。由此可以看出，物理地址并不是连续的，而是若干片离散的连续空间。
 
-\subsection{原始物理内存池的创建和分配}
+\subsection{原始物理内存池的创建}
 
 实模式下的 1MiB 被映射到虚拟地址范围 \verb|0xC000'0000| \textasciitilde{} \verb|0xC00F'FFFF| 内，这部分页面是固定的，永远不会参与内存页面分配、调度。因此，接下来在实模式 1 MiB 内存空间外，开辟出 2 MiB 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。接下来需要确定的是采用怎样的方式管理这些页面最为合理。2 MiB 内存空间中包含了 512 个页面，数量并不多，因此最优的方案就是使用位图（Bitmap）对这部分物理内存资源进行管理，仅需要 512 个位，也即 16 个 \verb|DWORD|。因此，可在内核全局状态创建一个长度为 16 的 \verb|DWORD| 数组，编译器、链接器会帮助我们处理好这个数组的选址。另外，还需要一个 \verb|LPVOID| 类型的变量记录原始内存池的起始地址（初始化为 \verb|NULL|），该变量还可帮助我们确认内存池是否已经完成初始化，只有在内存池初始化完成后操作系统内核才能继续运行。
 
@@ -104,82 +104,115 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
 }
 \end{minted}
 
-正确初始化内存池后，就可以在需要时申请、分配其中的页面，分配页面时自后向前扫描位图，找到第一个置位的 bit，然后返回该位在整个位图中的偏移量。考虑到用 C 语言执行位操作效率较低，因此这部分内容使用纯汇编实现。另外，扫描位图算法也可进一步优化，可在全局中设置一个索引值，其中存放最近一次查询到的空闲位所在的 \verb|DWORD| 序号，初值为 $16$，即内存位图的大小。扫描位图时，将从这个索引号前面一个位置开始向前查找。查找成功后，会更新索引值，若查找失败，则意味着此时无空闲页面可用，将索引值设置成 0。当有内存页释放时，索引值也会相应地更新。
+\subsection{物理页面的分配与回收}
 
+正确初始化内存池后，就可以在需要时申请、分配其中的页面。分配页面时自后向前扫描位图，找到第一个置位的 bit，然后返回该位在整个位图中的偏移量。
+考虑到用 C 语言执行位操作效率较低，因此这部分内容使用纯汇编实现。另外，扫描位图算法也可进一步优化，可在全局设置一个索引，存放最近一次查询到的空闲位所在的 \verb|DWORD| 范围，初值为 16，即内存位图的大小。
+扫描位图时，从这个索引号前面一个位置开始向前查找。查找成功后，计算出可用位在整个位图中的偏移量作为返回值；若查找失败，则意味着此时无空闲页面可用，返回 -1（对应补码表示为 \verb|0xFFFF'FFFF|）。
+调用方可根据返回值调整查询索引。
 汇编函数在 C 代码中做如下的原型声明。其中，\verb|__declspec(naked)| 用于告知编译器在调用该汇编函数时不生成任何的 prolog 和 epilog，保证整个过程尽可能高效。
+\verb|cdBitmap| 是位图大小，单位为 \verb|DWORD|；\verb|dwaBitmap| 是指向位图的指针。
+\verb|__fastcall| 是一种调用约定，当使用该调用约定时，前两个整型参数将依次通过 \verb|ECX| 和 \verb|EDX| 传递。其中 \verb|ECX| 寄存器将在汇编函数中用作 \verb|loop| 指令的计数器，\verb|EDX| 寄存器与 \verb|ECX| 结合进行基址变址寻址。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
-extern int __declspec(naked) PrimitivePageAllocate();
+  __declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, volatile DWORD dwaBitmap[]);
 \end{minted}
 
-在汇编代码中，首先检测当前 \verb|DWORD| 是否有空闲页面可用，然后扫描 \verb|DWORD| 找到可用的位。naked 调用约定中 \verb|EAX|、\verb|ECX|、\verb|EDX| 作为 scrach 寄存器，被调用方无需保存，可随意使用。找到可用的位后，更新索引值，然后将该位在位图中的偏移保存在 \verb|EAX| 中返回。如若分配失败，返回 \verb|-1|。
+以下为位图分配的实现。除了调用方 \verb|call| 指令执行一次压栈以及被调用方 \verb|ret| 执行的一次出栈，整个过程中不涉及对栈的操作，且第一次访存操作之后，Cache 会缓存附近内存中的内容，实际访存次数很少。
 
 \begin{minted}[breaklines, breakautoindent=true]{nasm}
-global PrimitivePageAllocate
-
-extern g_dwaPrimitiveMemoryPoolBitmap
-extern g_dwMemoryPoolBitmapSearchIndex
-
-PrimitivePageAllocate:
-    lea edx, [g_dwaPrimitiveMemoryPoolBitmap] ; edx = &g_dwaPrimitiveMemoryPoolBitMap
-    mov ecx, [g_dwMemoryPoolBitmapSearchIndex]
-PrimitivePageAllocate.Try:
-    test ecx, 0xFFFF_FFFF ; 判断索引是否为 0
-    jz PrimitivePageAllocate.NoAvailableBit ; 若为 0 直接失败
+bits 32
+; count of dwords in the memory bitmap
+; __declspec(naked) DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, LPDWORD lpdwBitmap)
+; ecx = cdBitmap count of dwords to be checked in the bitmap, mustn't be zero
+; edx = lpdwBitmap pointer to bitmap
+global AquireAvailableBit
+AquireAvailableBit:
+AquireAvailableBit.Try:
+    test ecx, 0xFFFF_FFFF
+    jz AquireAvailableBit.NoAvailableBit ; ecx 为 0 直接失败
     test dword [edx + ecx * 4 - 4], 0xFFFF_FFFF ; 检测是否有可用的空闲位
-    jnz PrimitivePageAllocate.HasAvailableBit ; 非零，说明有可用的空闲位
-PrimitivePageAllocate.Loop:
-    loop PrimitivePageAllocate.Try ; 尝试下个 DWORD
-    mov dword [g_dwMemoryPoolBitmapSearchIndex], 0 ; 索引设置为 0，表示此时无内存可分配
-PrimitivePageAllocate.NoAvailableBit:
+    jnz AquireAvailableBit.HasAvailableBit ; 非零，说明有可用的空闲位
+AquireAvailableBit.Loop:
+    loop AquireAvailableBit.Try ; 尝试下个 DWORD
+    ; mov dword [g_dwMemoryPoolBitmapSearchIndex], 0 ; 索引设置为 0，表示此时无内存可分配
+AquireAvailableBit.NoAvailableBit:
     mov eax, -1 ; 循环结束，分配失败，返回 -1
     ret
-PrimitivePageAllocate.HasAvailableBit:
-    bsf eax, [edx + ecx * 4 - 4] ; 从低位向高位扫描找到第一个空闲 bit 序号
+AquireAvailableBit.HasAvailableBit:
+    bsr eax, [edx + ecx * 4 - 4] ; 从低位向高位扫描找到第一个空闲 bit 序号
     btr [edx + ecx * 4 - 4], eax ; 清空该 bit
-    mov [g_dwMemoryPoolBitmapSearchIndex], ecx ; 更新索引（仅在分配成功后更新索引）
     dec ecx
     shl ecx, 5 ; ecx *= 32
-    add eax, ecx ; eax 存放成功分配的 bit
+    add eax, ecx ; 返回分配的位相对于位图基址的偏移
     ret
 \end{minted}
 
-在 \verb|SimpleMain| 中编写如下代码进行测试。
+回收物理页面的方式类似，被调用方会通过 \verb|bts| 指令使能待回收的位，同时将该位的原值存入 \verb|EFLAGS.CF| 中。此过程中如果发现 \verb|EFLAGS.CF| 为 1（即页面并没有被分配过，也就谈不上回收），则会返回 -1。如果没有问题，则计算出该位在哪个 \verb|DWORD| 元素中，并将该值返回。调用方可以根据该返回值调整查询索引。 
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
-    int offset;
-    for (int i = 0; i < 513; i++)
-    {
-        offset = PrimitivePageAllocate();
-        if (offset != -1)
-        {
-            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_OK, offset, g_dwMemoryPoolBitmapSearchIndex);
-        }
-        else
-        {
-            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, offset, g_dwMemoryPoolBitmapSearchIndex);
-        }
+__declspec(naked) extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, volatile DWORD dwaBitmap[]);
 \end{minted}
 
-通过 LLVM-LLDB 调试器条件断点查看 \verb|offset == 0|（位图中第一个 \verb|DWORD| 在最后分配）之后内存分配情况。当内存池耗尽（尝试分配第 513 个页面）后，上述测试程序将输出红色错误日志。
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+bits 32
+; __declspec(naked) DWORD __fastcall ReleaseOccupiedBit(int dwBitOffset, LPDWORD lpdwBitmap)
+; ecx = nBitOffset
+; edx = lpdwBitmap
+global ReleaseOccupiedBit
+ReleaseOccupiedBit:
+    mov eax, ecx
+    shr eax, 5 ; ecx = nBitOffset / 32 第几个 dword
+    and ecx, 0x1F ; eax = nBitOffset % 32 dword 内的第几位
+    bts dword [edx + eax * 4], ecx ; 将 dword 内需要释放的位置位，原值保存在 CF 中
+    jc ReleaseOccupiedBit.AlreadySet ; 原本已经置位
+    ret ; 成功释放指定位，返回指定位的偏移（可用于设置索引）
+ReleaseOccupiedBit.AlreadySet:
+    mov eax, -1 ; 返回 -1 表示错误
+    ret
+\end{minted}
+
+下面，通过编写测试用例验证内存分配模块运行效果。
+测试用例中，使用循环连续分配 514 次页面（物理页面共 512 个）。然后，归还 3 个页面，再次尝试分配 1 个页面。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+    DWORD dwBitOffset;
+    for (int i = 0; i < 514; i++)
+    {
+        dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_dwaPrimitiveMemoryPoolBitmap);
+        g_dwMemoryPoolBitmapSearchIndex = (dwBitOffset + 32) / 32;
+        if (dwBitOffset != INVALID_OFFSET)
+            VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+        else
+            VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+    }
+    DWORD dwDwordOffset;
+    dwDwordOffset = ReleaseOccupiedBit(500, g_dwaPrimitiveMemoryPoolBitmap);
+    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
+    dwDwordOffset = ReleaseOccupiedBit(510, g_dwaPrimitiveMemoryPoolBitmap);
+    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
+    dwDwordOffset = ReleaseOccupiedBit(400, g_dwaPrimitiveMemoryPoolBitmap);
+    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
+    dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_dwaPrimitiveMemoryPoolBitmap); // 尝试分配
+    if (dwBitOffset != INVALID_OFFSET)
+        VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+    else
+        VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+\end{minted}
+
+通过 LLVM-LLDB 调试器条件断点查看内存池耗竭之后内存分配情况。当内存池耗尽（尝试分配第 513 个页面）后，测试程序输出红色错误日志。
 
 \begin{figure}[H]
   \Centering
-  \caption{在 \lstinline|offset == 0| 时设置条件断点}
-  \includegraphics[scale=0.75]{Paper/Assets/Section05/conditional-break.png}
+  \caption{LLDB 在内存耗竭之前设置条件断点}
+  \includegraphics[scale=0.75]{Paper/Assets/Section05/Set-LLDB-Conditional-Break.png}
 \end{figure}
 
-接下来，在日志中可以看到位图中的位号 \verb|0| \textasciitilde{} \verb|31| 被依次分配，然后内存池资源告罄，输出错误信息。
+连续归还页面后，索引值根据函数返回值相应调整，最后再次尝试分配页面成功。
 
 \begin{figure}[H]
   \Centering
-  \caption{\lstinline|offset==0| \lstinline|index == 0|}
-  \includegraphics[scale=0.75]{Paper/Assets/Section05/offset=0&index=0.png}
-\end{figure}
-
-\begin{figure}[H]
-  \Centering
-  \caption{\lstinline|offset == -1| \lstinline|index == 0|}
-  \includegraphics[scale=0.75]{Paper/Assets/Section05/offset=-1&index=0.png}
+  \caption{页面分配测试}
+  \includegraphics[scale=0.75]{Paper/Assets/Section05/Page-Aquire-Release-Test.png}
 \end{figure}
 
