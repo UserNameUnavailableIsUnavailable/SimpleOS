@@ -135,13 +135,51 @@ Boot.Loader.EnterProtectedMode:
     \includegraphics[scale=0.75]{Paper/Assets/Section03/Make-Paging-Scheme-Self-Consistent.pdf}
 \end{figure}
 
-SimpleOS 对实模式 1MiB 内存空间详细的分页方案见下表。
+SimpleOS 对实模式 1MiB 内存空间详细的分页方案见下表。设置下述的页表只需要通过若干 \verb|mov| 指令在规划好的位置写入预设好的页表项即可。
 
 \LTXtable{\linewidth}{Paper/Assets/Section03/Real-Mode-1-MiB-Paging-Scheme-in-Protected-Mode.tex}
 
-\subsection{加载操作系统内核}
+此时，页目录和页表都已经设置完毕，但是在真正开启分页前，还有一个重要的细节需要处理。分页模式下，所有的地址都是虚拟地址，对于 \verb|GDTR| 中保存的地址也是如此。因此，需要使用 \verb|lgdt| 指令重新设置 GDT 的位置，对于 GDT 中的全局描述符，其中使用的物理地址也需要修改成虚拟地址。在确认了上述细节后，就可以通过如下方式开启分页。
 
-对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者所处的特权级不同，因而操作系统内核能够使用像 \mintinline{c}{sti} 这样的特权指令。最简单的操作系统内核就是一个不断执行的循环体。在本节中，BootLoader 将实现对这个最简单的操作系统内核的装载，在随后的章节会逐步地完善操作系统内核。
+\begin{minted}[breaklines]{nasm}
+bits 32
+Boot.Loader.PagingEnable:
+    sub esp, 6 ; GDTR 占 6 字节
+    sgdt [esp] ; 暂存 GDTR
+    mov ebp, esp
+    mov ebx, [ebp + 2] ; 取出 GDT 基址
+    warning -number-overflow ; 关闭溢出警告：以下代码会报溢出警告，是有意为之，其目的是将 64 位的段描述符分 2 次存入内存中
+    ; 重新设置各个全局描述符
+    mov dword [ebx + 8], PAGED_CODE_SEGMENT
+    mov dword [ebx + 12], PAGED_CODE_SEGMENT >> 32
+    mov dword [ebx + 16], PAGED_DATA_SEGMENT
+    mov dword [ebx + 20], PAGED_DATA_SEGMENT >> 32
+    mov dword [ebx + 24], PAGED_VIDEO_COLOR_SEGMENT
+    mov dword [ebx + 28], PAGED_VIDEO_COLOR_SEGMENT >> 32
+    mov dword [ebx + 32], PAGED_VIDEO_BLACKWHITE_SEGMENT
+    mov dword [ebx + 36], PAGED_VIDEO_BLACKWHITE_SEGMENT >> 32
+    mov dword [ebx + 40], PAGED_VIDEO_TEXT_SEGMENT
+    mov dword [ebx + 44], PAGED_VIDEO_TEXT_SEGMENT >> 32
+    warning +number-overflow ; 开启溢出警告
+    ; 修改 GDT 基址为预设好的虚拟地址
+    mov dword [ebp + 2], PAGED_GDT_BASE ; GDT 移入内核空间
+    lgdt [esp] ; 修改 GDT 基址，GDTR 提前指向虚拟 GDT 起始地址（开启分页前不可访问）
+    mov eax, PAGE_DIRECTORY_BASE
+    mov cr3, eax ; cr3 保存页目录
+    mov eax, cr0
+    or eax, 0x8000_0000
+    mov cr0, eax ; 打开 cr0.pg
+    add ebp, 0xC000_0000 ; ebp 指向内核空间
+    add esp, 0xC000_0000 ; esp 指向内核空间
+    add esp, 6
+    jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.PagingEnable.OK ; 刷新流水线
+\end{minted}
+
+上述代码首先使用 \verb|sgdt| 在栈上暂存 \verb|GDTR| 的值，然后重新将 GDT 中的诸表项改为采用虚拟地址。随后，将 \verb|GDTR| 中的保存的 GDT 基址修改为分页方案中预设的 GDT 基址 \verb|PAGED_GDT_BASE|，然后使用 \verb|lgdt| 重新设置 \verb|GDTR|。此时，分页尚未打开，GDTR 中的基址已经预先设置为虚拟地址。因此，此时不可进行任何访存操作，否则 CPU 会直接抛出异常。这时，紧随其后的动作就是开启分页，将分页方案中的页目录基址存入 \verb|CR3| 控制寄存器，然后打开 \verb|CR0| 控制寄存器中的分页控制位。这样，CPU 中内存管理单元就真正被打开了。之后，还需要正确调整栈指针，使后续的函数调用指令能够正常工作，由于此时栈中已经没有需要使用的数据，因此可直接将 \verb|ESP| 和 \verb|EBP| 移动到某个高地址处。
+
+\subsection{加载原始操作系统内核}
+
+对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者所处的特权级不同，因而操作系统内核能够使用像 \verb|sti| 这样的特权指令。最简单的操作系统内核就是一个不断执行的循环体。在本节中，BootLoader 将实现对这个最简单的操作系统内核的装载，在随后的章节会逐步地完善操作系统内核。
 
 \begin{minted}{c}
 /* The Simplest OS Kernel */
@@ -158,7 +196,7 @@ void SimpleMain()
 
 操作系统内核复杂程度远超引导加载器，因此无法继续采用纯汇编的方式编写操作系统，本文将主要使用 C 语言实现操作系统内核。相比于一般的应用程序，对系统内核的编译、链接操作必须单独拆分后完成。本项目将使用 LLVM-Clang 作为 C 语言编译器，LLVM-LLD 作为中间文件的链接器，当需要单独编写汇编文件时，使用 NASM 作为汇编语言的编译器。
 
-对于一份 C 源代码文件 example.c，LLVM-Clang 编译器前端会将源程序编译为 LLVM IR（LLVM Intermediate Representation，LLVM 中间表示）example.ir ，编译器后端将 LLVM IR 翻译成 x86-32 的指令，生成具有特定二进制格式的可重定位文件 example.obj。example.obj 文件中缺少某些声明符号的定义，在随后的若干次部分链接（Partial Linking，或称可重定位链接，Relocatable Linking）过程中，这些符号的定义会在链入的可重定位文件（如库文件）中找到。当可重定位符号的定义全部补全后，由链接器赋予这些符号一个最终的装载地址（也可手动指定），形成可执行文件。根据该装载地址可将可执行文件装入内存，由 CPU 解释执行。上述过程中涉及到的可重定位文件和可执行文件都遵守固定的二进制格式规范，如：PE 格式、ELF 格式、Mach-O 格式。这些二进制格式规范用于辅助程序链接和装载，本项目使用 ELF 作为二进制文件格式规范。
+对于一份 C 源代码文件 \verb|example.c|，LLVM-Clang 编译器前端会将源程序编译为 LLVM IR（LLVM Intermediate Representation，LLVM 中间表示）\verb|example.ir| ，编译器后端将 LLVM IR 翻译成 x86-32 的指令，生成具有特定二进制格式的可重定位文件 \verb|example.obj|。\verb|example.obj| 文件中缺少某些声明符号的定义，在随后的若干次部分链接（Partial Linking，或称可重定位链接，Relocatable Linking）过程中，这些符号的定义会在链入的可重定位文件（如库文件）中找到。当可重定位符号的定义全部补全后，由链接器赋予这些符号一个最终的装载地址（也可手动指定），形成可执行文件。根据该装载地址可将可执行文件装入内存，由 CPU 解释执行。上述过程中涉及到的可重定位文件和可执行文件都遵守固定的二进制格式规范，如：PE 格式、ELF 格式、Mach-O 格式。这些二进制格式规范用于辅助程序链接和装载，本项目使用 ELF 作为二进制文件格式规范。
 
 \begin{figure}[H]
     \Centering
@@ -166,7 +204,7 @@ void SimpleMain()
     \includegraphics[scale=0.6]{Paper/Assets/Section03/Compile&Link&Load.pdf}
 \end{figure}
 
-对不同编程语言编写的源程序，编译器将其编译成遵守某一种二进制格式规范的可重定位文件，这样便实现了不同编程语言在二进制层面的兼容。最终由链接器解析可重定位文件中的符号，形成可执行文件。本操作系统设计过程中，经常需要使用上述的方式进行汇编和 C 语言进行混合编程。举例来说，若有一份 NASM 汇编编写的代码文件 SimpleOS-Utilities.asm 、一份 C 语言编写的代码文件 SimpleMain.c、以及库文件 SimpleOS-Library.lib，则可使用 NASM 汇编器和 LLVM-Clang 将其分别先编译成具有 ELF32 格式的中间文件（目标平台为 i386-pc-linux-gnu-elf），然后通过 LLVM-LLD 链接器链接在一起。为便于区分，源代码文件生成的中间文件统一添加波浪线结尾。链接时，为了方便项目管理，常采用多级链接的方式，即每次只把某个功能模块的若干中间文件采用可重定位链接的方式链接在一起，等到各个模块都链接完毕，再使用一条链接的命令完成绝对链接，赋予各个可重定位符号以绝对地址，并指明程序的入口。采用单独编译、多级链接的方式进行项目管理，好处在于只需要对更新的模块进行单独编译、链接，而无需每次都重新编译、链接全部的模块，提高了项目构建速度和开发效率。
+对不同编程语言编写的源程序，编译器将其编译成遵守某一种二进制格式规范的可重定位文件，这样便实现了不同编程语言在二进制层面的兼容。最终由链接器解析可重定位文件中的符号，形成可执行文件。本操作系统设计过程中，经常需要使用上述的方式进行汇编和 C 语言进行混合编程。举例来说，若有一份 NASM 汇编编写的代码文件 SimpleOS-Utilities.asm 、一份 C 语言编写的代码文件 SimpleMain.c、以及库文件 SimpleOS-Library.lib，则可使用 NASM 汇编器和 LLVM-Clang 将其分别先编译成具有 ELF32 格式的中间文件（目标平台为 i386-pc-linux-gnu-elf），然后通过 LLVM-LLD 链接器链接在一起。为便于区分，源代码文件生成的中间文件统一添加波浪线结尾。链接时，为了方便项目管理，常采用多级链接的方式，即每次只把某个功能模块的若干中间文件采用可重定位链接的方式链接在一起，等到各个模块都链接完毕，再使用一条链接的命令完成绝对链接，赋予各个可重定位符号以绝对地址，并指明程序的入口。采用单独编译、多级链接的方式进行项目管理，好处在于只需要对更新的模块进行单独编译、链接，而无需每次都重新编译、链接全部的模块，提高了项目构建速度和开发效率。编译后的操作系统文件映像，可通过 \verb|dd| 工具写入磁盘，由 BootLoader 负责将其装载到内存中。
 
 \begin{minted}[breaklines, breakautoindent=true]{powershell}
 # Powershell
@@ -187,9 +225,97 @@ ld.lld SimpleOS.obj -o SimpleOS.out -m --image-base=0xC0065000 --entry=SimpleMai
 
 \subsubsection{将操作系统文件映像从硬盘读入内存}
 
-操作系统内核编译、链接形成可执行文件，以文件映像的形态存在。使用 \mintinline{c}{dd} 工具将文件映像写入硬盘后后，需要由 BootLoader 从硬盘读取操作系统内核并装入内存执行。但此时会碰到一个问题：BootLoader 此时已经进入 32 位保护模式，无法使用 16 位实模式下的 BIOS 中断功能（16 位指令），此时如何将操作系统内核文件从磁盘读入内存？
+操作系统内核编译、链接形成可执行文件，以文件映像的形态存在于磁盘中。使用 \verb|dd| 工具将文件映像写入硬盘后后，需要由 BootLoader 从硬盘读取操作系统内核并装入内存执行。但此时会碰到一个问题：BootLoader 此时已经进入 32 位保护模式，无法使用 16 位实模式下的 BIOS 中断功能（16 位指令），此时如何将操作系统内核文件从磁盘读入内存？
 
-BIOS 中断处理程序本质上是对硬件接口功能的封装。进入保护模式后，16 位实模式下的 BIOS 中断处理程序无法继续使用，不过可以直接向硬件发送指令，直接指挥硬件完成某项功能。CPU 通过总线与外围设备连接，IA-32 指令集提供了 \mintinline{c}{in} 和 \mintinline{c}{out} 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。硬件从端口接收到的指令、数据存放于硬件内的寄存器中，在接到指令或数据硬件设备后作出相应反馈，完成某项约定的功能。以这样的方式指挥硬件设备工作的程序被称作驱动程序，驱动程序的本质就是向硬件的端口写入指令或数据，指挥、协调硬件，将硬件设备对上层的程序抽象为一组编程接口。ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备的接口规范，根据 ATAPI 编写硬盘驱动程序，便可将操作系统镜像文件读入内存。
+BIOS 中断处理程序本质上是对硬件接口功能的封装。进入保护模式后，16 位实模式下的 BIOS 中断处理程序无法继续使用，不过可以直接向硬件发送指令，直接指挥硬件完成某项功能。CPU 通过总线与外围设备连接，IA-32 指令集提供了 \verb|in| 和 \verb|out| 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。硬件从端口接收到的指令、数据存放于硬件内的寄存器中，在接到指令或数据硬件设备后作出相应反馈，完成某项约定的功能。以这样的方式指挥硬件设备工作的程序被称作驱动程序，驱动程序的本质就是向硬件的端口写入指令或数据，指挥、协调硬件，将硬件设备对上层的程序抽象为一组编程接口。ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备的接口规范，根据 ATAPI 编写硬盘驱动程序，便可将操作系统镜像文件读入内存。
+
+ATA 兼容（ATA Compliant）设备介入计算机后分为主（Master）硬盘和从（Slave）硬盘\footnote{二者并没有实际的主从关系，主从仅用于对两块硬盘设备的区分。}，分别接在 CPU 的 Primary Bus 和 Secondary Bus 上，CPU 通过写端口指令对硬盘中的寄存器进行操作，进而控制硬盘设备行为，这种控制硬盘的模型被称作 PIO 模式（Programming I/O Mode）。硬盘对外提供两组寄存器，分为称作 I/O 寄存器和控制寄存器。对于主硬盘，其 I/O 寄存器组的基址 \verb|IO_BASE| 为 \verb|0x1F0|，控制寄存器组的基址 \verb|CTRL_BASE| 为 \verb|0x3F6|，从设备的这两个值分别为 \verb|0x370| 和 \verb|0x376|。根据下表中给定的寄存器地址，就可通过 \verb|in| 或 \verb|out| 控制这些寄存器。有关错误码、指令格式等内容限于篇幅无法全部介绍，具体规范定义在 ATA 手册中。
+
+\begin{figure}[H]
+    \Centering
+    \includegraphics[scale=0.65]{Paper/Assets/Section03/ATA-PIO-Mode.pdf}
+\end{figure}
+
+读写 APA 设备时需要指定磁盘扇区的地址，扇区地址格式用于定位扇区在磁盘中的位置，扇区地址格式共有两种：CHS（Cylinder-Head-Sector）和 LBA（Logical Block Address）。其中，CHS 模式在上一节编写 MBR 时已经提及过，此处不再赘述。CHS 的缺点是很显然的，若不查阅手册或某些特定的命令查询硬盘信息，程序员并不知道一块磁盘有多少柱面、扇区、磁头。其次，CHS 地址还需要额外考虑进位的问题，且扇区号由于规定从 1 开始，编程时还需要额外处理。因此，ATA 中定义了另一种更加易用的扇区地址格式，它将磁盘抽象为一个逻辑上连续的块设备，扇区从 0 开始连续编址。从 LBA 到实际用于访问磁盘的 CHS 地址的转换工作由磁盘设备自身完成。LBA 又可细分为 LBA28 （28位地址）和 LBA48（48 位地址），后者可用于大容量磁盘的扇区寻址。在指定磁盘 LBA 地址后，在数据端口准备好一个字的数据，发出读写命令即可向磁盘写入数据。
+
+PIO 模式下，CPU 直接控制对磁盘的读写，CPU 一次最只能磁盘的数据寄存器中取出 1 个字，且磁盘的存取速度远远落后于 CPU 几个数量级。因此 ATA 规范中还提供了另一种磁盘存取方式 DMA （Direct Memory Access），在内存和磁盘之间构建一条单独的数据通路，在磁盘数据写入内存时，CPU 可以转而处理其他工作。不过，到目前为止，我们尚处在 BootLoader 中，连操作系统都不存在。因此，CPU 除了读取磁盘，实在是没有工作可做，故本节中仍基于 PIO 模式实现读取磁盘的简易驱动程序。与上一节相仿，这里仍然采用一次读入一个扇区的方式，先实现读取单个扇区的函数，再通过循环读取连续的几个扇区，这样，在读取某个扇区出错时只需要重试读取当前扇区即可。
+
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+%include "Boot/ProtectedModeUtilities/ATADisk.S"
+%define dwLBA dword [ebp + 40]
+%define lpDstBuf dword [ebp + 36]
+%define dwRetryTimes dword [ebp - 4]
+%define MAX_RETRY_TIMES (9)
+%define READ_OPERATION (0x20)
+bits 32
+Boot.ProtectedModeUtilities.ReadSector:
+Boot.ProtectedModeUtilities.ReadSector.Initialize:
+    pusha
+    clc ; 进位标志清零
+    cld
+    mov ebp, esp
+    mov eax, dwLBA ; LBA 地址
+    mov edi, lpDstBuf ; es:edi 指向缓冲区
+    push dword MAX_RETRY_TIMES ; 剩余重试次数
+    mov edx, rSectCnt
+    mov eax, 1 ; 读入 1 个扇区
+    out dx, al
+    mov eax, dwLBA
+    ; 存入 LBA 0~7 位地址
+    mov dx, rSectN_LBAlo
+    out dx, al
+    shr eax, 8
+    ; 存入 LBA 8 ~ 15 位地址
+    mov dx, rCylo_LBAmid
+    out dx, al
+    shr eax, 8
+    ; 存入 LBA 16 ~ 23 位地址
+    mov dx, rCyhi_LBAhi
+    out dx, al
+    shr eax, 8
+    ; 存入 LBA 24 ~ 27 位地址
+    mov dx, rDrv_Head
+    or al, 0b1110_0000 ; rDrv_Head 设置为 LBA 模式，使用 Primary Disk，因此高四位为 1110
+    out dx, al
+    ; 写入读命令
+    mov dx, rStatus_Cmd
+    mov al, READ_OPERATION
+    out dx, al
+    cmp dwRetryTimes, 0
+    je Boot.ProtectedModeUtilities.ReadSector.Fail ; 次数耗尽，出错
+    dec dwRetryTimes
+Boot.ProtectedModeUtilities.ReadSector.Check:
+    ; dx 保存的端口用于获取磁盘状态
+    mov dx, rAltStatus_DevCtrl
+    in al, dx
+    test al, 0b0010_0001 ; error
+    jnz Boot.ProtectedModeUtilities.ReadSector.Initialize ; retry
+    test al, 0b1000_0000 ; busy
+    jnz Boot.ProtectedModeUtilities.ReadSector.Check ; keep checking until data ready
+    test al, 0b0000_1000 ; data ready
+    jnz Boot.ProtectedModeUtilities.ReadSector.ReadData
+Boot.ProtectedModeUtilities.ReadSector.ReadData:
+    mov dx, rData ; 数据端口
+    mov ecx, 256 ; 256 words
+    rep insw
+    jmp Boot.ProtectedModeUtilities.ReadSector.Return
+Boot.ProtectedModeUtilities.ReadSector.Fail:
+    stc ; 有进位表示出错
+Boot.ProtectedModeUtilities.ReadSector.Return:
+    in al, dx
+    ; test al, 0b0100_0000
+    ; jnz Boot.ProtectedModeUtilities.ReadSector.Return
+    add esp, 4
+    popa
+    ret
+%undef dwLBA
+%undef lpDstBuf
+%undef dwRetryTimes
+%undef MAX_RETRY_TIMES
+%undef READ_OPERATION
+\end{minted}
+
+有了上述读写磁盘的函数，就可以根据操作系统文件映像装载在磁盘中 LBA 地址，从磁盘中读取操作系统文件映像到内存中了。
 
 \subsubsection{装载操作系统文件映像}
 
@@ -329,7 +455,7 @@ typedef struct
 
 \mintinline{c}{p_align}，程序段在内存映像和文件映像中按多少字节对齐。\mintinline{c}{0} 或 \mintinline{c}{1} 表示无对齐要求。
 
-下表是 \mintinline{c}{readelf} 获取到的 \mintinline{c}{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表位于文件内偏移为 52 Bytes 处，共有 7 个程序段头。程序入口地址 \mintinline{c}{SimpleMain} 为 \lstinline|0xC006'7940|。
+下表是 \mintinline{bash}{readelf} 获取到的 \mintinline{c}{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表位于文件内偏移为 52 Bytes 处，共有 7 个程序段头。程序入口地址 \mintinline{c}{SimpleMain} 为 \lstinline|0xC006'7940|。
 
 \begin{verbatim}
 ELF Header:
@@ -369,3 +495,105 @@ Program Headers:
 \end{verbatim}
 
 根据程序段头表的内容正确装入各个段后，需要找到程序的入口地址。入口地址在 ELF 头的 \mintinline{c}{e_entry} 字段中指出。在装载完成后，只要通过跳转指令跳转到入口处即可运行操作系统内核。至此，BootLoader 就将控制权完全交付操作系统了。
+
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+; 解析内核，调入内存
+bits 32
+Boot.Loader.ResolveKernel:
+    push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
+    call Boot.ProtectedModeUtilities.ResolveELF32 ; 解析内核文件，重定位到正确位置
+    pop ebx ; ebx = lpBase 为内核入口地址
+    mov esp, 0xC010_0000 ; (768, 200, 0)
+    jmp ebx ; 内核代码
+\end{minted}
+
+\subsection{在 BootLoader 中打印日志信息}
+
+在 MBR 中，已经使用 BIOS 中断打印日志消息。进入 32 位保护模式后，BootLoader 还需要基础的字符打印功能进行日志打印。上一节中已经提到，直接向显存写入 ASCII 字符就能做到这一点。首先需要通过光标寄存器获取光标位置，在光标位置处写入字符。打印完字符后，还需要正确地设置光标寄存器，使其保存打印下个字符的位置。另外，显存本身不会处理控制字符，不过由于在 BootLoader 中只需要简单的字符处理功能，因此当需要进行回车换行操作 CRLF 时，只需要将光标寄存器移动到下一行起始处即可。
+
+在使用 ATAPI 读取磁盘时已经体会过，控制外围设备从指令角度上来看是通过读写端口完成的。VGA 显卡中提供了大量的寄存器，而 CPU 端口的数量很有限。为此，VGA 显卡采用了另一种思路让 CPU 控制这些寄存器。VGA 显卡中设置了地址寄存器和数据寄存器。CPU 通过一条写端口指令在地址寄存器中设置需要操作的寄存器地址，再通过一条写端口指令在数据寄存器中写入数据，或者通过一条读端口指令从数据寄存器中读出数据。这样，只需要占用两个 CPU 端口，就可实现对显卡内所有寄存器的访问。
+
+8025 模式下，一个光标的地址需要占用一个字的大小，这一个字分别存放在两个寄存器中 --- Cursor Location High Register 和 Cursor Location Low Register，分别对应高字节和低字节。要获取光标位置，首先需要在地址寄存器中指定其中一个光标寄存器的位置，然后从数据寄存器取出数据，分两次读取后才能得到光标的地址。以下函数就实现了获取光标位置的函数 \verb|VTextLocateCursor|，光标位置存放在 \verb|AX| 寄存器中。
+
+\begin{minted}[breaklines, breakautoindent]{nasm}
+bits 32
+VTextLocateCursor:
+    push edx
+    xor eax, eax ; 先清空 EAX
+    mov dx, 0x03d4 ; CRT Controller Address Register
+    mov al, 0x0e ; Cursor Location High Register
+    out dx, al ; Enable CRT Controller Address Register -> Cursor Location High Register
+    mov dx, 0x03d5 ; CRT Controller Data Registers
+    in al, dx ; Read High Cursor Location
+    mov ah, al
+
+    mov dx, 0x03d4 ; CRT Controller Address Register
+    mov al, 0x0f ; Cursor Location Low Register
+    out dx, al ; Enable CRT Controller Address Register -> Cursor Location Low Register
+    mov dx, 0x03d5 ; CRT Controller Data Registers
+    in al, dx ; Read Low Cursor Location
+    pop edx
+    ret
+\end{minted}
+
+对于调整光标位置，实现方式类似，分两次先在地址寄存器中指定光标寄存器的地址并写入调整后的值。以下是对应的 \verb|VTextPositionCursor| 函数实现。
+
+\begin{minted}[breaklines, breakautoindent]{nasm}
+bits 32
+VTextPositionCursor:
+    pushad
+    mov ebp, esp
+    mov ebx, dwPosition ; 取出地址，有效数据存放在 bx 中
+
+    mov dx, 0x03D4 ; CRT Controller Address Register
+    mov al, 0x0E ; Cursor Location High Register
+    out dx, al ; select CRT Controller Address Register -> Cursor Location High Register
+    mov dx, 0x03D5 ; CRT Controller Data Register
+    mov al, bh ; High Address
+    out dx, al ; Write High Cursor Location
+
+    mov dx, 0x03D4 ; CRT Controller Address Register
+    mov al, 0x0F ; Cursor Location Low Register
+    out dx, al ; select CRT Controller Address Register -> Cursor Location Low Register
+    mov dx, 0x03D5 ; CRT Controller Data Register
+    mov al, bl ; Low Address
+    out dx, al ; Write Low Cursor Location
+    
+    popad
+    ret
+%undef dwPosition
+\end{minted}
+
+写入字符相较而言十分简单，只需要向显存中写入字符即可。上文中，设置 GDT 时已将 8205 文本模式对应的显存段描述符存放于 GDT 中。故可选择 \verb|GS| 寄存器存放对应的选择子，然后向光标指示的偏移地址处写入字符即可。基于打印单个字符的函数，很容易就能够实现打印字符串的函数。
+
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+bits 32
+; void __cdecl PutChar(DWORD dwVtextOff, int nChar)
+%define dwVtextOff dword [ebp + 8]
+%define nChar dword [ebp + 12]
+asm_VTextPutChar:
+    push ebp
+    mov ebp, esp
+    push gs
+    push eax
+    push ebx
+    mov ax, SEGMENT_VTEXT ; 显卡文本模式选择子
+    mov gs, ax
+    mov ebx, dwVtextOff ; 偏移地址
+    mov eax, nChar ; 字符（带属性）
+    mov [gs:ebx], ax ; 写入显存
+    pop ebx
+    pop eax
+    pop gs
+    pop ebp
+    ret
+\end{minted}
+
+实现上述字符打印功能后，在程序中设置一些日志信息，将 BootLoader 使用 \verb|dd| 工具写入磁盘后，在 QEMU 中可看到如下效果。
+
+\begin{figure}[H]
+  \Centering
+  \caption{BootLoader 打印日志信息}
+  \includegraphics[scale=0.8]{Paper/Assets/Section03/BootLoader-Print-Logs.png}
+\end{figure}
+
