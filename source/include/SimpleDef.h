@@ -70,3 +70,5 @@ typedef QWORD *PQWORD;
 typedef PQWORD LPQWORD;
 
 #define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )
+#define MAX(a, b) (a > b ? a : b)
+#define MIN(a, b) (a < b ? a : b)
