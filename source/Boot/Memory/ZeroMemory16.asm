@@ -1,5 +1,5 @@
-%ifndef BOOT_MEMORY_ZEROMEMORY16_ASM
-%define BOOT_MEMORY_ZEROMEMORY16_ASM
+%ifndef BOOT_MEMORY_ZEROMEMORY16
+%define BOOT_MEMORY_ZEROMEMORY16
 bits 16
 ; ZeroMemory16(LPVOID pBase, WORD wLength)
 %define pBase [bp + 18]

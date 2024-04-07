@@ -1,13 +1,27 @@
-%include "Boot/boot_property.S"
+jmp Boot.Loader.Entrypoint
+%include "Boot/BootProperty.S"
 %include "Boot/Memory/Segmentation.S"
 %include "Boot/Memory/PagedSegmentation.S"
 %include "Boot/Memory/PageAttributes.S"
+%include "Boot/RealModeUtility/Halt.asm"
+%include "Boot/RealModeUtility/Print.asm"
+%include "Boot/ProtectedModeUtility/Print.asm"
+%include "Boot/ProtectedModeUtility/Halt.asm"
+%include "Boot/ProtectedModeUtility/ReadDisk.asm"
+%include "Boot/ProtectedModeUtility/ResolveELF32.asm"
+%include "Boot/ProtectedModeUtility/VideoTextModeLocateCursor.asm"
+%include "Boot/ProtectedModeUtility/VideoTextModePositionCursor.asm"
+%include "Boot/Memory/GetPhysicalMemoryInfo.asm"
+%include "Boot/Memory/ZeroMemory16.asm"
+%include "Boot/Memory/ZeroMemory32.asm"
+%include "Boot/Memory/InstallContiguousPTEs.asm"
 org LOADER_CODE_BASE
 
 bits 16
-xor ax, ax
-mov ds, ax
-mov ss, ax
+Boot.Loader.Entrypoint:
+    xor ax, ax
+    mov ds, ax
+    mov ss, ax
 mov esp, LOADER_CODE_BASE ; 用 esp 的目的是同时清零 esp 高位
 Boot.Loader.DetectMemory:
     push word ARDS_TABLE_SIZE
@@ -64,17 +78,17 @@ Boot.Loader.EnterProtectedMode:
     mov es, ax
     mov ss, ax
     mov esp, LOADER_STACK_BASE
-    call asm_VTextLocateCursor
+    call VideoTextModeLocateCursor
     mov ebx, eax
     shl eax, 1
     push dword 0b0000_1010
     push dword Boot.Loader.EnterProtectedMode.OK_MSG
     push dword eax
-    call Boot.ProtectedModeUtilities.Print
+    call Boot.ProtectedModeUtility.Print
     add esp, 4 * 3
     add ebx, 80
     push ebx
-    call asm_VTextPositionCursor
+    call VideoTextModePositionCursor
     add esp, 4
 Boot.Loader.PageMemory:
     ; 页目录表、768 号页表清零
@@ -199,17 +213,17 @@ Boot.Loader.PagingEnable:
     add esp, 6
     jmp dword SEGMENT_SELECTOR_CODE:Boot.Loader.PagingEnable.OK ; 刷新流水线
 Boot.Loader.PagingEnable.OK:
-    call asm_VTextLocateCursor
+    call VideoTextModeLocateCursor
     shl eax, 1
     push dword 0b0000_1010
     push dword Boot.Loader.Page.OK_MSG
     push dword eax
-    call Boot.ProtectedModeUtilities.Print
+    call Boot.ProtectedModeUtility.Print
     add esp, 4 * 3
     add eax, 160
     shr eax, 1
     push eax
-    call asm_VTextPositionCursor
+    call VideoTextModePositionCursor
     add esp, 4
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 bits 32
@@ -217,26 +231,26 @@ Boot.Loader.LoadKernel:
     push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
     push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
     push dword 192 ; 192 个扇区待加载
-    call Boot.ProtectedModeUtilities.ReadDisk
+    call Boot.ProtectedModeUtility.ReadDisk
     add esp, 4 * 3
-    ; jc Boot.ProtectedModeUtilities.Halt ; 出现错误
-    call asm_VTextLocateCursor ; eax = 光标位置
+    ; jc Boot.ProtectedModeUtility.Halt ; 出现错误
+    call VideoTextModeLocateCursor ; eax = 光标位置
     shl eax, 1 ; 乘以 2 得到显存偏移
     push dword 0b0000_1010 ; 颜色
     push dword Boot.Loader.LoadKernel.OK_MSG
     push dword eax
-    call Boot.ProtectedModeUtilities.Print
+    call Boot.ProtectedModeUtility.Print
     add esp, 4 * 3
     add eax, 160
     shr eax, 1
     push eax
-    call asm_VTextPositionCursor
+    call VideoTextModePositionCursor
     add esp, 4
 ; 解析内核，调入内存
 bits 32
 Boot.Loader.ResolveKernel:
     push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
-    call Boot.ProtectedModeUtilities.ResolveELF32 ; 解析内核文件，重定位到正确位置
+    call Boot.ProtectedModeUtility.ResolveELF32 ; 解析内核文件，重定位到正确位置
     pop ebx ; ebx = lpBase 为内核入口地址
     mov esp, 0xC010_0000 ; (768, 200, 0)
     jmp ebx ; 内核代码
@@ -246,17 +260,4 @@ Boot.Loader.Page.OK_MSG:
     db "[OK] Successfully page memory.", 0x00
 Boot.Loader.LoadKernel.OK_MSG:
     db "[OK] Successfully load kernel.", 0x00
-
-%include "Boot/Memory/GetPhysicalMemoryInfo.asm"
-%include "Boot/RealModeUtilities/Halt.asm"
-%include "Boot/RealModeUtilities/Print.asm"
-%include "Boot/ProtectedModeUtilities/Print.asm"
-%include "Boot/ProtectedModeUtilities/Halt.asm"
-%include "Boot/ProtectedModeUtilities/ReadDisk.asm"
-%include "Boot/Memory/ZeroMemory16.asm"
-%include "Boot/Memory/ZeroMemory32.asm"
-%include "Boot/Memory/InstallContiguousPTEs.asm"
-%include "Boot/ProtectedModeUtilities/ResolveELF32.asm"
-%include "IO/screen/VTextLocateCursor.asm"
-%include "IO/screen/VTextPositionCursor.asm"
 times (LOADER_CODE_SIZE - ($ - $$)) db 0

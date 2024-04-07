@@ -1,5 +1,3 @@
-# SimpleOS 在 Windows 平台下开发，二进制文件可以采用 PE 或 ELF 两种规范。
-# 考虑到 SimpleOS 的大部分设计理念参考 Linux，因此采用 ELF 作为二进制规范。
 # 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
 
@@ -53,7 +51,7 @@ BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
 # 操作系统模块
-OS_MODULES :=  IO Kernel Util Interupt Memory
+OS_MODULES :=  IO Kernel Utility IntExcept Memory
 # 所有模块
 MODULES := Boot $(OS_MODULES)
 # 操作系统待链接的目标文件
@@ -80,7 +78,7 @@ Image:
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
-	dd if=$(BUILD)/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
+	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 Paper:

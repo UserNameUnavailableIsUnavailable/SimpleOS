@@ -1,0 +1,29 @@
+#pragma once
+#define PAGE_SIZE (4096)
+/* 内核虚拟空间起始地址 IVT、BootLoader（可覆盖） */
+#define KERNEL_SPACE_BASE (0xC0000000)
+
+/* 显存基址 */ 
+
+#define KERNEL_VIDEO_COLOR_BASE (0xC0002000) // 彩色
+#define KERNEL_VIDEO_COLOR_SIZE (0x10000) // 彩色显存大小
+#define KERNEL_VIDEO_BLKWHT_BASE (0xC0012000) // 黑白
+#define KERNEL_VIDEO_BLKWHT_SIZE (0x8000) // 黑白显存大小
+#define KERNEL_VIDEO_TEXT_MODE_BASE (0xC001A000) // 8025 文本
+#define KERNEL_VIDEO_TEXT_MODE_SIZE (0x8000) // 8025 文本大小
+
+/* 页目录 */ 
+#define KERNEL_PAGE_DIRECTORY_BASE (0xC0063000)
+/* 页表 */
+#define KERNEL_PAGE_TABLE768_BASE (0xC0064000)
+
+/* 内核虚拟映像基址 */
+#define KERNEL_IMAGE_BASE (0xC0065000)
+/* 解析虚拟地址中的页目录索引 */
+#define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) ((VIRTUAL_ADDRESS & 0xFFC00000) >> 22)
+/* 解析虚拟地址中的页表索引 */
+#define RESOLVE_PTE_INDEX(VIRTUAL_ADDRESS) ((VIRTUAL_ADDRESS & 0x3FF000) >> 12)
+/* 解析虚拟地址中的页内偏移 */
+#define RESOLVE_INPAGE_OFFSET(VIRTUAL_ADDRESS) ((VIRTUAL_ADDRESS & 0xFFF))
+/* 由页目录索引、页表索引、页内偏移计算虚拟地址 */
+#define GENERATE_VIRTUAL_ADDRESS(PDE_INDEX, PTE_INDEX, INPAGE_OFFSET) ((PDE_INDEX << 22) | (PTE_INDEX << 12) | INPAGE_OFFSET)
