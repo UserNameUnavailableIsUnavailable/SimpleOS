@@ -1,4 +1,4 @@
 MODULE := IO
-SUBMODULES := screen
+SUBMODULES := VideoTextMode
 
 include $(SOURCE)/include/MakeModule.in.mk

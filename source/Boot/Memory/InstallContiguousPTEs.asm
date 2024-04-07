@@ -1,5 +1,5 @@
-%ifndef BOOT_MEMORY_INSTALLCONTIGUOUSPTES_ASM
-%define BOOT_MEMORY_INSTALLCONTIGUOUSPTES_ASM
+%ifndef BOOT_MEMORY_INSTALLCONTIGUOUSPTES
+%define BOOT_MEMORY_INSTALLCONTIGUOUSPTES
 ; InstallContiguousPTEs(LPVOID lpBase, LPVOID lpFrame, DWORD dwProperty, DWORD dwCount)
 ; @param lpBase 写入表项的起始地址
 ; @param lpFrame 物理页框地址（注意：是 32 位完整地址，末尾12位必须为全 0）

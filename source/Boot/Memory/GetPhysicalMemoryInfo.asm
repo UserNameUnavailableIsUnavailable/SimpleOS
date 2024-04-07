@@ -1,5 +1,8 @@
-%ifndef BOOT_MEMORY_GETPHYSICALMEMORYINFO_ASM
-%define BOOT_MEMORY_GETPHYSICALMEMORYINFO_ASM
+%ifndef BOOT_MEMORY_GETPHYSICALMEMORYINFO
+%define BOOT_MEMORY_GETPHYSICALMEMORYINFO
+%include "Boot/RealModeUtility/Print.asm"
+%include "Boot/RealModeUtility/Halt.asm"
+%include "Boot/Memory/ZeroMemory16.asm"
 ; 获取物理内存信息，存放到指定位置（实模式下使用）
 ; GetPhysicalMemoryInfo(void* pBuffer, unsigned DWORD dwCapacity)
 ; @param buffer 实模式下内存有效地址
@@ -40,14 +43,14 @@ Boot.Memory.GetPhysicalMemoryInfo.Error:
     push word 0b0000_1100 ; 红色
     push word Boot.Memory.GetPhysicalMemoryInfo.ERROR_MSG
     push word 0
-    call Boot.RealModeUtilities.Print ; 打印字符串
+    call Boot.RealModeUtility.Print ; 打印字符串
     add sp, 2 * 3
-    jmp Boot.RealModeUtilities.Halt ; 停止运行
+    jmp Boot.RealModeUtility.Halt ; 停止运行
 Boot.Memory.GetPhysicalMemoryInfo.OK:
     push word 0b0000_1010 ; 绿色
     push word Boot.Memory.GetPhysicalMemoryInfo.OK_MSG
     push word 0
-    call Boot.RealModeUtilities.Print ; 打印字符串
+    call Boot.RealModeUtility.Print ; 打印字符串
     add sp, 2 * 3
     jmp Boot.Memory.GetPhysicalMemoryInfo.Return ; 成功获取内存信息，返回
 Boot.Memory.GetPhysicalMemoryInfo.Return:
@@ -59,7 +62,4 @@ Boot.Memory.GetPhysicalMemoryInfo.ERROR_MSG:
     db "[ERROR] Failed to get physical memory info.", 0x0d, 0x0a, 0x00
 %undef PARAM_BUFFER_OFFSET
 %undef PARAM_CAPACITY_OFFSET
-%include "Boot/RealModeUtilities/Print.asm"
-%include "Boot/RealModeUtilities/Halt.asm"
-%include "Boot/Memory/ZeroMemory16.asm"
 %endif

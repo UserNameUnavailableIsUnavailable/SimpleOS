@@ -4,6 +4,12 @@ typedef int BOOL;
 #define TRUE (1)
 #define FALSE (0)
 
+#ifndef __cplusplus // 防止使用 C++ 编译器编译出错
+typedef BOOL bool;
+#define true TRUE
+#define false FALSE
+#endif
+
 typedef signed char CHAR;
 typedef signed short SHORT;
 typedef signed int INT;
@@ -68,6 +74,9 @@ typedef PDWORD LPDWORD;
 
 typedef QWORD *PQWORD;
 typedef PQWORD LPQWORD;
+
+typedef DWORD SIZE_T;
+typedef SIZE_T size_t;
 
 #define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )
 #define MAX(a, b) (a > b ? a : b)

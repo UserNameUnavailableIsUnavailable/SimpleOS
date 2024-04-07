@@ -1,13 +1,13 @@
-#include "IO/screen.h"
-#include "Interupt/IntExcept.h"
-#include "Interupt/debug.h"
-#include "Memory/PrimitiveMemoryManagement.h"
+#include <IO/VideoTextMode.h>
+#include <IntExcept/IntExcept.h>
+#include <IntExcept/Debug.h>
+#include <Memory/PrimitiveMemoryManagement.h>
 
 int SimpleMain(void)
 {
-    VTextClear();
-    VTextPutString("[INFO] Welcome to SimpleOS world!\r\n", VTEXT_COLOR_INFO);
-    VTextPutString("[INFO] Start initializing the KERNEL.\r\n", VTEXT_COLOR_INFO);
+    VideoTextModeClearScreen();
+    VideoTextModePutString("[INFO] Welcome to SimpleOS world!\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    VideoTextModePutString("[INFO] Start initializing the KERNEL.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
     InstallIDT();
     QueryMemoryInfo(MEMORY_ADDRESS_MAP_BASE);
     CreatePrimitiveMemoryPool(MEMORY_ADDRESS_MAP_BASE);
@@ -18,11 +18,11 @@ int SimpleMain(void)
         g_dwMemoryPoolBitmapSearchIndex = (dwBitOffset + 32) / 32;
         if (dwBitOffset != INVALID_OFFSET)
         {
-            VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+            VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
         }
         else
         {
-            VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+            VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
         }
     }
     DWORD dwDwordOffset;
@@ -35,14 +35,14 @@ int SimpleMain(void)
     dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_dwaPrimitiveMemoryPoolBitmap); // 尝试分配
     if (dwBitOffset != INVALID_OFFSET)
     {
-        VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+        VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
     }
     else
     {
-        VTextPrintFormatted("bit offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
+        VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
     }
     // __asm sti
-    // VTextClear();
+    // VideoTextModeClearScreen();
     // KERNEL_ASSERT(0 == 1)
     while (1)
     {

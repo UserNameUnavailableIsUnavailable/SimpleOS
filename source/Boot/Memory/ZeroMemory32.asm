@@ -1,5 +1,5 @@
-%ifndef BOOT_MEMORY_ZEROMEMORY32_ASM
-%define BOOT_MEMORY_ZEROMEMORY32_ASM
+%ifndef BOOT_MEMORY_ZEROMEMORY32
+%define BOOT_MEMORY_ZEROMEMORY32
 %define lpBase [ebp + 36]
 %define dwLength [ebp + 40]
 bits 32

@@ -1,5 +1,5 @@
-%ifndef BOOT_MEMORY_SEGMENTSELECTOR_S
-%define BOOT_MEMORY_SEGMENTSELECTOR_S
+%ifndef BOOT_MEMORY_SEGMENTSELECTOR
+%define BOOT_MEMORY_SEGMENTSELECTOR
 ;; 请求特权级（Rest Privilege Level）
 ;; user mode, kernel mode by default
 %define SEGMENT_SELECTOR_RPL_USER  (0b11) 

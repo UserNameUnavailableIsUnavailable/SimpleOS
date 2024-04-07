@@ -1,7 +1,7 @@
-#include "Memory/AddressRangeDescriptor.h"
-#include "Memory/PrimitiveMemoryManagement.h"
-#include "Interupt/debug.h"
-#include "IO/screen.h"
+#include <Memory/AddressRangeDescriptor.h>
+#include <Memory/PrimitiveMemoryManagement.h>
+#include <IntExcept/Debug.h>
+#include <IO/VideoTextMode.h>
 
 LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
 volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
@@ -33,5 +33,5 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
     {
         g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
     }
-    VTextPutString("[OK] Successfully creates primitive memory pool.\r\n", VTEXT_COLOR_OK);
+    VideoTextModePutString("[OK] Successfully creates primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
 }

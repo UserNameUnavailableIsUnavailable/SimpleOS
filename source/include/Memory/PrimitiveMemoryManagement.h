@@ -1,6 +1,6 @@
 #pragma once
-#include "SimpleDef.h"
-#include "Memory/AddressRangeDescriptor.h"
+#include <SimpleDef.h>
+#include <Memory/AddressRangeDescriptor.h>
 #define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
 #define INVALID_OFFSET (0xFFFFFFFF)
 
