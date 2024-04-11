@@ -3,7 +3,7 @@
 #include <IntExcept/Debug.h>
 #include <IO/VideoTextMode.h>
 
-LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
+DWORD_PTR g_dwPrimitiveMemoryPoolBase = 0;
 volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
 volatile DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE; // 用于加快查找速度的索引
 /*
@@ -16,19 +16,20 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
 {
     while (lpMemoryAddressMap->dwType != 0) 
     {
-        if (lpMemoryAddressMap->dwType == 1 && lpMemoryAddressMap->dwBaseAddrLow >= 0x100000 && lpMemoryAddressMap->dwLengthLow >= 2 * 1024 * 1024) // 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存
+        if (lpMemoryAddressMap->dwType == 1 && lpMemoryAddressMap->dwlpBaseAddrLow >= 0x100000 && lpMemoryAddressMap->dwLengthLow >= 2 * 1024 * 1024) // 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存
         {
             /*
                 在开辟内存块后，修改 ARDS，从中减去 2 MiB 空间，基址后移 2 MiB
             */
-            g_lpPrimitiveMemoryPoolBase = (LPVOID)lpMemoryAddressMap->dwBaseAddrLow; // 内存池基址
+            g_dwPrimitiveMemoryPoolBase = lpMemoryAddressMap->dwlpBaseAddrLow; // 内存池基址
             lpMemoryAddressMap->dwLengthLow -= 2 * 1024 * 1024; // 长度减去 2 MiB
-            lpMemoryAddressMap->dwBaseAddrLow += 2 * 1024 * 1024; // 该段内存基址后移 2 MiB
+            lpMemoryAddressMap->dwlpBaseAddrLow += 2 * 1024 * 1024; // 该段内存基址后移 2 MiB
             break;
         }     
         lpMemoryAddressMap++;
     }
-    KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase) // 必须要能够正确初始化原始内存池
+    /* 内存池必须正确初始化，且内存池基址最后 12 位必须为 0 */
+    KERNEL_ASSERT(g_dwPrimitiveMemoryPoolBase != 0 && ((g_dwPrimitiveMemoryPoolBase & 0xFFF) == 0))
     for (int i = 0; i < sizeof(g_dwaPrimitiveMemoryPoolBitmap); i++)
     {
         g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用

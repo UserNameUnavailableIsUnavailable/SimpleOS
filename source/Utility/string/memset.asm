@@ -8,14 +8,17 @@
 
 global memset
 memset:
-    mov ecx, length
     mov edx, destination
+    mov ecx, length
     mov eax, fill ; 仅使用低 8 位
+    dec ecx
 memset.fill:
-    mov byte [edx + ecx - 1], al
+    mov [edx + ecx], al
     loop memset.fill
+    mov [edx + ecx], al
+memset.ret:
     mov eax, edx
-    mov esp, ebp
+    ret
 %undef destination
 %undef fill
 %undef length

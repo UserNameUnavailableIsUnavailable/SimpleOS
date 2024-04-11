@@ -74,7 +74,7 @@ $(MODULES):
 Binary:
 	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 Image:
-	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
+	qemu-img create -q -u $(BUILD)/$(IMG_NAME) 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区

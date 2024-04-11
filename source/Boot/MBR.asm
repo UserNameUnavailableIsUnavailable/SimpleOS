@@ -65,7 +65,7 @@ MBR.ReadBootloaderFromDisk.NextSector:
     mov ax, es
     add ax, SECTOR_SIZE >> 4
     mov es, ax ; 段后移512字节
-    cmp cl, 6 ; 读取 2 ~ 5 扇区（CHS）
+    cmp cl, 8 ; 读取 2 ~ 5 扇区（CHS）
 ; MBR.ReadBootloaderFromDisk.NextSurface:
 ;     cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
 ;     jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区

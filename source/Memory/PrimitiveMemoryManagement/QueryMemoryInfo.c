@@ -17,8 +17,8 @@ void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
         {
             VideoTextModePrintFormatted(
                 "0x%x ~ 0x%x, %s\r\n", VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_BLUE,
-                lpMemoryAddressMap->dwBaseAddrLow, 
-                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                lpMemoryAddressMap->dwlpBaseAddrLow, 
+                lpMemoryAddressMap->dwlpBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
                 "Available"
             );
         }
@@ -26,8 +26,8 @@ void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
         {
             VideoTextModePrintFormatted(
                 "0x%x ~ 0x%x, %s\r\n", VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_RED,
-                lpMemoryAddressMap->dwBaseAddrLow, 
-                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                lpMemoryAddressMap->dwlpBaseAddrLow, 
+                lpMemoryAddressMap->dwlpBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
                 "UnAvailable"
             );
         }

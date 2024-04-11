@@ -16,7 +16,7 @@
 %define ARDS_SIZE (24)
 ;; ARDS 表 范围：0x1000 ~ 0x163F，共1600 B，最多容纳 66 个 ARDS（1584 Bytes）
 %define ARDS_TABLE_BASE (0x1000)
-%define ARDS_TABLE_SIZE (1584)
+%define ARDS_TABLE_SIZE (1600)
 
 ; GDT 范围 0x1640 ~ 0x1FFF，共 2496 B，最多容纳 312 个 GDT 表项
 ;; 每个全局描述符占 8 B
