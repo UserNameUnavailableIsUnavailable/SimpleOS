@@ -1,7 +1,8 @@
 %ifndef BOOT_PROTECTEDMODEUTILITY_RESOLVEELF32
 %define BOOT_PROTECTEDMODEUTILITY_RESOLVEELF32
+%include "Boot/Memory/CopyMemory.asm"
 ; ResolveELF32(LPVOID lpBase)
-%define lpBase dword [ebp + 36]
+%define lpBase dword [ebp + 8]
 ; ebx 存放 ELF32 格式文件调入内存后的起始地址
 ; ELF32 header (52 B)
 ; e_iden, 16 B, char array
@@ -57,8 +58,10 @@
 %define p_align dword [ebx + esi + 28]
 bits 32
 Boot.ProtectedModeUtility.ResolveELF32:
-    pusha
+    push ebp
     mov ebp, esp
+    push esi
+    push ebx
     mov ebx, lpBase ; ELF32 文件基址
     mov esi, e_phoff ; 程序头表在整个 ELF32 文件中的偏移量，也即第零个程序头的起始地址，每解析完一个程序头，esi 的值增加 e_phentsize
     movzx ecx, e_phnum ; 程序头的数目
@@ -79,8 +82,10 @@ Boot.ProtectedModeUtility.ResolveELF32.Next:
     loop Boot.ProtectedModeUtility.ResolveELF32.Loop
 Boot.ProtectedModeUtility.ResolveELF32.Return:
     mov eax, e_entry ; 程序入口虚拟地址（返回值）
-    mov lpBase, eax ; 返回内核入口地址
-    popa
+    pop ebx
+    pop esi
+    mov esp, ebp
+    pop ebp
     ret
 %undef lpBase
 %undef e_ident
@@ -105,5 +110,4 @@ Boot.ProtectedModeUtility.ResolveELF32.Return:
 %undef p_memsz
 %undef p_flags
 %undef p_aligns
-%include "Boot/Memory/CopyMemory.asm"
 %endif

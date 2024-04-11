@@ -2,7 +2,7 @@
 #include <SimpleDef.h>
 #include <Memory/AddressRangeDescriptor.h>
 #define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
-#define INVALID_OFFSET (0xFFFFFFFF)
+#define PRIMITIVE_MEMORY_BITMAP_INVALID_OFFSET (0xFFFFFFFF)
 #define KERNEL_PAGE_ALLOCATE_FAIL (0xFFFFFFFF)
 #define KERNEL_PAGE_ALLOCATE_SUCCESS (0)
 extern DWORD_PTR g_dwPrimitiveMemoryPoolBase;

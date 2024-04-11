@@ -172,10 +172,10 @@ Boot.Memory.InstallPageTable768:
     ; or eax, PTE_PRESENT | PTE_WRITEABLE
     ; mov [PAGE_TABLE_768_BASE + 100 * 4], eax
     ; 实模式 1 MB 剩余空间
-    push dword 155
+    push dword 157
     push dword PTE_PRESENT | PTE_WRITEABLE
-    push dword 0x04_000
-    push dword PAGE_TABLE_768_BASE + 101 * 4
+    push dword 0x02_000
+    push dword PAGE_TABLE_768_BASE + 99 * 4
     call Boot.Memory.InstallContiguousPTEs
     add esp, 4 * 4
 ; 重新加载 GDT
@@ -250,9 +250,9 @@ bits 32
 Boot.Loader.ResolveKernel:
     push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
     call Boot.ProtectedModeUtility.ResolveELF32 ; 解析内核文件，重定位到正确位置
-    pop ebx ; ebx = lpBase 为内核入口地址
     mov esp, 0xC010_0000 ; (768, 200, 0)
-    jmp ebx ; 内核代码
+    mov ebp, esp
+    jmp eax ; 内核代码
 Boot.Loader.EnterProtectedMode.OK_MSG:
     db "[OK] Successfully enter into protected mode.", 0x00
 Boot.Loader.Page.OK_MSG:

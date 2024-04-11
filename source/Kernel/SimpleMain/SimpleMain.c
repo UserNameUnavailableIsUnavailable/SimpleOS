@@ -15,7 +15,9 @@ int SimpleMain(void)
     CreatePrimitiveMemoryPool(MEMORY_ADDRESS_MAP_BASE);
     LPBYTE lpPage = (LPVOID)GENERATE_VIRTUAL_ADDRESS(769, 1, 0);
     DWORD dwStatus = KernelPageAllocate((DWORD_PTR)lpPage, PTE_WRITEABLE);
-    memcpy(lpPage, "hello, world", 4096);
+    memcpy(lpPage, "Hello, world!", strlen("Hello, world!"));
+    VideoTextModePrintFormatted("[OK] New page allocated 0x%x.\r\n", VIDEO_TEXT_MODE_COLOR_OK, (DWORD)lpPage);
+    VideoTextModePrintFormatted("[INFO] Writes \"%s\" to new page.\r\n", VIDEO_TEXT_MODE_COLOR_INFO, lpPage);
     // DWORD dwBitOffset;
     // for (int i = 0; i < 514; i++)
     // {

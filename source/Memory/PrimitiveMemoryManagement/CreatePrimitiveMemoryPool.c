@@ -1,11 +1,12 @@
 #include <Memory/AddressRangeDescriptor.h>
 #include <Memory/PrimitiveMemoryManagement.h>
+#include <Memory/PageScheme.h>
 #include <IntExcept/Debug.h>
 #include <IO/VideoTextMode.h>
-
 DWORD_PTR g_dwPrimitiveMemoryPoolBase = 0;
 volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
 volatile DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE; // 用于加快查找速度的索引
+volatile PageDirectoryEntry *g_lpvPageDirectory = (LPVOID)KERNEL_PAGE_DIRECTORY_BASE; // 页目录
 /*
 @brief 开辟原始内存池。
 @param lpMemoryAddressMap 内存地址图基址
