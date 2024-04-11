@@ -2,7 +2,7 @@
 %define BOOT_MEMORY_GETPHYSICALMEMORYINFO
 %include "Boot/RealModeUtility/Print.asm"
 %include "Boot/RealModeUtility/Halt.asm"
-%include "Boot/Memory/ZeroMemory16.asm"
+%include "Boot/RealModeUtility/ZeroMemory16.asm"
 ; 获取物理内存信息，存放到指定位置（实模式下使用）
 ; GetPhysicalMemoryInfo(void* pBuffer, unsigned DWORD dwCapacity)
 ; @param buffer 实模式下内存有效地址

@@ -1,11 +1,12 @@
 %ifndef BOOT_PROTECTEDMODEUTILITY_VIDEOTEXTMODEPOSITIONCURSOR
 %define BOOT_PROTECTEDMODEUTILITY_VIDEOTEXTMODEPOSITIONCURSOR
 ; void __cdecl VideoTextModePositionCursor(DWORD dwPosition)
-%define dwPosition dword [ebp + 36]
+%define dwPosition dword [ebp + 8]
 bits 32
 VideoTextModePositionCursor:
-    pushad
+    push ebp
     mov ebp, esp
+    push ebx
     mov ebx, dwPosition ; 取出地址，有效数据存放在 bx 中
 
     mov dx, 0x03D4 ; CRT Controller Address Register
@@ -22,7 +23,9 @@ VideoTextModePositionCursor:
     mov al, bl ; Low Address
     out dx, al ; Write Low Cursor Location
     
-    popad
+    pop ebx
+    mov esp, ebp
+    pop ebp
     ret
 %undef dwPosition
 %endif

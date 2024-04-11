@@ -12,7 +12,7 @@
 bits 32
 Boot.Memory.InstallContiguousPTEs:
 Boot.Memory.InstallContiguousPTEs.Initialize:
-    pushad
+    pusha
     mov ebp, esp
     mov ebx, lpBase
     mov eax, lpFrame
@@ -25,9 +25,8 @@ Boot.Memory.InstallContiguousPTEs.Loop:
     add eax, 0x1000 ; 下一个 4 KiB 页框
     loop Boot.Memory.InstallContiguousPTEs.Loop
 Boot.Memory.InstallContiguousPTEs.Return:
-    popad
+    popa
     ret
-
 %undef lpBase
 %undef lpFrame
 %undef dwProperty

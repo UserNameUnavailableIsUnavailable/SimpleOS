@@ -1,22 +1,22 @@
 %include "Boot/BootProperty.S"
-%include "Boot/Memory/Segmentation.S"
-%include "Boot/Memory/PagedSegmentation.S"
-%include "Boot/Memory/PageAttributes.S"
+%include "Boot/Segmentation.S"
+%include "Boot/PagedSegmentation.S"
+%include "Boot/PageAttributes.S"
 org LOADER_CODE_BASE
 bits 16
 jmp Boot.Loader.Entrypoint
 %include "Boot/RealModeUtility/Halt.asm"
 %include "Boot/RealModeUtility/Print.asm"
+%include "Boot/RealModeUtility/GetPhysicalMemoryInfo.asm"
+%include "Boot/RealModeUtility/ZeroMemory16.asm"
 %include "Boot/ProtectedModeUtility/Print.asm"
 %include "Boot/ProtectedModeUtility/Halt.asm"
 %include "Boot/ProtectedModeUtility/ReadDisk.asm"
 %include "Boot/ProtectedModeUtility/ResolveELF32.asm"
 %include "Boot/ProtectedModeUtility/VideoTextModeLocateCursor.asm"
 %include "Boot/ProtectedModeUtility/VideoTextModePositionCursor.asm"
-%include "Boot/Memory/GetPhysicalMemoryInfo.asm"
-%include "Boot/Memory/ZeroMemory16.asm"
-%include "Boot/Memory/ZeroMemory32.asm"
-%include "Boot/Memory/InstallContiguousPTEs.asm"
+%include "Boot/ProtectedModeUtility/ZeroMemory32.asm"
+%include "Boot/ProtectedModeUtility/InstallContiguousPTEs.asm"
 
 bits 16
 Boot.Loader.Entrypoint:

@@ -1,6 +1,6 @@
 ; 以下引导程序参考Microsoft FAT Specification设计
 %include "Boot/BootProperty.S"
-%include "DiskProperty.S"
+%include "Boot/DiskProperty.S"
 ; loader 在磁盘中的起始扇区
 %define  LOADER_BEGIN_SECTOR (0x02) 
 ; 读磁盘操作允许重试5次

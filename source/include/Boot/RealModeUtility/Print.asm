@@ -1,8 +1,9 @@
-%ifndef BOOT_REALMODEUTILITY_PRINT_ASM
-%define BOOT_REALMODEUTILITY_PRINT_ASM
+%ifndef BOOT_REALMODEUTILITY_PRINT
+%define BOOT_REALMODEUTILITY_PRINT
 ; 调用 BIOS 打印功能打印 C-Style 字符串
 ; 只可在实模式下使用
-
+%include "Boot/RealModeUtility/GetCursorPosition.asm"
+%include "Boot/RealModeUtility/SetCursorPosition.asm"
 ; print(WORD page_number, BYTE* string, WORD color)
 ; @param page_number
 ; @param string 字符串首址
@@ -74,6 +75,4 @@ Boot.RealModeUtility.Print.LineFeed:
 %undef PARAM_STRING_OFFSET
 %undef PARAM_COLOR_OPTION_OFFSET
 %undef PARAM_COLOR_PALETTE_OFFSET
-%include "Boot/RealModeUtility/GetCursorPosition.asm"
-%include "Boot/RealModeUtility/SetCursorPosition.asm"
 %endif

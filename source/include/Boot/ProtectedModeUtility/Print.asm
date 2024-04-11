@@ -1,6 +1,6 @@
 %ifndef BOOT_PROTECTEDMODEUTILITY_PRINT
 %define BOOT_PROTECTEDMODEUTILITY_PRINT
-%include "Boot/Memory/Segmentation.S"
+%include "Boot/Segmentation.S"
 ; 以同一种颜色打印字符
 ; Print(void* lpBuffer, const unsigned char* lpString, DWORD dwColor)
 %define lpBuffer [ebp + 36]

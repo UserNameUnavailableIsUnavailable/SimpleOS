@@ -1,5 +1,5 @@
-%ifndef BOOT_REALMODEUTILITY_SETCURSORPOSITION_ASM
-%define BOOT_REALMODEUTILITY_SETCURSORPOSITION_ASM
+%ifndef BOOT_REALMODEUTILITY_SETCURSORPOSITION
+%define BOOT_REALMODEUTILITY_SETCURSORPOSITION
 ; SetCursorPosition(unsigned short page_number, unsigned short position)
 ; @param 指针位置，高字节表示行，低字节表示列
 bits 16

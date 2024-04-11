@@ -1,6 +1,6 @@
 %ifndef BOOT_PROTECTEDMODEUTILITY_RESOLVEELF32
 %define BOOT_PROTECTEDMODEUTILITY_RESOLVEELF32
-%include "Boot/Memory/CopyMemory.asm"
+%include "Boot/ProtectedModeUtility/CopyMemory.asm"
 ; ResolveELF32(LPVOID lpBase)
 %define lpBase dword [ebp + 8]
 ; ebx 存放 ELF32 格式文件调入内存后的起始地址

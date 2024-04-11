@@ -2,7 +2,7 @@
 %ifndef BOOT_PROTECTEDMODEUTILITY_READSECTOR
 %define BOOT_PROTECTEDMODEUTILITY_READSECTOR
 
-%include "Boot/ProtectedModeUtility/ATADisk.S"
+%include "Boot/ATADisk.S"
 %define dwLBA dword [ebp + 40]
 %define lpDstBuf dword [ebp + 36]
 %define dwRetryTimes dword [ebp - 4]

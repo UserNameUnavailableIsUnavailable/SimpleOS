@@ -1,5 +1,5 @@
-%ifndef BOOT_REALMODEUTILITY_GETCURSORPOSITION_ASM
-%define BOOT_REALMODEUTILITY_GETCURSORPOSITION_ASM
+%ifndef BOOT_REALMODEUTILITY_GETCURSORPOSITION
+%define BOOT_REALMODEUTILITY_GETCURSORPOSITION
 ; GetCursorPosition(unsigned short page_number, unsigned short* position)
 ; @param page_number 低字节保存显示屏页号，高字节用于对齐
 ; @param position 指向的内存空间保存指针位置
