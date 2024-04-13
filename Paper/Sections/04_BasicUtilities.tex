@@ -230,7 +230,7 @@ static int  __cdecl VideoTextModePutCharWithAttr(int nChar)
 }
 \end{minted}
 
-有了基本的字符打印函数，不难实现的字符串打印函数 \lstinline{VideoTextModePutString}。接下来，可基于 \lstinline{VideoTextModePutString} 实现格式化字符串打印函数 \lstinline{VideoTextModePrintFormatted}，该函数中使用到了之前实现的将整数转为字符串的功能。\lstinline{VideoTextModePrintFormatted} 接受可变参数，由于函数遵循 C 标准调用约定，因此这些参数都会按照自右向左的顺序依次压入栈中，每个参数都按照 4 字节边界对齐。通过第一个参数的地址即可确定后续所有可变参数的地址，可变参数的个数根据格式化字符串 \lstinline{lpcsFmt} 的内容确定。
+有了基本的字符打印函数，不难实现的字符串打印函数 \lstinline{VideoTextModePutString}。接下来，可基于该字符串打印函数实现格式化字符串打印函数 \lstinline{VideoTextModePrintFormatted}，该函数中使用到了之前实现的将整数转为字符串的功能。\lstinline{VideoTextModePrintFormatted} 接受可变参数，由于函数遵循 C 标准调用约定，因此这些参数都会按照自右向左的顺序依次压入栈中，每个参数都按照 4 字节边界对齐。通过第一个参数的地址即可确定后续所有可变参数的地址，可变参数的个数根据格式化字符串 \lstinline{lpcsFmt} 的内容确定。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 /*
