@@ -117,7 +117,7 @@ db 0x55, 0xaa
 
 \begin{figure}[H]
     \Centering
-    \includegraphics[scale=0.75]{Paper/Assets/Section01/Char-Attributes.pdf}
+    \includegraphics[scale=0.75]{Paper/Assets/Section02/Char-Attributes.pdf}
 \end{figure}
 
 在实际的显存中，一个字符占用一个字的大小。其中，低字节存放字符的 ASCII 编码，高字节存放字符属性。可以通过直接向显存写入字符的方式让显卡在屏幕上输出字符，也可以调用 BIOS 中断做到这一点。前者看起来似乎更为直接，之所以选用 BIOS 中断，是因为 BIOS 中断添加了对诸如回车字符（Carriage Return，CR）和换行字符（Line Feed，LF）等控制字符的支持，且会在打印字符后调整光标寄存器的值。所谓光标寄存器，实际上就是保存屏幕上闪烁的光标位置的寄存器。在 BootLoader 进入保护模式以及进入操作系统内核后，BIOS 中断无法继续使用时，重新实现字符串的打印操作就需要修改光标寄存器，具体实现将在后续的章节中详细介绍。总之，BIOS 已经封装好了字符打印函数，上层的程序只需要调用就行，不需要关心具体实现。
