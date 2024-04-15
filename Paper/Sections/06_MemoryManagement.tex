@@ -64,17 +64,17 @@ void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
 
 \subsection{原始物理内存池的创建}
 
-实模式下的 1MiB 被映射到虚拟地址范围 \lstinline{0xC000'0000} \textasciitilde{} \lstinline{0xC00F'FFFF} 内，这部分页面是固定的，永远不会参与内存页面分配、调度。因此，接下来在实模式 1 MiB 内存空间外，开辟出 2 MiB 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。接下来需要确定的是采用怎样的方式管理这些页面最为合理。2 MiB 内存空间中包含了 512 个页面，数量并不多，因此最优的方案就是使用位图（Bitmap）对这部分物理内存资源进行管理，仅需要 512 个位，也即 16 个 \lstinline{DWORD}。因此，可在内核全局状态创建一个长度为 16 的 \lstinline{DWORD} 数组，编译器、链接器会帮助我们处理好这个数组的选址。另外，还需要一个 \lstinline{LPVOID} 类型的变量记录原始内存池的起始地址（初始化为 \lstinline{NULL}），该变量还可帮助我们确认内存池是否已经完成初始化，只有在内存池初始化完成后操作系统内核才能继续运行。
+实模式下的 \MiB{1} 被映射到虚拟地址范围 \lstinline{0xC000'0000} \textasciitilde{} \lstinline{0xC00F'FFFF} 内，这部分页面是固定的，永远不会参与内存页面分配、调度。因此，接下来在实模式 \MiB{1} 内存空间外，开辟出 \MiB{2} 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。接下来需要确定的是采用怎样的方式管理这些页面最为合理。\MiB{2} 内存空间中包含了 512 个页面，数量并不多，因此最优的方案就是使用位图（Bitmap）对这部分物理内存资源进行管理，仅需要 512 个位，也即 16 个 \lstinline{DWORD}。因此，可在内核全局状态创建一个长度为 16 的 \lstinline{DWORD} 数组，编译器、链接器会帮助我们处理好这个数组的选址。另外，还需要一个 \lstinline{LPVOID} 类型的变量记录原始内存池的起始地址（初始化为 \lstinline{NULL}），该变量还可帮助我们确认内存池是否已经完成初始化，只有在内存池初始化完成后操作系统内核才能继续运行。
 
 首先在头文件中声明如下的变量，其中，数组 \lstinline{g_dwaPrimitiveMemoryPoolBitmap} 声明为 \lstinline{volatile}。这是因为后续的原始内存页面分配算法将汇编实现，以确保分配的效率。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 #define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
 extern LPVOID g_lpPrimitiveMemoryPoolBase; // 内存池基址
-extern volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE]; // 记录 2 MiB 原始内存池分配情况，1 表示对应页面可用
+extern volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE]; // 记录 \MiB{2} 原始内存池分配情况，1 表示对应页面可用
 \end{minted}
 
-接下来，通过扫描内存地址图，找到一片连续的 2 MiB 物理内存空间，然后初始化位图用于管理这片空间。在位图中，用 1 来表示页面可分配，0 表示页面已分配。\lstinline{KERNEL_ASSERT} 断言用于确保原始内存池正确初始化。
+接下来，通过扫描内存地址图，找到一片连续的 \MiB{2} 物理内存空间，然后初始化位图用于管理这片空间。在位图中，用 1 来表示页面可分配，0 表示页面已分配。\lstinline{KERNEL_ASSERT} 断言用于确保原始内存池正确初始化。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
