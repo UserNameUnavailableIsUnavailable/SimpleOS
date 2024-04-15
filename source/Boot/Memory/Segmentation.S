@@ -1,5 +1,5 @@
-%ifndef BOOT_MEMORY_SEGMENTATION_S
-%define BOOT_MEMORY_SEGMENTATION_S
+%ifndef BOOT_MEMORY_SEGMENTATION
+%define BOOT_MEMORY_SEGMENTATION
 %include "Boot/Memory/SegmentDescriptor.S"
 %include "Boot/Memory/SegmentSelector.S"
 ; Segment selector

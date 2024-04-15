@@ -1,10 +1,8 @@
-# SimpleOS 在 Windows 平台下开发，二进制文件可以采用 PE 或 ELF 两种规范。
-# 考虑到 SimpleOS 的大部分设计理念参考 Linux，因此采用 ELF 作为二进制规范。
 # 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
 
-CROSS_TOOLCHAIN_PATH := C:/toolchain/CrossUtils/llvm-mingw-20240207-ucrt-x86_64/bin
 ifeq ($(OS), Windows_NT)
+	CROSS_TOOLCHAIN_PATH := C:/toolchain/cross/llvm-mingw-ucrt64-cross-toolchain/bin
 	SHELL := pwsh.exe
 	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
 	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
@@ -52,33 +50,40 @@ BOCHS_DEBUG_CONFIG := bochs-debug.cfg
 BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
-MODULES :=  Boot IO Kernel Util Interupt
+# 操作系统模块
+OS_MODULES :=  IO Kernel Utility IntExcept Memory
+# 所有模块
+MODULES := Boot $(OS_MODULES)
+# 操作系统待链接的目标文件
+OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
-# clean：清理解决方案
-.PHONY : all $(MODULES) clean img binary
+# Clean：清理解决方案
+.PHONY : all Paper Boot $(MODULES) Clean Binary Image
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
-	$(MAKE) binary --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
-	$(MAKE) img --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
+	$(MAKE) Binary --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
+	$(MAKE) Image --file=Makefile.mk --directory=$(ROOT) SHELL="$(SHELL)"
 
 # 单独构建每个模块，采用部分链接方式分阶段产生 .obj，最后制作镜像时完成最终链接
 $(MODULES):
 	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
-binary:
-	$(LLD) $(BUILD)/*.obj -o $(BUILD)/SimpleOS.out --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
-img:
+Binary:
+	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
+Image:
 	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
-	dd if=$(BUILD)/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
+	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+Paper:
+	New-Item -Type Directory -Force -Path $(BUILD)/Paper
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
-clean : | $(_BUILD)
+Clean: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)
-# 检查构建路径是否存在，不存在则创建

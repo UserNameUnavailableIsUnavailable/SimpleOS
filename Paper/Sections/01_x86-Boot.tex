@@ -1,0 +1,26 @@
+\section{x86 体系结构计算机启动流程}
+
+\subsection{实模式下的分段机制}
+
+x86 计算机上电后将首先进入实模式（Real Mode），工作于实模式下的程序中使用的地址就是实际的物理内存地址。实模式下，CPU 可使用 20 根地址线，而寄存器只有 16 bits，这意味着物理内存空间可以达到 1 MBytes，而实模式下的单个寄存器寻址能力最多只有 64 KBytes。为了访问超过 64 KBytes 的物理内存空间，8060 处理器引入了段的概念：物理内存地址由段地址（Segment Address）和有效地址（Effective Address）组成，段地址保存在 \verb|CS| 这样的段寄存器中。段地址左移 4 位后加上有效地址得到 20 bits 的物理地址，20 位物理地址送入地址线后访问物理内存。
+
+实模式下的 1 MBytes 内存空间遵循以下固定的布局。
+
+\input{Paper/Assets/Section01/Real-Mode-1-MiB-Memory-Layout.tex}
+
+\subsection{第一跳 --- 加载 BIOS}
+
+使用 Legacy BIOS 固件的计算机上电后，CPU 的 \verb|CS:IP| 两个寄存器被重置为 \verb|0xF000:0xFFF0|，对应于 20 位的物理地址 \verb|0xF FFF0|。这一地址被映射到 BIOS 固件中，该地址处的机器指令为：\verb|jmpf 0xF000:0xE05B|。
+
+这是计算机上电后执行的第一条具有阶段性意义的跳转指令。CPU 随后跳转至 0xF000:0xE05B 处执行 BIOS 固件中的机器指令。BIOS 会在物理内存中建立一张中断向量表（Interupt Vector Table, IVT）和 BIOS 专用的数据存储区（BIOS Data Area, BDA）。之后的启动流程中，BIOS 中断处理函数可供 MBR 分区和 BootLoader 通过汇编指令 \verb|int <中断号>| 触发软中断的方式使用。
+
+\subsection{第二跳 --- 加载 MBR}
+BIOS 工作于实模式下，提供诸如字符打印、读写磁盘等有限的功能。BIOS 执行完硬件检测等流程后，最后会将其检测到的第一个可引导设备中的第一个占用 512 Bytes、被称作主引导记录 （Master Boot Record, MBR）的扇区加载到物理内存内存 0x0000:0x7C00 处，该扇区以魔数 \verb|0x55 0xAA| 结尾，对应一串零一交替的二进制数 \verb|0b0101 0101 0b1010 1010|。BIOS 将 MBR 调入内存后，通过一条跳转指令使 \verb|CS:IP| 寄存器指向 \verb|0x0000:0x7C00|，开始执行 MBR 中的代码，这是计算机上电后第二条具有阶段性意义的跳转指令。MBR 仅有 512 Bytes，因此 MBR 所做的工作仍然有限，只是将另一个引导器（BootLoader）从磁盘读入内存。
+
+\subsection{第三跳 --- 加载 BootLoader}
+MBR 将 BootLoader 调入内存后，一般采用一条跳转指令跳转到 BootLoader 中的代码段进行执行。BootLoader 为操作系统完成启动前的一系列初始化工作，主要包括：\\
+· 获取物理内存信息，利用 BIOS 中断获取地址范围描述符结构体 （Address Range Descriptor Structure）\\
+· 初始化全局描述符表（Global Descriptor Table），开启保护模式\\
+· 开启分页机制并建立一张初始的页目录（Page Directory）和页表（Page Table）\\
+· 解析操作系统内核文件，将操作系统内核调入虚拟内存空间\\
+以上工作完成后，BootLoader 将执行第三条具有阶段性意义的跳转指令，从 BootLoader 跳转到操作系统内核代码段的起始地址。这样，操作系统才算真正引导完成，引导结束后，操作系统还将完成更多复杂的初始化工作。

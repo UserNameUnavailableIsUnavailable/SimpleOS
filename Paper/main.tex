@@ -1,0 +1,53 @@
+\documentclass{ctexart}
+\usepackage{amsmath, amsthm, amssymb, graphviz}
+\usepackage{array}
+\usepackage[longtable]{multirow}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{ltxtable}
+\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=black]{hyperref}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{caption}
+\usepackage{graphviz}
+\usepackage[outputdir=build/Paper]{minted}
+\usepackage{CJKpunct}
+\punctstyle{CCT}
+\lstset
+{
+   breaklines=true,
+   basicstyle=\ttfamily,
+   numbers=left,
+   linewidth=\linewidth,
+   columns=flexible,
+    numbersep=1em, % 设置行号的具体位置
+    numberstyle=\footnotesize % 缩小行号
+   %frame=single
+}
+
+\pagestyle{fancy}
+\geometry{a4paper, scale=0.75}
+\captionsetup[table]{skip=10pt}
+\title{基于 x86 体系结构的 Simple 操作系统}
+\author{戴政奕}
+
+
+\begin{document}
+\maketitle
+\input{Paper/Sections/01_x86-Boot.tex}
+\clearpage
+\input{Paper/Sections/02_MBR.tex}
+\clearpage
+\input{Paper/Sections/03_BootLoader.tex}
+\clearpage
+\input{Paper/Sections/04_BasicUtilities.tex}
+\clearpage
+\input{Paper/Sections/05_MemoryManagement.tex}
+\clearpage
+\end{document}

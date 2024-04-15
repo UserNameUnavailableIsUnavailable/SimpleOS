@@ -1,5 +1,5 @@
 ; 以下引导程序参考Microsoft FAT Specification设计
-%include "Boot/boot_property.S"
+%include "Boot/BootProperty.S"
 %include "DiskProperty.S"
 ; loader 在磁盘中的起始扇区
 %define  LOADER_BEGIN_SECTOR (0x02) 
@@ -31,6 +31,8 @@ jmp MBR.ReadBootloaderFromDisk                ; 与0x90共同构成BS_jmpBoot字
 ;     db "FAT12   "                 ; BS_FilSysType 文件系统类型，必须填满8字节
 ;     times 18 db 0
 ; 从磁盘中加载 bootloader 到内存中
+%include "Boot/RealModeUtility/Print.asm"
+bits 16
 MBR.ReadBootloaderFromDisk:
     xor ax, ax
     mov ds, ax
@@ -83,7 +85,7 @@ MBR.ReadBootloaderFromDisk.Error:
     push word 0b0000_1100
     push MBR.ReadBootloaderFromDisk.ERROR_MSG
     push word 0
-    call Boot.RealModeUtilities.Print
+    call Boot.RealModeUtility.Print
     add sp, 2 * 3
     ret
 MBR.ReadBootloaderFromDisk.ERROR_MSG:
@@ -92,11 +94,10 @@ MBR.ReadBootloaderFromDisk.OK:
     push word 0b0000_1010
     push MBR.ReadBootloaderFromDisk.OK_MSG
     push word 0
-    call Boot.RealModeUtilities.Print
+    call Boot.RealModeUtility.Print
     add sp, 2 * 3
     ret
 MBR.ReadBootloaderFromDisk.OK_MSG:
     db "[OK] Successfully read bootloader from disk.", 0x0d, 0x0a, 0x00
-%include "Boot/RealModeUtilities/Print.asm"
 times (SECTOR_SIZE - ($ - $$) - 2)  db 0   ; ($ - $$)表示当前段已经写入的字节数，末尾两个字节固定
 db 0x55, 0xaa

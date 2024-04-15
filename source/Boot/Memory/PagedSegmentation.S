@@ -1,5 +1,5 @@
-%ifndef PAGED_SEGMENTATION_S
-%define PAGED_SEGMENTATION_S
+%ifndef PAGED_SEGMENTATION
+%define PAGED_SEGMENTATION
 %include "Boot/Memory/SegmentDescriptor.S"
 %define PAGED_ARDST_BASE ((768 << 22) + (98 << 12))
 %define PAGED_GDT_BASE ((768 << 22) + (98 << 12) + 0x640)

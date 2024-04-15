@@ -1,7 +1,3 @@
-*
-!Paper/
-!Scripts/
-!source
-!make.ps1
-!Makefile*
-!README*
+.*/
+build/
+*.log

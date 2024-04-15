@@ -1,7 +1,12 @@
+#!/usr/bin/pwsh
 $MAKE = "make"
 if (($PSVersionTable).Platform -eq "Win32NT")
 {
-	$MAKE = "mingw32-make"
+  $MAKE = "mingw32-make"
+}
+else
+{
+    $MAKE = "make"
 }
 if ($args.Count -eq 0)
 {

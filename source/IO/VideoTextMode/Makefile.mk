@@ -1,0 +1,5 @@
+SUBMODULE := VideoTextMode
+ASM_UNITS :=
+C_UNITS := VideoTextModeClearLine VideoTextModeClearScreen VideoTextModeCopyLine VideoTextModeLocateCursor VideoTextModeLocateStart VideoTextModePositionCursor VideoTextModePositionStart VideoTextModePrintFormatted VideoTextModePutChar VideoTextModePutCharWithAttr VideoTextModePutString #VTextModeScroll 
+
+include $(SOURCE)/include/MakeSubmodule.in.mk

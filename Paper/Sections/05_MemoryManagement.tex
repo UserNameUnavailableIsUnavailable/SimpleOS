@@ -1,0 +1,185 @@
+\section{操作系统内核开发---内存管理}
+
+\subsection{读取内存地址图中存放的内存信息}
+
+在 BootLoader 中，我们并没有一开始就直接初始化 GDT 进入 32 位保护模式，而是先调用 \verb|0x15| 号 BIOS 中断获取每段物理内存的地址范围描述符 ARDS，将其存入内存地址图（Address Memory Map）。操作系统内核就是通过该数据结构获知物理内存信息，进而实现内存管理的。因此，在实现内存管理之前，首先要从内存地址图中获取可用的内存信息。
+
+首先，将地址范围描述符定义为如下的结构体。在结构体之前的宏定义 \verb|MEMORY_ADDRESS_MAP_BASE| 中存放的是内存地址图的基址，这是在分页方案中预设好的。由于本项目的操作系统工作于 32 位环境中，因此在实际使用下述结构体时将忽略地址范围描述符中的高 32 位字段。其中，\verb|dwType| 字段代表了内存类型，只有 \verb|dwType| 值为 1 才代表本段内存可用。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+#define MEMORY_ADDRESS_MAP_BASE ((LPVOID)0xC0062000)
+typedef struct
+{
+    DWORD dwBaseAddrLow; // 低 32 位地址
+    DWORD dwBaseAddrHigh; // 高 32 位地址（x64）
+    DWORD dwLengthLow; // 低 32 位长度
+    DWORD dwLengthHigh; // 高 32 位长度（x64）
+    DWORD dwType; // 值为 0 表示可用，否则不可用
+    DWORD dwExtendedAttributes; // 扩展属性字段
+} AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
+\end{minted}
+
+然后，我们可以编写一个简单的函数 \verb|QueryMemoryInfo|，在操作系统入口函数 \verb|SimpleMain| 中调用它，查看物理内存分配情况。可用内存标记为 Available，以蓝色打印；不可用内存标记为 UnAvailable，以红色打印。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+/*
+@brief 获取内存信息
+@param lpMemoryAddressMap
+@return void
+@note 可用内存空间标记为 Available（蓝色），不可用内存空间标记为 UnAvailable（红色）
+*/
+void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
+{
+        VTextPrintFormatted("Detecting Available Memory Space.\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_GREEN);
+    while (lpMemoryAddressMap->dwLengthLow != 0) // 本段内存长度非零
+    {
+        if (lpMemoryAddressMap->dwType == 1)
+            VTextPrintFormatted(
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_BLUE,
+                lpMemoryAddressMap->dwBaseAddrLow, 
+                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                "Available"
+            );
+        else
+            VTextPrintFormatted(
+                "0x%x ~ 0x%x, %s\r\n", VTEXT_BACKGROUND_BLACK | VTEXT_FOREGROUND_RED,
+                lpMemoryAddressMap->dwBaseAddrLow, 
+                lpMemoryAddressMap->dwBaseAddrLow + lpMemoryAddressMap->dwLengthLow - 1,
+                "UnAvailable"
+            );
+        lpMemoryAddressMap++;
+    }
+}
+\end{minted}
+
+编译该模块，将编译后得到的中间文件链接到操作系统内核后重新制作镜像，然后在虚拟机上查看运行结果。
+
+\begin{figure}[H]
+    \caption{查询物理内存信息}
+  \Centering
+  \includegraphics[scale=0.8]{Paper/Assets/Section05/QueryMemoryInfo.png}
+\end{figure}
+
+需要指出的是，地址范围描述符中的地址都是实际的物理地址。对照实模式下 1MiB 内存布局不难看出 \verb|0x0000'0000| \textasciitilde{} \verb|0x0009'FBFF| 刚好对应于 EDBA 之前的那部分内存空间（包含了 IVT、BootLoader、页目录、页表等数据结构及操作系统内核）；\verb|0x0009'FC00| \textasciitilde{} \verb|0x0009'FFFF| 对应于 RDBA；\verb|0x000F'0000| \textasciitilde{} \verb|0x000F'FFFF| 则是像 BIOS 等固件的映射区域，这与实模式的内存映射是完全一致的；随后是一大块可用的内存空间 \verb|0x0010'0000| \textasciitilde{} \verb|0x01FD'FFFF|，其大小为 32,374,784 Bytes，共 7,904 个页面，对于本项目实现的操作系统而言绰绰有余；最后是两片不可用的内存范围。由此可以看出，物理地址并不是连续的，而是若干片离散的连续空间。
+
+\subsection{原始物理内存池的创建和分配}
+
+实模式下的 1MiB 被映射到虚拟地址范围 \verb|0xC000'0000| \textasciitilde{} \verb|0xC00F'FFFF| 内，这部分页面是固定的，永远不会参与内存页面分配、调度。因此，接下来在实模式 1 MiB 内存空间外，开辟出 2 MiB 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。接下来需要确定的是采用怎样的方式管理这些页面最为合理。2 MiB 内存空间中包含了 512 个页面，数量并不多，因此最优的方案就是使用位图（Bitmap）对这部分物理内存资源进行管理，仅需要 512 个位，也即 16 个 \verb|DWORD|。因此，可在内核全局状态创建一个长度为 16 的 \verb|DWORD| 数组，编译器、链接器会帮助我们处理好这个数组的选址。另外，还需要一个 \verb|LPVOID| 类型的变量记录原始内存池的起始地址（初始化为 \verb|NULL|），该变量还可帮助我们确认内存池是否已经完成初始化，只有在内存池初始化完成后操作系统内核才能继续运行。
+
+首先在头文件中声明如下的变量，其中，数组 \verb|g_dwaPrimitiveMemoryPoolBitmap| 声明为 \verb|volatile|。这是因为后续的原始内存页面分配算法将汇编实现，以确保分配的效率。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+#define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
+extern LPVOID g_lpPrimitiveMemoryPoolBase; // 内存池基址
+extern volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE]; // 记录 2 MiB 原始内存池分配情况，1 表示对应页面可用
+\end{minted}
+
+接下来，通过扫描内存地址图，找到一片连续的 2 MiB 物理内存空间，然后初始化位图用于管理这片空间。在位图中，用 1 来表示页面可分配，0 表示页面已分配。\verb|KERNEL_ASSERT| 断言用于确保原始内存池正确初始化。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
+volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
+void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
+{
+    while (lpMemoryAddressMap->dwType != 0) 
+    {
+        if (lpMemoryAddressMap->dwType == 1 && lpMemoryAddressMap->dwBaseAddrLow >= 0x100000 && lpMemoryAddressMap->dwLengthLow >= 2 * 1024 * 1024) // 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存
+        {
+            /*
+                在开辟内存块后，修改 ARDS，从中减去 2 MiB 空间，基址后移 2 MiB
+            */
+            g_lpPrimitiveMemoryPoolBase = (LPVOID)lpMemoryAddressMap->dwBaseAddrLow; // 内存池基址
+            lpMemoryAddressMap->dwLengthLow -= 2 * 1024 * 1024; // 长度减去 2 MiB
+            lpMemoryAddressMap->dwBaseAddrLow += 2 * 1024 * 1024; // 该段内存基址后移 2 MiB
+            break;
+        }     
+        lpMemoryAddressMap++;
+    }
+    KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase) // 必须要能够正确初始化原始内存池
+    for (int i = 0; i < sizeof(g_dwaPrimitiveMemoryPoolBitmap); i++)
+    {
+        g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
+    }
+    VTextPutString("[OK] Successfully creates primitive memory pool.\r\n", VTEXT_COLOR_OK);
+}
+\end{minted}
+
+正确初始化内存池后，就可以在需要时申请、分配其中的页面，分配页面时自后向前扫描位图，找到第一个置位的 bit，然后返回该位在整个位图中的偏移量。考虑到用 C 语言执行位操作效率较低，因此这部分内容使用纯汇编实现。另外，扫描位图算法也可进一步优化，可在全局中设置一个索引值，其中存放最近一次查询到的空闲位所在的 \verb|DWORD| 序号，初值为 $16$，即内存位图的大小。扫描位图时，将从这个索引号前面一个位置开始向前查找。查找成功后，会更新索引值，若查找失败，则意味着此时无空闲页面可用，将索引值设置成 0。当有内存页释放时，索引值也会相应地更新。
+
+汇编函数在 C 代码中做如下的原型声明。其中，\verb|__declspec(naked)| 用于告知编译器在调用该汇编函数时不生成任何的 prolog 和 epilog，保证整个过程尽可能高效。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+extern int __declspec(naked) PrimitivePageAllocate();
+\end{minted}
+
+在汇编代码中，首先检测当前 \verb|DWORD| 是否有空闲页面可用，然后扫描 \verb|DWORD| 找到可用的位。naked 调用约定中 \verb|EAX|、\verb|ECX|、\verb|EDX| 作为 scrach 寄存器，被调用方无需保存，可随意使用。找到可用的位后，更新索引值，然后将该位在位图中的偏移保存在 \verb|EAX| 中返回。如若分配失败，返回 \verb|-1|。
+
+\begin{minted}[breaklines, breakautoindent=true]{nasm}
+global PrimitivePageAllocate
+
+extern g_dwaPrimitiveMemoryPoolBitmap
+extern g_dwMemoryPoolBitmapSearchIndex
+
+PrimitivePageAllocate:
+    lea edx, [g_dwaPrimitiveMemoryPoolBitmap] ; edx = &g_dwaPrimitiveMemoryPoolBitMap
+    mov ecx, [g_dwMemoryPoolBitmapSearchIndex]
+PrimitivePageAllocate.Try:
+    test ecx, 0xFFFF_FFFF ; 判断索引是否为 0
+    jz PrimitivePageAllocate.NoAvailableBit ; 若为 0 直接失败
+    test dword [edx + ecx * 4 - 4], 0xFFFF_FFFF ; 检测是否有可用的空闲位
+    jnz PrimitivePageAllocate.HasAvailableBit ; 非零，说明有可用的空闲位
+PrimitivePageAllocate.Loop:
+    loop PrimitivePageAllocate.Try ; 尝试下个 DWORD
+    mov dword [g_dwMemoryPoolBitmapSearchIndex], 0 ; 索引设置为 0，表示此时无内存可分配
+PrimitivePageAllocate.NoAvailableBit:
+    mov eax, -1 ; 循环结束，分配失败，返回 -1
+    ret
+PrimitivePageAllocate.HasAvailableBit:
+    bsf eax, [edx + ecx * 4 - 4] ; 从低位向高位扫描找到第一个空闲 bit 序号
+    btr [edx + ecx * 4 - 4], eax ; 清空该 bit
+    mov [g_dwMemoryPoolBitmapSearchIndex], ecx ; 更新索引（仅在分配成功后更新索引）
+    dec ecx
+    shl ecx, 5 ; ecx *= 32
+    add eax, ecx ; eax 存放成功分配的 bit
+    ret
+\end{minted}
+
+在 \verb|SimpleMain| 中编写如下代码进行测试。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+    int offset;
+    for (int i = 0; i < 513; i++)
+    {
+        offset = PrimitivePageAllocate();
+        if (offset != -1)
+        {
+            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_OK, offset, g_dwMemoryPoolBitmapSearchIndex);
+        }
+        else
+        {
+            VTextPrintFormatted("offset = %d, index = %u\r\n", VTEXT_COLOR_ERR, offset, g_dwMemoryPoolBitmapSearchIndex);
+        }
+\end{minted}
+
+通过 LLVM-LLDB 调试器条件断点查看 \verb|offset == 0|（位图中第一个 \verb|DWORD| 在最后分配）之后内存分配情况。当内存池耗尽（尝试分配第 513 个页面）后，上述测试程序将输出红色错误日志。
+
+\begin{figure}[H]
+  \Centering
+  \caption{在 \lstinline|offset == 0| 时设置条件断点}
+  \includegraphics[scale=0.75]{Paper/Assets/Section05/conditional-break.png}
+\end{figure}
+
+接下来，在日志中可以看到位图中的位号 \verb|0| \textasciitilde{} \verb|31| 被依次分配，然后内存池资源告罄，输出错误信息。
+
+\begin{figure}[H]
+  \Centering
+  \caption{\lstinline|offset==0| \lstinline|index == 0|}
+  \includegraphics[scale=0.75]{Paper/Assets/Section05/offset=0&index=0.png}
+\end{figure}
+
+\begin{figure}[H]
+  \Centering
+  \caption{\lstinline|offset == -1| \lstinline|index == 0|}
+  \includegraphics[scale=0.75]{Paper/Assets/Section05/offset=-1&index=0.png}
+\end{figure}
+
