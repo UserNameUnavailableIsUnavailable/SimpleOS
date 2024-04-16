@@ -46,7 +46,6 @@ IntExceptProc%1:
     %endif
     out 0x20, al ; Master Chip
 %endif
-    sti ; 开中断
     iret
 %endmacro
 g_dwIntExceptProcCnt: dd 0x20 + 1 ; 中断入口个数

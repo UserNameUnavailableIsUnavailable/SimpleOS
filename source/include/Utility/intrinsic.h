@@ -99,3 +99,8 @@ static inline DWORD __writeeflags(DWORD dwValue)
         popfd
     }
 }
+
+static inline DWORD __readcr2()
+{
+    __asm mov eax, cr2
+}

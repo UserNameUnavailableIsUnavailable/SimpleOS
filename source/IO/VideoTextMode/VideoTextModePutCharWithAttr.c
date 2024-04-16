@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/PageScheme.h>
+#include <Memory/Paging.h>
 
 /*
 @brief 打印自带颜色属性的字符
@@ -9,10 +9,9 @@
 int  __cdecl VideoTextModePutCharWithAttr(int nChar)
 {
     WORD wCursor = VideoTextModeLocateCursor(); // 光标位置
-    DWORD dwVTextModeOff = wCursor << 1; // dwVTextModeOff = dwCursor * 2
     if ((nChar & 0xFF) >= 20)
     {
-        *((LPWORD)(KERNEL_VIDEO_TEXT_MODE_BASE + dwVTextModeOff)) = (WORD)nChar;
+        g_VideoTextModeMemory[wCursor] = (WORD)nChar;
         wCursor++; // 光标后移
         VideoTextModePositionCursor(wCursor); // 设定光标新位置
     }
@@ -23,10 +22,9 @@ int  __cdecl VideoTextModePutCharWithAttr(int nChar)
     else if ((nChar & 0xFF) == '\b')
     {
         wCursor--; // 光标前移
-        dwVTextModeOff -= 2;
         VideoTextModePositionCursor(wCursor); // 设定光标新位置
         nChar = 0xFF00 & nChar | ' '; // 字符替换为空格，颜色属性保留
-        *((LPWORD)(KERNEL_VIDEO_TEXT_MODE_BASE + dwVTextModeOff)) = (WORD)nChar;
+        g_VideoTextModeMemory[wCursor] = (WORD)nChar;
     }
     else if ((nChar & 0xFF) == '\t')
     {

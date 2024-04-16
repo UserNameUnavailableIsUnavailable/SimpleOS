@@ -3,10 +3,13 @@
 #include <Utility/stdlib.h>
 #include <Utility/intrinsic.h>
 #include <IntExcept/IntExcept.h>
+#include <IntExcept/Debug.h>
 #include <IO/VideoTextMode.h>
 #include <Memory/Segment.h>
 #include <IntExcept/PIC.h>
 #include <IntExcept/Clock.h>
+#include <IntExcept/Debug.h>
+#include <Memory/AdvancedMemoryManagement.h>
 
 extern const DWORD g_dwIntExceptProcCnt;
 extern LPCVOID* const g_alpIntExceptProc;
@@ -23,6 +26,11 @@ void __cdecl InstallIDT(void);
 void IntExceptRoutine(IntExceptContext int_except_context)
 {
     VideoTextModePrintFormatted("IntExcept 0x%x.\r\n", VIDEO_TEXT_MODE_FOREGROUND_MAGENTA | VIDEO_TEXT_MODE_FOREGROUND_BRIGHT | VIDEO_TEXT_MODE_BACKGROUND_BLACK, int_except_context.dwVector);
+    if (int_except_context.dwVector == 0xE) // 缺页中断
+    {
+        DWORD dwStatus = PageFaultHandler(0);
+        KERNEL_ASSERT(dwStatus == MEMORY_ALLOCATE_SUCCESS);
+    }
 }
 
 /* 初始化 PIC 用于接收外部中断 */

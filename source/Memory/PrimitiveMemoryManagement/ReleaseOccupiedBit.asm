@@ -11,5 +11,5 @@ ReleaseOccupiedBit:
     jc ReleaseOccupiedBit.AlreadySet ; 原本已经置位
     ret ; 成功释放指定位，返回指定位的偏移（可用于设置索引）
 ReleaseOccupiedBit.AlreadySet:
-    mov eax, -1 ; 返回 -1 表示错误
+    mov eax, -1 ; 返回 0xFFFFFFFF 表示错误
     ret

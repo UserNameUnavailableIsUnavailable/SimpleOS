@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/PageScheme.h>
+#include <Memory/Paging.h>
 
 /*
 @brief 打印字符串

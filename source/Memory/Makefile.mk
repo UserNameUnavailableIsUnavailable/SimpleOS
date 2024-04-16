@@ -1,4 +1,4 @@
 MODULE := Memory
-SUBMODULES := PrimitiveMemoryManagement
+SUBMODULES := PrimitiveMemoryManagement AdvancedMemoryManagement
 
 include $(SOURCE)/include/MakeModule.in.mk

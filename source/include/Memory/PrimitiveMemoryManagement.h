@@ -1,16 +1,24 @@
 #pragma once
 #include <SimpleDef.h>
-#include <Memory/AddressRangeDescriptor.h>
-#define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
-#define PRIMITIVE_MEMORY_BITMAP_INVALID_OFFSET (0xFFFFFFFF)
-#define KERNEL_PAGE_ALLOCATE_FAIL (0xFFFFFFFF)
-#define KERNEL_PAGE_ALLOCATE_SUCCESS (0)
-extern DWORD_PTR g_dwPrimitiveMemoryPoolBase;
-extern volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE]; // 记录 2 MiB 原始内存池分配情况，1 表示对应页面可用
-extern volatile DWORD g_dwMemoryPoolBitmapSearchIndex;
+#include <Memory/Paging.h>
 
 void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap);
+
 void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap);
-__declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, volatile DWORD dwaBitmap[]);
-__declspec(naked) extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, volatile DWORD dwaBitmap[]);
-DWORD __cdecl KernelPageAllocate(DWORD_PTR dwVirtualAddress, DWORD dwControlBits);
+
+/*
+@brief 自后向前搜索位图，获取位图中可用的一位，并将该位清空
+@param cdBitmap 位图的大小（以 DWORD 为单位）
+@param dwaBitmap 位图数组
+@return 可用的位在位图中的相对于位图起始处偏移量（以位为单位）
+*/
+__declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWORD dwaBitmap[]);
+
+/*
+@brief 释放位图中被占用的位，将对应位置位
+@param nBitOffset 释放的位在位图中的偏移（以位为单位）
+@param dwaBitmap 位图数组
+@return 若释放的位已经置位（说明未分配），则返回 PRIMITIVE_MEMORY_BITMAP_INVALID_OFFSET；
+        否则，返回被释放的位在位图 DWORD 数组中的索引，即被释放的位在哪个 DWORD 中。
+*/
+__declspec(naked) extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, DWORD dwaBitmap[]);

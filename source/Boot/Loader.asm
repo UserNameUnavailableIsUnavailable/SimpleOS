@@ -164,13 +164,13 @@ Boot.Memory.InstallPageTable768:
     or eax, PTE_PRESENT | PTE_WRITEABLE
     mov [PAGE_TABLE_768_BASE + 98 * 4], eax
     ; 页目录
-    ; mov eax, PAGE_DIRECTORY_BASE
-    ; or eax, PTE_PRESENT | PTE_WRITEABLE
-    ; mov [PAGE_TABLE_768_BASE + 99 * 4], eax
+    mov eax, PAGE_DIRECTORY_BASE
+    or eax, PTE_PRESENT | PTE_WRITEABLE
+    mov [PAGE_TABLE_768_BASE + 99 * 4], eax
     ; 768 号页表
-    ; mov eax, PAGE_TABLE_768_BASE
-    ; or eax, PTE_PRESENT | PTE_WRITEABLE
-    ; mov [PAGE_TABLE_768_BASE + 100 * 4], eax
+    mov eax, PAGE_TABLE_768_BASE
+    or eax, PTE_PRESENT | PTE_WRITEABLE
+    mov [PAGE_TABLE_768_BASE + 100 * 4], eax
     ; 实模式 1 MB 剩余空间
     push dword 157
     push dword PTE_PRESENT | PTE_WRITEABLE
