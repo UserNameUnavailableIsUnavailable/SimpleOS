@@ -3,7 +3,7 @@
 #include <IO/VideoTextMode.h>
 #include <Utility/string.h>
 
-LPVOID g_lpPrimitiveMemoryPool = NULL;
+DWORD_PTR g_dwlpPrimitiveMemoryPool = 0;
 DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
 DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE; /* 用于加快查找速度的索引 */
 PageTableInfo g_PageTableInfo[1024]; /* 记录每张页表中使用的表项数量，负数表示页表无效 */
@@ -20,13 +20,13 @@ void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
     {
         if (lpMemoryAddressMap->dwType == 1 && lpMemoryAddressMap->dwlpBaseAddrLow >= 0x100000 && lpMemoryAddressMap->dwLengthLow >= 2 * 1024 * 1024) /* 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存 */
         {
-            g_lpPrimitiveMemoryPool = (LPVOID)(lpMemoryAddressMap->dwlpBaseAddrLow); /* 内存池基址 */
+            g_dwlpPrimitiveMemoryPool = (lpMemoryAddressMap->dwlpBaseAddrLow); /* 内存池基址 */
             break;
         }     
         lpMemoryAddressMap++;
     }
     /* 内存池必须正确初始化，且内存池基址非 NULL */
-    KERNEL_ASSERT(g_lpPrimitiveMemoryPool != 0 && g_lpPrimitiveMemoryPool);
+    KERNEL_ASSERT(g_dwlpPrimitiveMemoryPool != 0);
     /* 物理内存池位图初始化，全部置为 1 表示可用 */
     memset(g_bmPrimitiveMemoryPool, 0xFF, sizeof(g_bmPrimitiveMemoryPool));
     /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */

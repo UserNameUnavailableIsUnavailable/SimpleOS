@@ -30,6 +30,9 @@ typedef unsigned long long QWORD;
 typedef void *PVOID;
 typedef PVOID LPVOID;
 
+typedef LPVOID HANDLE;
+typedef HANDLE *LPHANDLE;
+
 typedef char *PSTR;
 typedef PSTR LPSTR;
 

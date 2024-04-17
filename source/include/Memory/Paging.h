@@ -88,14 +88,36 @@ extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目
 #define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8)) /* 原始内存位图大小 */
 /* 内存管理错误状态码 */
 #define MEMORY_BITMAP_INVALID_OFFSET (0xFFFFFFFF) /* 无效的内存位图偏移地址 */
-#define MEMORY_ALLOCATE_SUCCESS (0) /* 虚拟页面或物理页框分配成功 */
-#define MEMORY_ALLOCATE_PTE_UNALLOCATED (1) /* PTE 未被分配 */
-#define MEMORY_ALLOCATE_CONTIGUOUS_VIRTUAL_PAGE_INSUFFICIENT (2) /* 虚拟页面数量不足 */
-#define MEMORY_ALLOCATE_PHYSICAL_FRAME_INSUFFICIENT (3) /* 无可用物理页框分配 */
-#define MEMORY_WRITE_DENIED (4) /* 尝试写入只读的页 */
-#define MEMORY_ACCESS_DENIED (5) /* 用户进程试图访问内核地址空间 */
 
-extern LPVOID g_lpPrimitiveMemoryPool; /* 物理内存池起始物理地址 */
+/* 分配页面状态码 */
+#define PAGE_ALLOCATE_SUCCESS (0) /* 虚拟页面或物理页框分配成功 */
+#define PAGE_ALLOCATE_CONTIGUOUS_PAGES_NOT_FOUND (1) /* 找不到指定数量的连续虚拟页面 */
+
+/* 释放页面状态码 */
+#define PAGE_FREE_SUCCESS (0) /* 成功释放页面 */
+#define PAGE_FREE_UNALLOCATED (1) /* 释放未被分配的页面 */
+
+/* 分配页框状态码 */
+#define FRAME_ALLOCATE_SUCCESS (0) /* 成功分配物理页框 */
+#define FRAME_ALLOCATE_INSUFFICIENT (1) /* 物理页框不足 */
+
+/* 释放页框状态码 */
+#define FRAME_FREE_SUCCESS (0) /* 成功释放页框 */
+#define FRAME_FREE_UNALLOCATED (1) /* 试图释放未被分配的页框*/
+
+/* 缺页处理状态码 */
+#define PAGE_FAULT_SUCCESS (0) /* 成功处理缺页中断 */
+#define PAGE_FAULT_UNALLOCATED (1) /* 访问的页面未预分配 */
+#define PAGE_FAULT_INSUFFICIENT (2) /* 物理内存空间不足 */
+#define PAGE_FAULT_WRITE_DENIED (6) /* 尝试写入只读的页面 */
+#define PAGE_FAULT_ACCESS_DENIED (7) /* 用户进程试图访问内核地址空间 */
+
+
+
+
+
+
+extern DWORD_PTR g_dwlpPrimitiveMemoryPool; /* 物理内存池起始物理地址 */
 extern DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE]; /* 记录 2 MiB 原始内存池分配情况，1 表示对应页面可用 */
 extern DWORD g_dwMemoryPoolBitmapSearchIndex; /* 内存池位图查询索引 */
 extern PageTableInfo g_PageTableInfo[1024]; /* 1024 张页表的信息 */

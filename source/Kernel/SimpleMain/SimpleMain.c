@@ -13,8 +13,10 @@ int SimpleMain(void)
     InstallIDT();
     QueryMemoryInfo(g_MemoryAddressMap);
     CreatePrimitiveMemoryPool(g_MemoryAddressMap);
-    LPBYTE lpPage = KernelVirtualPageAllocate(100);
-    /* DWORD dwStatus = PhysicalFrameAllocate((DWORD_PTR)lpPage, PTE_WRITEABLE); */
+    LPBYTE lpPage;
+    DWORD dwStatus = AllocatePageForKernel(100, PTE_WRITEABLE, &lpPage); /* 注意是指针的指针 */
+    KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS);
+    /* DWORD dwStatus = AllocateFrame((DWORD_PTR)lpPage, PTE_WRITEABLE); */
     memcpy(lpPage, "Hello, world!", strlen("Hello, world!"));
     memcpy(lpPage + 4096 * 99, "Second Page", strlen("Second Page"));
     VideoTextModePrintFormatted("[OK] New page allocated 0x%x.\r\n", VIDEO_TEXT_MODE_COLOR_OK, (DWORD)lpPage);

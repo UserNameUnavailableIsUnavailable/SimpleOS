@@ -14,7 +14,7 @@ DWORD CreatePageTable(int nPDEIndex, DWORD dwControlBits)
 {
     DWORD dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_bmPrimitiveMemoryPool); /* 从物理内存池中分出一页物理页框 */
     g_dwMemoryPoolBitmapSearchIndex = (dwBitOffset + 32) / 32; /* 更新查询索引（下次查询向前查找的 DWORD 个数） */
-    DWORD_PTR dwlpFrame = ((DWORD_PTR)g_lpPrimitiveMemoryPool + dwBitOffset * 4096 ); /* 页框物理地址 */
+    DWORD_PTR dwlpFrame = (g_dwlpPrimitiveMemoryPool + dwBitOffset * 4096 ); /* 页框物理地址 */
     g_PageDirectory[nPDEIndex] = dwlpFrame | PDE_PRESENT | PDE_WRITEABLE; /* 在页目录中记录该页表的 PDE */
     memset((LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, nPDEIndex, 0), 0, 4096); /* 将创建的页表清空 */
     /* 初始化页表信息 */

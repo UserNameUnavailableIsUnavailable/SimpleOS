@@ -5,16 +5,18 @@
 /*
 @brief 为内核分配虚拟页面
 @param ncPages 需要的虚拟页面数量
-@return 虚拟页面起始地址，若分配失败则返回 NULL
+@param dwAttributeBits 虚拟页面属性位
+@param lpSave 起始虚拟地址保存到此处
+@return 状态码
 @note PTE 第 9 位置为 1，P 位置 0
 */
-LPVOID __cdecl KernelVirtualPageAllocate(int ncPages)
+DWORD __cdecl AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
 {
-    LPVOID lpAllocatedPage = NULL; /* 分配的虚拟地址 */
+    *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */
     /* 分页后，页表在逻辑上是连续的 */
-    int nBegin = 0;
-    int nEnd = 0;
+    int nBegin = 256; /* 从实模式 1 MiB 映射的虚拟地址空间之后开始查找 */
+    int nEnd = nBegin;
     BOOL bSuccess = FALSE;
     /* 遍历页表，此过程中若页表缺失，则会触发 #PF，由中断处理程序补充该页表的定义 */
     while (nBegin < KERNEL_PAGE_TABLE_ENTRY_COUNT && nEnd < KERNEL_PAGE_TABLE_ENTRY_COUNT) /* 内核页表一共 255 * 1024 个表项 */
@@ -38,13 +40,16 @@ LPVOID __cdecl KernelVirtualPageAllocate(int ncPages)
             }
         }
     }
-    if (!bSuccess) return NULL; /* 连续虚拟页面数量不足 */
+    if (!bSuccess)
+    {
+        return PAGE_ALLOCATE_CONTIGUOUS_PAGES_NOT_FOUND; /* 找不到连续虚拟页面 */
+    }
     /* 找到连续的虚拟页面，预分配 */
-    LPVOID lpRet = (LPVOID)GENERATE_VIRTUAL_ADDRESS(768 + nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
+    *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(768 + nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
     while (nBegin < nEnd)
     {
-        g_KernelPageTable[nBegin] |= PTE_ALLOCATED; /* 分配虚拟页面 */
+        g_KernelPageTable[nBegin] |= PTE_ALLOCATED | dwAttrbuteBits; /* 分配虚拟页面 */
         nBegin++;
     }
-    return lpRet; /* 分配的虚拟页面地址 */
+    return PAGE_ALLOCATE_SUCCESS;
 }

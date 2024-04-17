@@ -2,8 +2,8 @@
 #include <SimpleDef.h>
 #include <Memory/Paging.h>
 
-DWORD PageFaultHandler(DWORD dwPrivilegeLevel);
-
-LPVOID __cdecl KernelVirtualPageAllocate(int ncPages);
-
-DWORD __cdecl PhysicalFrameAllocate(LPVOID dwVirtualAddress, DWORD dwControlBits);
+DWORD AllocatePageForKernel(int ncPages, DWORD dwControlBits, LPVOID* lpSave);
+DWORD AllocateFrame(LPVOID dwVirtualAddress);
+DWORD HandlePageFault(DWORD dwPrivilegeLevel);
+DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame);
+DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount);

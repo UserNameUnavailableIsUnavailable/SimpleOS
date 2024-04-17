@@ -28,8 +28,8 @@ void IntExceptRoutine(IntExceptContext int_except_context)
     VideoTextModePrintFormatted("IntExcept 0x%x.\r\n", VIDEO_TEXT_MODE_FOREGROUND_MAGENTA | VIDEO_TEXT_MODE_FOREGROUND_BRIGHT | VIDEO_TEXT_MODE_BACKGROUND_BLACK, int_except_context.dwVector);
     if (int_except_context.dwVector == 0xE) /* 缺页中断 */
     {
-        DWORD dwStatus = PageFaultHandler(0);
-        KERNEL_ASSERT(dwStatus == MEMORY_ALLOCATE_SUCCESS);
+        DWORD dwStatus = HandlePageFault(0);
+        KERNEL_ASSERT(dwStatus == PAGE_FAULT_SUCCESS);
     }
 }
 
