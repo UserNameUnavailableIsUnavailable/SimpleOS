@@ -3,12 +3,12 @@
 
 typedef enum __PROCESS_STATUS
 {
-    PROCESS_SPAWNED, // 创建
-    PROCESS_READY, // 就绪
-    PROCESS_BLOCKED, // 阻塞
-    PROCESS_RUNNING, // 运行
-    PROCESS_ABORT, // 中止
-    PROCESS_TERMINATED, // 终止
+    PROCESS_SPAWNED, /* 创建 */
+    PROCESS_READY, /* 就绪 */
+    PROCESS_BLOCKED, /* 阻塞 */
+    PROCESS_RUNNING, /* 运行 */
+    PROCESS_ABORT, /* 中止 */
+    PROCESS_TERMINATED, /* 终止 */
 } PROCESS_STATUS;
 
 typedef enum __THREAD_STATUS
@@ -23,27 +23,44 @@ typedef enum __THREAD_STATUS
 
 typedef LPVOID LPTHREAD_START_ROUTINE;
 
-// typedef struct __ProcessControlBlock
-// {
+/* typedef struct __ProcessControlBlock */
+/* { */
 
-// } ProcessControlBlock, *LPProcessControlBlock;
+/* } ProcessControlBlock, *LPProcessControlBlock; */
 
 
 typedef struct __KernelThreadContext
 {
-    DWORD_PTR dwlpEBX, dwlpESI, dwlpEDI, dwlpEBP, dwlpEIP; // EAX ECX EDX 为 scrach register
+    DWORD_PTR dwlpEBX, dwlpESI, dwlpEDI, dwlpEBP, dwlpEIP; /* EAX ECX EDX 为 scrach register */
     
 } KernelThreadContext, LPKernelThreadContext;
 
 typedef struct __ThreadControlBlock
 {
-    QWORD qwThreadId; // 线程 Id
-    LPVOID lpThreadStack; // 线程使用的堆栈
-    DWORD dwStackSize; // 线程堆栈大小
-    THREAD_STATUS threadStatus; // 线程状态
-    DWORD_PTR dwlpStartAddress; // 线程入口地址
+    QWORD qwThreadId; /* 线程 Id */
+    LPVOID lpThreadStack; /* 线程使用的堆栈 */
+    DWORD dwStackSize; /* 线程堆栈大小 */
+    THREAD_STATUS threadStatus; /* 线程状态 */
+    DWORD_PTR dwlpStartAddress; /* 线程入口地址 */
 } ThreadControlBlock, *LPThreadControlBlock;
 
-
+typedef struct __TaskStateSegment
+{
+    DWORD dwPreviousTasklink; /* 上一项任务的段选择子 */
+    DWORD dwRing0ESP;
+    DWORD dwRing0StaskSegment;
+    DWORD dwRing1ESP;
+    DWORD dwRing1StackSegment;
+    DWORD dwRing2ESP;
+    DWORD dwRing2StackSegment;
+    DWORD dwCR3;
+    DWORD dwEIP;
+    DWORD dwEFLAGS;
+    DWORD dwEAX, dwECX, dwEDX, dwEBX, dwESP, dwEBP, dwESI, dwEDI;
+    DWORD dwES, dwCS, dwSS, dwDS, dwFS, dwGS;
+    DWORD dwLDTSegmentSelector;
+    WORD wDebugTrap;
+    WORD wIOMapBaseAddress;
+} TaskStateSegment, LPTaskStateSegment;
 
 HANDLE CreateKernelThread(DWORD dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress, LPVOID lpParameter, DWORD dwCreationFlags, LPVOID lpThreadId);

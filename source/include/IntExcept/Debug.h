@@ -6,7 +6,7 @@ void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsConditio
 
 #ifndef __SIMPLEOS_KERNEL_RELEASE__
 #define KERNEL_ASSERT(CONDITION) \
-    if (!(CONDITION)) KERNEL_PANIC(#CONDITION); // 条件不满足，触发 panic
+    if (!(CONDITION)) KERNEL_PANIC(#CONDITION); /* 条件不满足，触发 panic */
 #else
 #define KERNEL_ASSERT(CONDITION) /* do nothing */
 #endif

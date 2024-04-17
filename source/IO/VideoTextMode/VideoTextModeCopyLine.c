@@ -9,8 +9,8 @@
 */
 inline void __cdecl VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
 {
-    dwDstLine *= 80; // 每行 80 字节
-    dwSrcLine *= 80; // 每行 80 字节
+    dwDstLine *= 80; /* 每行 80 字节 */
+    dwSrcLine *= 80; /* 每行 80 字节 */
     for (int _ = 0; _ < 80; _ ++)
     {
         g_VideoTextModeMemory[dwDstLine + _] = g_VideoTextModeMemory[dwSrcLine + _];

@@ -26,7 +26,7 @@ void __cdecl InstallIDT(void);
 void IntExceptRoutine(IntExceptContext int_except_context)
 {
     VideoTextModePrintFormatted("IntExcept 0x%x.\r\n", VIDEO_TEXT_MODE_FOREGROUND_MAGENTA | VIDEO_TEXT_MODE_FOREGROUND_BRIGHT | VIDEO_TEXT_MODE_BACKGROUND_BLACK, int_except_context.dwVector);
-    if (int_except_context.dwVector == 0xE) // 缺页中断
+    if (int_except_context.dwVector == 0xE) /* 缺页中断 */
     {
         DWORD dwStatus = PageFaultHandler(0);
         KERNEL_ASSERT(dwStatus == MEMORY_ALLOCATE_SUCCESS);
@@ -39,16 +39,16 @@ void __cdecl InitializePIC(void)
 #ifdef _8259A_
     /* 初始化主片 */
     __outbyte(PIC_MASTER_CTRL_PORT, 0x11);
-    __outbyte(PIC_MASTER_DATA_PORT, 0x20); // 0x20 ~ 0x27
-    __outbyte(PIC_MASTER_DATA_PORT, 0x04); // IRQ2 接 slave
-    __outbyte(PIC_MASTER_DATA_PORT, 0x01); //EOI
+    __outbyte(PIC_MASTER_DATA_PORT, 0x20); /* 0x20 ~ 0x27 */
+    __outbyte(PIC_MASTER_DATA_PORT, 0x04); /* IRQ2 接 slave */
+    __outbyte(PIC_MASTER_DATA_PORT, 0x01); /* EOI */
     /* 初始化从片 */
     __outbyte(PIC_SLAVE_CTRL_PORT, 0x11);
     __outbyte(PIC_SLAVE_DATA_PORT, 0x28);
-    __outbyte(PIC_SLAVE_DATA_PORT, 0x02); // 连接到主片的 IRQ2
-    __outbyte(PIC_SLAVE_DATA_PORT, 0x01); //EOI
+    __outbyte(PIC_SLAVE_DATA_PORT, 0x02); /* 连接到主片的 IRQ2 */
+    __outbyte(PIC_SLAVE_DATA_PORT, 0x01); /* EOI */
 
-    __outbyte(PIC_MASTER_DATA_PORT, 0xFE); // 打开时钟中断
+    __outbyte(PIC_MASTER_DATA_PORT, 0xFE); /* 打开时钟中断 */
     __outbyte(PIC_SLAVE_DATA_PORT, 0xFF);
 #endif
     VideoTextModePutString("[OK] Successfully initialize PIC.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
@@ -77,16 +77,16 @@ void __cdecl FillIDT(IntGateDescriptor* lpIDT, DWORD dwAvl, LPCVOID* lpProcAddr,
 * @param dwCnt IDT 中的表项数
 * @return void
 */
-//  [47:16]       [15:0]
-// IDT base   limit (in bytes)
+/* [47:16]       [15:0] */
+/* IDT base   limit (in bytes) */
 void __cdecl LoadIDT(const IntGateDescriptor* lpIDT, DWORD dwCnt)
 {
-    QWORD qwIDTR = (QWORD)((dwCnt << 3)  - 1) | ((QWORD)(lpIDT) << 16); // 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放
-    // __asm__(
-    //     "lidt %[qwIDTR]"
-    //     :
-    //     : [qwIDTR] "m" (qwIDTR)
-    //     ); // lidt [qwIDTR]
+    QWORD qwIDTR = (QWORD)((dwCnt << 3)  - 1) | ((QWORD)(lpIDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */
+    /* __asm__( */
+    /* "lidt %[qwIDTR]" */
+    /* : */
+    /* : [qwIDTR] "m" (qwIDTR) */
+    /* ); // lidt [qwIDTR] */
     __asm
     {
         lidt qwIDTR
@@ -97,8 +97,8 @@ void __cdecl LoadIDT(const IntGateDescriptor* lpIDT, DWORD dwCnt)
 
 void __cdecl InstallIDT(void)
 {
-    InitializePIC(); // 初始化 PIC
-    InitializePIT(); // 初始化 PIT
+    InitializePIC(); /* 初始化 PIC */
+    InitializePIT(); /* 初始化 PIT */
     FillIDT(g_IDT, IDT_COUNT, g_alpIntExceptProc, g_dwIntExceptProcCnt);
     LoadIDT(g_IDT, g_dwIntExceptProcCnt);
 }

@@ -4,7 +4,7 @@ typedef int BOOL;
 #define TRUE (1)
 #define FALSE (0)
 
-#ifndef __cplusplus // 防止使用 C++ 编译器编译出错
+#ifndef __cplusplus /* 防止使用 C++ 编译器编译出错 */
 typedef BOOL bool;
 #define true TRUE
 #define false FALSE

@@ -8,8 +8,8 @@
 */
 inline void __cdecl VideoTextModeClearLine(DWORD dwStart, DWORD dwcLines)
 {
-    dwStart *= 80; // 每行 80 字，乘以 80 得到起始的字
-    DWORD dwEnd = dwStart + dwcLines * 80; // 结束位置的后一个字符
+    dwStart *= 80; /* 每行 80 字，乘以 80 得到起始的字 */
+    DWORD dwEnd = dwStart + dwcLines * 80; /* 结束位置的后一个字符 */
     while (dwStart < dwEnd)
     {
         g_VideoTextModeMemory[dwStart++] = 0;

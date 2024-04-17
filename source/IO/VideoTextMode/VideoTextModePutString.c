@@ -12,7 +12,7 @@ int __cdecl VideoTextModePutString(LPCSTR lpcstr, int nColor)
     LPCSTR lpcsBegin = lpcstr;
     while (*lpcstr != 0)
     {
-        VideoTextModePutCharWithAttr((int)*lpcstr & 0x00FF | (nColor << 8)); // 颜色部分清零后设定为指定颜色
+        VideoTextModePutCharWithAttr((int)*lpcstr & 0x00FF | (nColor << 8)); /* 颜色部分清零后设定为指定颜色 */
         lpcstr++;
     }
     return lpcstr - lpcsBegin;

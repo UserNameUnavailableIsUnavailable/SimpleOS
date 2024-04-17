@@ -10,9 +10,9 @@
 void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap)
 {
     VideoTextModePrintFormatted("Detecting Available Memory Space.\r\n", VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_GREEN);
-    while (lpMemoryAddressMap->dwLengthLow != 0) // 有效的 ARDS
+    while (lpMemoryAddressMap->dwLengthLow != 0) /* 有效的 ARDS */
     {
-        if (lpMemoryAddressMap->dwType == 1) // 可用内存
+        if (lpMemoryAddressMap->dwType == 1) /* 可用内存 */
         {
             VideoTextModePrintFormatted(
                 "0x%x ~ 0x%x, %s\r\n", VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_BLUE,
