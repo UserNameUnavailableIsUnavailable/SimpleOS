@@ -1,4 +1,4 @@
-#include <Memory/PrimitiveMemoryManagement.h>
+#include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
 #include <IO/VideoTextMode.h>
 #include <Utility/string.h>

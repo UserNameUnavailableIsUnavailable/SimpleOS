@@ -1,5 +1,5 @@
 #include <ProcessThread/ProcessThread.h>
-HANDLE CreateKernelThread(
+LPThreadControlBlock CreateKernelThread(
     DWORD dwStackSize,
     LPTHREAD_START_ROUTINE lpStartAddress,
     LPVOID lpParameter,

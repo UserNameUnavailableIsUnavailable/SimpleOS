@@ -1,4 +1,3 @@
-SUBMODULE := Clock
 C_UNITS := Clock
 ASM_UNITS := 
 

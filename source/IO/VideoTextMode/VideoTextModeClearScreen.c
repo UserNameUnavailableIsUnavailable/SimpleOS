@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/Paging.h>
+#include <Memory/Primitive.h>
 
 /*
 @brief 将整个显存文本段清零

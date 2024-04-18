@@ -1,4 +1,3 @@
-SUBMODULE := SimpleMain
 C_UNITS := SimpleMain
 ASM_UNITS :=
 

@@ -21,7 +21,7 @@ typedef enum __THREAD_STATUS
     THREAD_JOINED
 } THREAD_STATUS;
 
-typedef LPVOID LPTHREAD_START_ROUTINE;
+typedef LPVOID LPTHREAD_START_ROUTINE; /* 线程入口地址 */
 
 /* typedef struct __ProcessControlBlock */
 /* { */
@@ -63,4 +63,4 @@ typedef struct __TaskStateSegment
     WORD wIOMapBaseAddress;
 } TaskStateSegment, LPTaskStateSegment;
 
-HANDLE CreateKernelThread(DWORD dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress, LPVOID lpParameter, DWORD dwCreationFlags, LPVOID lpThreadId);
+LPThreadControlBlock CreateKernelThread(DWORD dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress, LPVOID lpParameter, DWORD dwCreationFlags, LPVOID lpThreadId);

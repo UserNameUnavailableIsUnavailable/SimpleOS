@@ -1,5 +1,4 @@
-#include <Memory/PrimitiveMemoryManagement.h>
-#include <Memory/AdvancedMemoryManagement.h>
+#include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
 #include <Utility/string.h>
 #include <Utility/intrinsic.h>

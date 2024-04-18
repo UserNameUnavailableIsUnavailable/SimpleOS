@@ -29,39 +29,41 @@
 #define SEGMENT_DESCRIPTOR_DEFAULT32_BIG  (0b1 << 54) 
 /* G Flag (4 KiB Granularity if set) */
 #define SEGMENT_DESCRIPTOR_4KiB_GRANULARITY  (0b1 << 55)
-
-typedef struct
-{    
-    WORD wLimit;
-    DWORD dwBase;
-    BYTE bType;
-    BYTE bFlag_S;
-    BYTE bDPL;
-    BYTE bFlag_P;
-    BYTE bFlag_L;
-    BYTE bFlag_DB; 
-    BYTE bFlag_G;
-    BYTE bAVL;
-} SegmentDescriptor, *PSegmentDescriptor;
-
-#define MakeSegmentDescriptor(wLimit, dwBase, bType, bFlag_S, bDPL, bFlag_P, bAVL, bFlag_DB, bFlag_G) \
+/*
+@brief 创建段描述符
+@param LIMIT 段界限
+@param BASE 段基址
+@param TYPE 类型
+@param S 系统位
+@param DPL 描述符特权级
+@param P 有效位
+@param AVL 可用位
+@param DB 默认操作数大小/栈指针大小/上边界大小控制位
+@param G 粒度
+*/
+#define MakeSegmentDescriptor(LIMIT, BASE, TYPE, S, DPL, \
+    P, AVL, L, DB, G) \
 ( \
-        ((QWORD)wLimit & 0xFFFFu) | /* [15:00] */ \
-        ((QWORD)(dwBase & 0xFFFFFFu) << 16) | /* [39:16] */\
-        ((QWORD)bType << 40) | /*  [43:40] */ \
-        ((QWORD)bFlag_S << 44) |   /* [44] */ \
-        ((QWORD)bDPL << 45) | /* [46:45] */ \
-        ((QWORD)bFlag_P << 47) | /* [47] */ \
-        ((QWORD)(wLimit & 0xFu) << 48) | /* [51:48] */ \
-        ((QWORD)bAVL << 52) | /* [52] */ \
-        ((QWORD)bFlag_L << 53) | /* [53] */ \
-        ((QWORD)bFlag_DB << 54) | /* [54] */ \
-        ((QWORD)bFlag_G << 55) | /* [55] */ \
-        ((QWORD)(dwBase & 0xFF000000) << 56) /* [63:56] */ \
+        ((QWORD)LIMIT & 0xFFFFu) | /* [15:00] */ \
+        ((QWORD)(BASE & 0xFFFFFFu) << 16) | /* [39:16] */\
+        ((QWORD)TYPE << 40) | /*  [43:40] */ \
+        ((QWORD)S << 44) |   /* [44] */ \
+        ((QWORD)DPL << 45) | /* [46:45] */ \
+        ((QWORD)P << 47) | /* [47] */ \
+        ((QWORD)(LIMIT & 0xFu) << 48) | /* [51:48] */ \
+        ((QWORD)AVL << 52) | /* [52] */ \
+        ((QWORD)L << 53) | /* [53] */ \
+        ((QWORD)DB << 54) | /* [54] */ \
+        ((QWORD)G << 55) | /* [55] */ \
+        ((QWORD)(BASE & 0xFF000000) << 56) /* [63:56] */ \
 )
-
-#define MakeSegmentSelector(bRPL, bFlag_TI, wIndex) (((WORD)wIndex << 3) | ((WORD)bFlag_TI << 2) | ((WORD)bRPL))
-
+/*
+@brief 构造段选择子
+@param RPL 请求特权级
+@param TI LDT 有效位
+@param INDEX 描述符索引
+*/
+#define MakeSegmentSelector(RPL, TI, INDEX) ((INDEX<< 3) | (TI << 2) | (RPL))
 /* 段选择子 */
 #define SEGMENT_CODE  (WORD)(0x1 << 3)
 #define SEGMENT_DATA  (WORD)(0x2 << 3)

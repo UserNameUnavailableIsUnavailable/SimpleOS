@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/Paging.h>
+#include <Memory/Primitive.h>
 
 /*
 @brief 打印自带颜色属性的字符

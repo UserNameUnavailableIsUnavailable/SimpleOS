@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/Paging.h>
+#include <Memory/Primitive.h>
 
 /* 
 @brief 复制一行到指定位置
@@ -7,7 +7,7 @@
 @param dwSrcLine 被复制的行
 @return void
 */
-inline void __cdecl VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
+void __cdecl VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
 {
     dwDstLine *= 80; /* 每行 80 字节 */
     dwSrcLine *= 80; /* 每行 80 字节 */

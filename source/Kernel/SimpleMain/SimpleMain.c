@@ -1,8 +1,8 @@
 #include <IO/VideoTextMode.h>
 #include <IntExcept/IntExcept.h>
 #include <IntExcept/Debug.h>
-#include <Memory/PrimitiveMemoryManagement.h>
-#include <Memory/AdvancedMemoryManagement.h>
+#include <Memory/Paging.h>
+#include <Memory/Heap.h>
 #include <Utility/string.h>
 
 int SimpleMain(void)
@@ -13,14 +13,15 @@ int SimpleMain(void)
     InstallIDT();
     QueryMemoryInfo(g_MemoryAddressMap);
     CreatePrimitiveMemoryPool(g_MemoryAddressMap);
-    LPBYTE lpPage;
-    DWORD dwStatus = AllocatePageForKernel(100, PTE_WRITEABLE, &lpPage); /* 注意是指针的指针 */
-    KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS);
+    // LPBYTE lpPage;
+    // DWORD dwStatus = AllocatePageForKernel(100, PTE_WRITEABLE, (LPVOID)&lpPage); /* 注意是指针的指针 */
+    // KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS);
+    InitializeHeapForKernel();
     /* DWORD dwStatus = AllocateFrame((DWORD_PTR)lpPage, PTE_WRITEABLE); */
-    memcpy(lpPage, "Hello, world!", strlen("Hello, world!"));
-    memcpy(lpPage + 4096 * 99, "Second Page", strlen("Second Page"));
-    VideoTextModePrintFormatted("[OK] New page allocated 0x%x.\r\n", VIDEO_TEXT_MODE_COLOR_OK, (DWORD)lpPage);
-    VideoTextModePrintFormatted("[INFO] Writes \"%s\" to new page.\r\n", VIDEO_TEXT_MODE_COLOR_INFO, lpPage);
+    // memcpy(lpPage, "Hello, world!", strlen("Hello, world!"));
+    // memcpy(lpPage + 4096 * 99, "Second Page", strlen("Second Page"));
+    // VideoTextModePrintFormatted("[OK] New page allocated 0x%x.\r\n", VIDEO_TEXT_MODE_COLOR_OK, (DWORD)lpPage);
+    // VideoTextModePrintFormatted("[INFO] Writes \"%s\" to new page.\r\n", VIDEO_TEXT_MODE_COLOR_INFO, lpPage);
     /* DWORD dwBitOffset; */
     /* for (int i = 0; i < 514; i++) */
     /* { */

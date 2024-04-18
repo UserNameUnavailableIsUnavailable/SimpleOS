@@ -4,12 +4,12 @@
 #include <Utility/intrinsic.h>
 #include <IntExcept/IntExcept.h>
 #include <IntExcept/Debug.h>
-#include <IO/VideoTextMode.h>
-#include <Memory/Segment.h>
 #include <IntExcept/PIC.h>
 #include <IntExcept/Clock.h>
 #include <IntExcept/Debug.h>
-#include <Memory/AdvancedMemoryManagement.h>
+#include <IO/VideoTextMode.h>
+#include <Memory/Segmentation.h>
+#include <Memory/Paging.h>
 
 extern const DWORD g_dwIntExceptProcCnt;
 extern LPCVOID* const g_alpIntExceptProc;

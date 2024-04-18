@@ -1,5 +1,4 @@
 #include <Memory/Paging.h>
-#include <Memory/PrimitiveMemoryManagement.h>
 
 /*
 @brief 回收物理页框
