@@ -11,6 +11,6 @@
 #define PIT_COUNTER0_RW_MODE ((BYTE)(0b11 << 4)) /* 锁存器读写方式 */
 #define PIT_COUNTER0_MODE ((BYTE)(0b10 << 1)) /* 比率发生 */
 
-#define PIT_BCD (1) /* 使用 BCD 码（默认为二进制） */
+#define PIT_BCD (1) /* 使用 BCD 码（默认为二进制） */ 
 #endif
 void InitializePIT(void);

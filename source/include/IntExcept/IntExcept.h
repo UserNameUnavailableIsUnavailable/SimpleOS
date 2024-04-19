@@ -39,4 +39,4 @@ typedef struct
 
 
 void IntExceptRoutine(IntExceptContext int_except_context);
-void __cdecl InstallIDT(void);
+void InstallIDT(void);

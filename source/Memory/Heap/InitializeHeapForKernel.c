@@ -10,31 +10,28 @@ DWORD InitializeHeapForKernel()
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
     LPVOID lpArena;
     /* 16 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[0], 16, (LPVOID)lpArena);
+    g_lpKernelHeap[0].wszUnit=16;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 32 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[1], 32, (LPVOID)lpArena);
+    g_lpKernelHeap[1].wszUnit=32;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 64 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[2], 64, (LPVOID)lpArena);
+    g_lpKernelHeap[2].wszUnit=64;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 128 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[3], 128, (LPVOID)lpArena);
+    g_lpKernelHeap[3].wszUnit=128;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 256 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[4], 256, (LPVOID)lpArena);
+    g_lpKernelHeap[4].wszUnit=256;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 512 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[5], 512, (LPVOID)lpArena);
+    g_lpKernelHeap[5].wszUnit=512;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 1024 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[6], 1024, (LPVOID)lpArena);
+    g_lpKernelHeap[6].wszUnit=1024;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     /* 2048 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[7], 2048, (LPVOID)lpArena);
-    /* 4096 B Unit Arena */
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpArena);
-    InitializeArena(&g_lpKernelHeap[7], 4096, (LPVOID)lpArena);
+    g_lpKernelHeap[7].wszUnit=2048;
+    InitializeKernelArena(&g_lpKernelHeap[0]);
     return 0;
 }

@@ -136,3 +136,37 @@ static inline void __sidt(LPVOID lpIDTR)
         sidt [eax]
     }
 }
+
+static inline BYTE __bsr(DWORD dwNumber)
+{
+    __asm bsr eax, dwNumber
+}
+
+static inline BYTE __bsf(DWORD dwNumber)
+{
+    __asm bsf eax, dwNumber
+}
+
+static inline BYTE __popcnt(DWORD dwNumber)
+{
+    // __asm
+    // {
+    //     popcnt eax, dwNumber
+    // }
+    /* 很不幸，popcnt 属于 SSE 指令集，80386 无法使用，只能手动实现 */
+    __asm
+    {
+         xor eax, eax
+        mov edx, dwNumber
+    count:
+        test edx, 0xFFFFFFFF // while edx != 0，一直右移到 edx 变成 0
+        jz end
+        shr edx, 1 // 右移 1 位，CF 存放移出的位
+        jc increment // 移出的位为 1
+        jmp count
+    increment:
+        inc eax
+        jmp count // 继续数
+    end:       
+    }
+}

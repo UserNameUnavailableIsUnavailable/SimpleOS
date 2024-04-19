@@ -17,6 +17,17 @@ int SimpleMain(void)
     // DWORD dwStatus = AllocatePageForKernel(100, PTE_WRITEABLE, (LPVOID)&lpPage); /* 注意是指针的指针 */
     // KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS);
     InitializeHeapForKernel();
+    VideoTextModePrintFormatted("Try to allocate two pages of memory in kernel's heap.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    LPBYTE lpByte1 = KernelHeapAllocate(g_lpKernelHeap, 0, 16);
+    LPBYTE lpByte2 = KernelHeapAllocate(g_lpKernelHeap, 0, 257);
+    LPBYTE lpByte3 = KernelHeapAllocate(g_lpKernelHeap, 0, 16);
+    LPBYTE lpByte4 = KernelHeapAllocate(g_lpKernelHeap, 0, 16);
+    LPBYTE lpByte5 = KernelHeapAllocate(g_lpKernelHeap, 0, 8192);
+    KernelHeapFree(g_lpKernelHeap, lpByte1);
+    KernelHeapFree(g_lpKernelHeap, lpByte2);
+    KernelHeapFree(g_lpKernelHeap, lpByte3);
+    KernelHeapFree(g_lpKernelHeap, lpByte4);
+    KernelHeapFree(g_lpKernelHeap, lpByte5);
     /* DWORD dwStatus = AllocateFrame((DWORD_PTR)lpPage, PTE_WRITEABLE); */
     // memcpy(lpPage, "Hello, world!", strlen("Hello, world!"));
     // memcpy(lpPage + 4096 * 99, "Second Page", strlen("Second Page"));

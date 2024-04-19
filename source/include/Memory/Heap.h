@@ -11,7 +11,7 @@ typedef struct __ArenaDescriptor
     WORD wszUnit; /* 基本分配单元大小，必须大于等于 16 且为 2 的整数次幂 */
     WORD wcAvailable; /* 对于 Small Arena，指示 Arena 中可用的单元数量；对于 Big Arena，此项存放位图 */
     LPVOID lpArena; /* 指向 Arena 的指针 */
-} ArenaDescriptor, *LPArenaDescriptor, *LPArenaDescriptorTable;
+} ArenaDescriptor, *LPArenaDescriptor, *LPArenaDescriptorTable, *LPHeap;
 
 #define ARENA_NONE (0) /* wszUnit 为此值表示当前描述符不指向任何内容 */
 #define ARENA_MORE (1) /* wszUnit 为此值表示当前描述符指向描述符表 */
@@ -23,9 +23,29 @@ typedef struct __ArenaDescriptor
 #define ARENA128_BITMAP_SIZE (4) /* 4 B 位图 */
 /* 256 B 及以上属于 Big Arena，位图恰好能够被 wcAvailable 容纳 */
 
+/*
+@brief 获取不同单位的 Arena 对应的位图大小
+@param UNIT_SIZE_IN_BYTES 单位大小，以字节为单位
+@return Arena 位图大小，以 DWORD 为单位，不足 1 个 DWORD 的情况返回 0
+@note 对于 Arena 大于等于 256 B 的情况，需要将 ArenaDescriptor 中的 wcAvailable 字段存放在 DWORD 变量中调用
+    AquireAvailableBit，然后视情况更新 wcAvailable 字段
+*/
+#define ARENA_BITMAP_SIZE_IN_DWORD(UNIT_SIZE_IN_BYTES) \
+(\
+    UNIT_SIZE_IN_BYTES == 16 ? ARENA16_BITMAP_SIZE / sizeof(DWORD) : \
+    UNIT_SIZE_IN_BYTES == 32 ? ARENA32_BITMAP_SIZE / sizeof(DWORD): \
+    UNIT_SIZE_IN_BYTES == 64 ? ARENA64_BITMAP_SIZE / sizeof(DWORD):\
+    UNIT_SIZE_IN_BYTES == 128 ? ARENA128_BITMAP_SIZE / sizeof(DWORD):\
+    UNIT_SIZE_IN_BYTES == 256 ? 2 / sizeof(DWORD):\
+    1 /sizeof(DWORD) /* 256 B 以上单位的 Arena 位图需要单独处理，按照 DWORD 对齐后使用 AquireAvailableBit */ \
+)
+
+
 #define HEAP_INITIALIZE_SUCCESS (0)
 #define HEAP_INITIALIZE_INVALID_PARAM (1)
 
 extern LPArenaDescriptorTable g_lpKernelHeap; /* 内核堆 */
-DWORD InitializeArena(LPArenaDescriptor lpArenaDescriptor, WORD wUnit, LPVOID lpArena);
+DWORD InitializeKernelArena(LPArenaDescriptor lpArenaDescriptor);
 DWORD InitializeHeapForKernel();
+LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes);
+DWORD KernelHeapFree(LPHeap lpHeap, LPVOID lpAddress);
