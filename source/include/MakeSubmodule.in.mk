@@ -1,6 +1,6 @@
 # 通用构建规则
 # -fasm-blocks 允许使用 MSVC 内联汇编格式
-CLANG_FLAGS := --verbose -g3 -c -m32 --no-standard-libraries --target=i386-pc-linux-gnu-elf -I $(SOURCE)/include -fasm-blocks -fms-extensions
+CLANG_FLAGS := --verbose $(OPTIMIZATION) -c -m32 --no-standard-libraries --target=i386-pc-linux-gnu-elf -I $(SOURCE)/include -fasm-blocks -fms-extensions
 NASM_FLAGS := -f elf32 -I $(SOURCE)/include
 # --relocatable 使用部分链接方式
 LLD_FLAGS := --verbose --relocatable -m elf_i386

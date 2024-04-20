@@ -153,7 +153,8 @@ static inline BYTE __popcnt(DWORD dwNumber)
     // {
     //     popcnt eax, dwNumber
     // }
-    /* 很不幸，popcnt 属于 SSE 指令集，80386 无法使用，只能手动实现 */
+
+    /* popcnt 属于 SSE 指令集，i386 无法使用，只能才用以下方式替代 */
     __asm
     {
          xor eax, eax

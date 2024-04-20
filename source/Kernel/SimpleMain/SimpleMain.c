@@ -4,20 +4,10 @@
 #include <Memory/Paging.h>
 #include <Memory/Heap.h>
 #include <Utility/string.h>
-
+#include <Kernel/KernelInitialize.h>
 int SimpleMain(void)
 {
-    VideoTextModeClearScreen();
-    VideoTextModePutString("[INFO] Welcome to SimpleOS world!\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
-    VideoTextModePutString("[INFO] Start initializing the KERNEL.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
-    InstallIDT();
-    QueryMemoryInfo(g_MemoryAddressMap);
-    CreatePrimitiveMemoryPool(g_MemoryAddressMap);
-    // LPBYTE lpPage;
-    // DWORD dwStatus = AllocatePageForKernel(100, PTE_WRITEABLE, (LPVOID)&lpPage); /* 注意是指针的指针 */
-    // KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS);
-    InitializeHeapForKernel();
-    VideoTextModePrintFormatted("Try to allocate two pages of memory in kernel's heap.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    KernelInitialize(); /* 初始化内核 */
     LPBYTE lpByte1 = KernelHeapAllocate(g_lpKernelHeap, 0, 16);
     LPBYTE lpByte2 = KernelHeapAllocate(g_lpKernelHeap, 0, 257);
     LPBYTE lpByte3 = KernelHeapAllocate(g_lpKernelHeap, 0, 16);

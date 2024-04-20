@@ -224,6 +224,11 @@ Boot.Loader.PagingEnable.OK:
     push eax
     call VideoTextModePositionCursor
     add esp, 4
+; 允许 MMX 指令集
+Boot.Loader.EnableFeatureExtensions:
+    mov eax, cr4
+    or eax, 0x600
+    mov cr4, eax
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 bits 32
 Boot.Loader.LoadKernel:
@@ -251,8 +256,14 @@ Boot.Loader.ResolveKernel:
     push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
     call Boot.ProtectedModeUtility.ResolveELF32 ; 解析内核文件，重定位到正确位置
     mov esp, 0xC010_0000 ; (768, 200, 0)
+    ; 为内核初始化所有通用寄存器
     mov ebp, esp
-    jmp eax ; 内核代码
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    jmp eax ; 跳转到内核代码执行
 Boot.Loader.EnterProtectedMode.OK_MSG:
     db "[OK] Successfully enter into protected mode.", 0x00
 Boot.Loader.Page.OK_MSG:
