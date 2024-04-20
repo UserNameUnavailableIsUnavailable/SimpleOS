@@ -224,11 +224,11 @@ Boot.Loader.PagingEnable.OK:
     push eax
     call VideoTextModePositionCursor
     add esp, 4
-; 允许 MMX 指令集
-Boot.Loader.EnableFeatureExtensions:
-    mov eax, cr4
-    or eax, 0x600
-    mov cr4, eax
+; 允许扩展指令集
+; Boot.Loader.EnableFeatureExtensions:
+;     mov eax, cr4
+;     or eax, 0x600
+;     mov cr4, eax
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 bits 32
 Boot.Loader.LoadKernel:

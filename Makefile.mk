@@ -13,7 +13,7 @@ else
 	export NASM := nasm
 endif
 # export OPTIMIZATION := -g3
-export OPTIMIZATION := -O3
+export OPTIMIZATION := -O3 # -mno-mmx -mno-sse -mno-sse2
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台
