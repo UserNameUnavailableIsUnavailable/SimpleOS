@@ -53,7 +53,7 @@ OS_MODULES :=  IO Kernel Utility IntExcept Memory
 # 所有模块
 MODULES := Boot $(OS_MODULES)
 # 操作系统待链接的目标文件
-OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES))) $(addprefix $(BUILD)/, KernelStructuresFromLoader.ld)
+OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块

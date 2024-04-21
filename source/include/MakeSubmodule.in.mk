@@ -6,12 +6,10 @@ CLANG_C_MACROS := $(addprefix -D, $(C_MACROS))
 NASM_FLAGS := -f elf32 -I $(SOURCE)/include
 # --relocatable 使用部分链接方式
 LLD_FLAGS := --verbose --relocatable -m elf_i386
-
-OBJECTS := $(addsuffix .c~, $(C_UNITS)) $(addsuffix .asm~, $(ASM_UNITS))
+OBJECTS += $(addsuffix .c~, $(C_UNITS)) $(addsuffix .asm~, $(ASM_UNITS))
 VPATH := $(_BUILD)
-
 all: $(OBJECTS)
-	$(LLD) $(LLD_FLAGS) -o $(BUILD)/$(MODULE)/$(SUBMODULE).obj $(addprefix $(BUILD)/$(MODULE)/, $(OBJECTS)) 
+	$(LLD) $(LLD_FLAGS) -o $(BUILD)/$(MODULE)/$(SUBMODULE).obj $(addprefix $(BUILD)/$(MODULE)/, $(OBJECTS))
 %.c~: %.c
 	$(CLANG) $(CLANG_C_MACROS) $(CLANG_FLAGS) -o $(BUILD)/$(MODULE)/$@ $(SOURCE)/$(MODULE)/$(SUBMODULE)/$<
 %.asm~: %.asm

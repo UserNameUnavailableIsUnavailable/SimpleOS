@@ -100,7 +100,7 @@ static void InitializeHeapForKernel(void)
 */
 static void InitializeInteruptDescriptorTable(void)
 {
-    for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(IntGateDescriptor); i++)
+    for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
     {
         g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SEGMENT_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
     }
