@@ -4,8 +4,8 @@
 
 /*
 @brief 创建页表
-@param dwPDEIndex 缺失页表对应的 PDE 表项
-@param dwControlBits PDE 控制位
+@param `dwPDEIndex` 缺失页表对应的 PDE 表项
+@param `dwControlBits` PDE 控制位
 @return 分配页面状态码
 */
 

@@ -3,9 +3,9 @@
 
 /*
 @brief 为内核分配虚拟页面
-@param ncPages 需要的虚拟页面数量
-@param dwAttributeBits 虚拟页面属性位
-@param lpSave 起始虚拟地址保存到此处
+@param `ncPages` 需要的虚拟页面数量
+@param `dwAttributeBits` 虚拟页面属性位
+@param `lpSave` 起始虚拟地址保存到此处
 @return 状态码
 @note PTE 第 9 位置为 1，P 位置 0
 */

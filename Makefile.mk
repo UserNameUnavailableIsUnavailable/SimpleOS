@@ -12,8 +12,8 @@ else
 	export LLD := ld.lld
 	export NASM := nasm
 endif
-# export OPTIMIZATION := -g3
-export OPTIMIZATION := -O3 # -mno-mmx -mno-sse -mno-sse2
+export OPTIMIZATION := -g3
+# export OPTIMIZATION := -O3
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台

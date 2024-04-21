@@ -1,6 +1,6 @@
 #pragma once
 #include <SimpleDef.h>
-
+typedef QWORD GlobalDescriptor;
 /* Segment Descriptor */
 /* // 平坦模型，地址从0开始 */
 #define SEGMENT_DESCRITOR_BASE  (0)
@@ -31,15 +31,15 @@
 #define SEGMENT_DESCRIPTOR_4KiB_GRANULARITY  (0b1 << 55)
 /*
 @brief 创建段描述符
-@param LIMIT 段界限
-@param BASE 段基址
-@param TYPE 类型
-@param S 系统位
-@param DPL 描述符特权级
-@param P 有效位
-@param AVL 可用位
-@param DB 默认操作数大小/栈指针大小/上边界大小控制位
-@param G 粒度
+@param `LIMIT` 段界限
+@param `BASE` 段基址
+@param `TYPE` 类型
+@param `S` 系统位
+@param `DPL` 描述符特权级
+@param `P` 有效位
+@param `AVL` 可用位
+@param `DB` 默认操作数大小/栈指针大小/上边界大小控制位
+@param `G` 粒度
 */
 #define MakeSegmentDescriptor(LIMIT, BASE, TYPE, S, DPL, \
     P, AVL, L, DB, G) \
@@ -59,9 +59,9 @@
 )
 /*
 @brief 构造段选择子
-@param RPL 请求特权级
-@param TI LDT 有效位
-@param INDEX 描述符索引
+@param `RPL` 请求特权级
+@param `TI` LDT 有效位
+@param `INDEX` 描述符索引
 */
 #define MakeSegmentSelector(RPL, TI, INDEX) ((INDEX<< 3) | (TI << 2) | (RPL))
 /* 段选择子 */

@@ -1,4 +1,3 @@
-C_UNITS := Clock
-ASM_UNITS := 
+C_UNITS := GlobalData
 
 include $(SOURCE)/include/MakeSubmodule.in.mk

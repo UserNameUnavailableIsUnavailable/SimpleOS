@@ -5,7 +5,7 @@
 
 /*
 @brief 处理缺页故障
-@dwPrivilegeLevel 缺页故障发生的特权级
+@param `dwPrivilegeLevel` 缺页故障发生的特权级
 @return 状态码
 */
 DWORD HandlePageFault(DWORD dwPrivilegeLevel)

@@ -4,8 +4,8 @@
 
 /*
 @brief 回收页面和分配的页框（若有）
-@param lpVirtualPage 虚拟页面地址，忽略末尾 12 位
-@param dwCount 连续释放的页面数量
+@param `lpVirtualPage` 虚拟页面地址，忽略末尾 12 位
+@param `dwCount` 连续释放的页面数量
 @return 状态码
 */
 DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount)

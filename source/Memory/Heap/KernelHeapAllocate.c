@@ -1,16 +1,19 @@
+#include <Utility/string.h>
 #include <Memory/Heap.h>
 #include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
 #include <Utility/intrinsic.h>
 /*
 @brief 在堆中分配内存空间
-@param lpHeap 指向堆描述符表的指针
-@param dwFlags 选项
-@param dwBytes 需要分配的字节数
+@param `lpHeap` 指向堆描述符表的指针
+@param `dwFlags` 选项
+@param `dwBytes` 需要分配的字节数
+@return 堆内存块地址
 */
 LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
 {
     BYTE bPower;
+
     if (dwBytes == 0) dwBytes = 16;
     __asm
     {
@@ -129,6 +132,11 @@ LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dw
             }
             i++;
         }
+    }
+    /* 根据 dwFlags 对分配得到的堆进行相应处理 */
+    if (dwFlags == HEAP_ZERO_MEMORY)
+    {
+        memset(lpRet, 0, dwBytes);
     }
     return lpRet;
 }

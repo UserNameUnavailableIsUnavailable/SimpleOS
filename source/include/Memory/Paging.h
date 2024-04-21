@@ -62,7 +62,7 @@ extern PageTableEntry g_UserPageTable[USER_PAGE_TABLE_ENTRY_COUNT]; /* 用户页
 extern PageTableEntry g_KernelPageTable[KERNEL_PAGE_TABLE_ENTRY_COUNT]; /* 内核页表 */
 #define PAGE_DIRECTORY_ENTRY_COUNT (1024) /* 页目录表项数 */
 extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目录 */
-#define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8)) /* 原始内存位图大小 */
+#define PRIMITIVE_MEMORY_BITMAP_SIZE (((16 * 1024 * 1024) / 4096) / 32) /* 原始内存位图大小 */
 /* 内存管理错误状态码 */
 #define MEMORY_BITMAP_INVALID_OFFSET (0xFFFFFFFF) /* 无效的内存位图偏移地址 */
 /* 分配页面状态码 */
@@ -84,11 +84,10 @@ extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目
 #define PAGE_FAULT_WRITE_DENIED (6) /* 尝试写入只读的页面 */
 #define PAGE_FAULT_ACCESS_DENIED (7) /* 用户进程试图访问内核地址空间 */
 extern DWORD_PTR g_dwlpPrimitiveMemoryPool; /* 物理内存池起始物理地址 */
-extern DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE]; /* 记录 2 MiB 原始内存池分配情况，1 表示对应页面可用 */
+extern DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE]; /* 记录 16 MiB 原始内存池分配情况，1 表示对应页面可用 */
 extern DWORD g_dwMemoryPoolBitmapSearchIndex; /* 内存池位图查询索引 */
 extern PageTableInfo g_PageTableInfo[1024]; /* 1024 张页表的信息 */
-void QueryMemoryInfo(LPMemoryAddressMap lpMemoryAddressMap);
-void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap);
+void QueryMemoryInfo();
 /*
 @brief 自后向前搜索位图，获取位图中可用的一位，并将该位清空
 @param cdBitmap 位图的大小（以 DWORD 为单位）

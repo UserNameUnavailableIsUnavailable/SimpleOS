@@ -4,8 +4,8 @@
 
 /*
 @brief 分配物理页框
-@param lpVirtualPage 为页框分配的虚拟地址，忽略末尾 12 位
-@return 如果分配成功，返回 PAGE_ALLOCATE_SUCCESS，否则返回 PAGE_ALLOCATE_FAIL
+@param `lpVirtualPage` 为页框分配的虚拟地址，忽略末尾 12 位
+@return 如果分配成功，返回 `PAGE_ALLOCATE_SUCCESS`，否则返回 `PAGE_ALLOCATE_FAIL`
 */
 DWORD __cdecl AllocateFrame(LPVOID lpVirtualPage)
 {

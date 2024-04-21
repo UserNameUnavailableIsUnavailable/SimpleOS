@@ -2,7 +2,7 @@
 
 /*
 @brief 回收物理页框
-@param dwlpPhysicalFrame 页框物理地址
+@param `dwlpPhysicalFrame` 页框物理地址
 @return 状态码
 */
 DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame)

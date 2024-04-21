@@ -35,14 +35,32 @@ typedef struct __KernelThreadContext
     
 } KernelThreadContext, LPKernelThreadContext;
 
+// typedef struct __ProcessControlBlock
+// {
+
+// } ProcessControlBlock, LPProcessControlBlock;
+
+typedef struct __RegisterSet
+{
+    DWORD dwCS, dwSS, dwDS; /* special segment registers */
+    DWORD dwES, dwFS, dwGS; /* common segment registers */
+    DWORD dwEAX, dwECX, dwEDX; /* scrach registers */
+    DWORD dwEBX, dwESI, dwEDI; /* addressing */
+    DWORD dwEBP, dwESP; /* stack addressing */
+    DWORD dwEIP; /* instruction pointer*/
+} RegisterSet, LPRegisterSet;
+
+/* 线程控制块 */
 typedef struct __ThreadControlBlock
 {
+    struct __ThreadControlBlock* lpPrev;
     QWORD qwThreadId; /* 线程 Id */
     LPVOID lpThreadStack; /* 线程使用的堆栈 */
     DWORD dwStackSize; /* 线程堆栈大小 */
     THREAD_STATUS threadStatus; /* 线程状态 */
     DWORD_PTR dwlpStartAddress; /* 线程入口地址 */
-} ThreadControlBlock, *LPThreadControlBlock;
+    struct __ThreadControlBlock* lpNext;
+} ThreadControlBlock, *LPThreadControlBlock, *LPThreadQueue;
 
 typedef struct __TaskStateSegment
 {
@@ -63,4 +81,10 @@ typedef struct __TaskStateSegment
     WORD wIOMapBaseAddress;
 } TaskStateSegment, LPTaskStateSegment;
 
-LPThreadControlBlock CreateKernelThread(DWORD dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress, LPVOID lpParameter, DWORD dwCreationFlags, LPVOID lpThreadId);
+LPThreadControlBlock* CreateKernelThread(
+    DWORD dwStackSize,
+    LPTHREAD_START_ROUTINE lpStartAddress,
+    LPVOID lpParameter,
+    DWORD dwCreationFlags,
+    LPVOID lpThreadId
+);

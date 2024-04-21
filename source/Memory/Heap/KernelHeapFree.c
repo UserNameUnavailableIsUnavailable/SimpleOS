@@ -4,8 +4,8 @@
 #include <Utility/intrinsic.h>
 /*
 @brief 释放堆内存单元
-@param lpHeap 堆地址
-@param lpAddress 待释放的地址
+@param `lpHeap` 堆地址
+@param `lpAddress` 待释放的地址
 @return 状态码
 @note 优化方案：遍历时按照地址对堆进行排序
 */

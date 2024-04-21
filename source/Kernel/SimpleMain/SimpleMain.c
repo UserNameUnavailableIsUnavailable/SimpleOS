@@ -4,7 +4,7 @@
 #include <Memory/Paging.h>
 #include <Memory/Heap.h>
 #include <Utility/string.h>
-#include <Kernel/KernelInitialize.h>
+#include <Kernel/InitializeKernel.h>
 int SimpleMain(void)
 {
     KernelInitialize(); /* 初始化内核 */

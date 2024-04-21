@@ -3,7 +3,7 @@
 
 /*
 @brief Arena 描述符，每个 Arena 严格对应于一张虚拟页
-@note 只有 wszUnit 为大于等于 16 且为 2 的整数次幂时，才表示指向有效的 Arena。
+@note 只有 wszUnit 为大于等于 16 且为 2 的整数次幂时（除非大于 4096），才表示指向有效的 Arena。
 wszUnit 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容以及指向另一张描述符表。
 */
 typedef struct __ArenaDescriptor
@@ -46,6 +46,7 @@ typedef struct __ArenaDescriptor
 
 extern LPArenaDescriptorTable g_lpKernelHeap; /* 内核堆 */
 DWORD InitializeKernelArena(LPArenaDescriptor lpArenaDescriptor);
-DWORD InitializeHeapForKernel();
 LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes);
+#define HEAP_ZERO_MEMORY (0) /* 初始化堆 */
+
 DWORD KernelHeapFree(LPHeap lpHeap, LPVOID lpAddress);
