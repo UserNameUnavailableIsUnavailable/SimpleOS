@@ -1,6 +1,7 @@
 {
     "version": "2.0.0",
-    "tasks": [
+    "tasks":
+    [
         {
             "label": "Debug Server",
             "command": "pwsh -File ./emulation/qemu-debug.ps1 other",
