@@ -83,5 +83,5 @@ Paper:
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
-Clean: | $(_BUILD)
+clean: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)
