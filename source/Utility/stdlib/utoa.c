@@ -1,7 +1,7 @@
 /* 逆置字符串 */
 static void reverse(char* pString, int length)
 {
-    char* pStrEnd = pString + length - 1; // 末尾
+    char* pStrEnd = pString + length - 1; /* 末尾 */
     char temp;
     while (pString < pStrEnd)
     {
@@ -20,7 +20,7 @@ char* utoa(unsigned int value, char* pStr, int radix)
         pStr[1] = '\0';
         return pStr;
     }
-    if (radix <=0 || radix > 36) // error
+    if (radix <=0 || radix > 36) /* error */
     {
         pStr[0] = '\0';
         return pStr;

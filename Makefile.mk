@@ -1,21 +1,19 @@
 # 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
-
 ifeq ($(OS), Windows_NT)
 	CROSS_TOOLCHAIN_PATH := C:/toolchain/cross/llvm-mingw-ucrt64-cross-toolchain/bin
 	SHELL := pwsh.exe
 	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
 	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
 	export NASM := nasm
-	export CLANG_DEBUG_FLAG := -g
 else
 	SHELL := pwsh
 	export CLANG := clang
 	export LLD := ld.lld
 	export NASM := nasm
-	export CLANG_DEBUG_FLAG := -g
 endif
-
+export OPTIMIZATION := -g3
+# export OPTIMIZATION := -O3
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台
@@ -74,7 +72,7 @@ $(MODULES):
 Binary:
 	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 Image:
-	qemu-img create -q -u $(BUILD)/SimpleOS.img 1G
+	qemu-img create -q -u $(BUILD)/$(IMG_NAME) 1G
 # MBR 分区位于磁盘 0 号扇区
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区

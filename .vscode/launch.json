@@ -1,0 +1,25 @@
+{
+    "configurations": 
+    [
+        {
+            "type": "lldb",
+            "request": "custom",
+            "name": "SimpleOS Debugging",
+            "initCommands": 
+            [
+                "settings set target.x86-disassembly-flavor intel"
+            ],
+            "targetCreateCommands":
+            [
+                "target create --no-dependents --arch i386 ${workspaceFolder}/build/SimpleOS.out",
+                "target modules load --file SimpleOS.out --slide 0",
+            ],
+            "processCreateCommands": 
+            [
+                "gdb-remote localhost:1234",
+                "breakpoint set --name SimpleMain"
+            ],
+            "preLaunchTask": "Debug Server",
+        },
+    ]
+}

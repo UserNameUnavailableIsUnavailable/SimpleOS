@@ -4,7 +4,7 @@ typedef int BOOL;
 #define TRUE (1)
 #define FALSE (0)
 
-#ifndef __cplusplus // 防止使用 C++ 编译器编译出错
+#ifndef __cplusplus /* 防止使用 C++ 编译器编译出错 */
 typedef BOOL bool;
 #define true TRUE
 #define false FALSE
@@ -29,6 +29,9 @@ typedef unsigned long long QWORD;
 
 typedef void *PVOID;
 typedef PVOID LPVOID;
+
+typedef LPVOID HANDLE;
+typedef HANDLE *LPHANDLE;
 
 typedef char *PSTR;
 typedef PSTR LPSTR;
@@ -77,6 +80,11 @@ typedef PQWORD LPQWORD;
 
 typedef DWORD SIZE_T;
 typedef SIZE_T size_t;
+
+typedef DWORD DWORD_PTR;
+
+typedef LPVOID HANDLE;
+
 
 #define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )
 #define MAX(a, b) (a > b ? a : b)

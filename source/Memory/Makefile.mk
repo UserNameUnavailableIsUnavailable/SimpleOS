@@ -1,4 +1,4 @@
 MODULE := Memory
-SUBMODULES := PrimitiveMemoryManagement
+SUBMODULES := Paging Heap
 
 include $(SOURCE)/include/MakeModule.in.mk

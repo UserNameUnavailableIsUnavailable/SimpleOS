@@ -1,5 +1,6 @@
 #include <IO/VideoTextMode.h>
-#include <Memory/PageScheme.h>
+#include <Kernel/GlobalData.h>
+#include <Memory/Primitive.h>
 
 /*
 @brief 将整个显存文本段清零
@@ -9,8 +10,8 @@
 void __cdecl VideoTextModeClearScreen(void)
 {
     VideoTextModePositionCursor(0);
-    for (int _ = 0; _ < KERNEL_VIDEO_TEXT_MODE_SIZE; _ += 2)
+    for (int _ = 0; _ < KERNEL_VIDEO_TEXT_MODE_SIZE / sizeof(WORD); _ ++)
     {
-        *((LPWORD)(KERNEL_VIDEO_TEXT_MODE_BASE + _)) = 0;
+        g_VideoTextModeMemory[_] = 0;
     }
 }
