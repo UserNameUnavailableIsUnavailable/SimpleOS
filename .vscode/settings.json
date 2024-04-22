@@ -20,6 +20,8 @@
         "segment.h": "c",
         "simpledef.h": "c",
         "primitive.h": "c",
-        "heap.h": "c"
+        "heap.h": "c",
+        "string.h": "c",
+        "paging.h": "c"
     }
 }

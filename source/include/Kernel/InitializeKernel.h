@@ -11,21 +11,38 @@
 #include <Utility/intrinsic.h>
 #include <IntExcept/InteruptHardware.h>
 
-static void InitializeHeapForKernel(void);
-static inline void __cdecl InitializeInteruptHardware(void);
+static void ReloadGlobalDescriptorTable(void);
+static inline void InitializeInteruptHardware(void);
 static void InitializeInteruptDescriptorTable(void);
 static void InitializePrimitiveMemoryPool(void);
+static void InitializeHeapForKernel(void);
+void InitializeProcess(void);
 /*
 @brief 初始化内核及所有数据结构
 */
 static void KernelInitialize()
 {
     /* 如果开启优化，则允许使用 x86 指令集扩展 */
-    VideoTextModePutString("[INFO] Welcome to SimpleOS world! Start initializing the KERNEL.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    VideoTextModePutString("[INFO] Welcome to SimpleOS! Start initializing the KERNEL.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    ReloadGlobalDescriptorTable();
+    InitializeInteruptHardware();
     InitializeInteruptDescriptorTable(); /* 初始化 IDT */
     QueryMemoryInfo(); /* 获取可用内存信息 */
     InitializePrimitiveMemoryPool(); /* 创建原始内存池 */
     InitializeHeapForKernel(); /* 在内存池的基础上构建内核堆 */
+}
+
+/*
+@brief 重新加载 GDT
+*/
+static void ReloadGlobalDescriptorTable(void)
+{
+    memset(g_GDT, 0, sizeof(g_GDT)); /* 内核的 GDT 将覆盖 BIOS IVT 和部分 boot loader */
+    /* 遵照引导加载器中的 GDT 布局方式，前两个分别为代码段和数据段，这样可以不变动 CS 和 DS 的值 */
+    g_GDT[1] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b1000, 1, 0, 1, 0, 0, 1, 1); /* Kernel Code Segment, execute only */
+    g_GDT[2] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b0010, 1, 0, 1, 0, 0, 1, 1); /* Kernel Data Segment, read/write */
+    QWORD qwGDTR = ((sizeof(g_GDT) - 1) | ((QWORD)g_GDT << 16));
+    __lgdt(&qwGDTR);
 }
 
 /* 
@@ -56,6 +73,48 @@ static inline void __cdecl InitializeInteruptHardware(void)
     __outbyte(PIT_COUNTER0_PORT, (BYTE)(PIT_COUNTER0_INIT_VALUE) >> 8); /* 高 8 位 */
 #endif
     VideoTextModePutString("[OK] Successfully initialize interupt hardware.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
+}
+
+/*
+@brief 初始化 IDT
+*/
+static void InitializeInteruptDescriptorTable(void)
+{
+    memset(g_IDT, 0, sizeof(g_IDT));
+    for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
+    {
+        g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SEGMENT_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
+    }
+    QWORD qwIDTR = (QWORD)(sizeof(g_IDT) - 1) | ((QWORD)(g_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
+    __lidt(&qwIDTR); /* 加载 IDT */
+}
+
+/*
+@brief 开辟原始内存池
+@return 内存池中包含的页面数量
+@note 开辟大小为 2 MiB 的原始内存池（必须为连续的物理内存块），返回值即原始内存池实际包含的页面数（512 个页面）
+*/
+void InitializePrimitiveMemoryPool(void)
+{
+    LPAddressRangeDescriptor lpARDS = g_MemoryAddressMap;
+    while (lpARDS->dwType != 0) 
+    {
+        if (lpARDS->dwType == 1 && lpARDS->dwlpBaseAddrLow >= 0x100000 && lpARDS->dwLengthLow >= 16 * 1024 * 1024) /* 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存 */
+        {
+            g_dwlpPrimitiveMemoryPool = (lpARDS->dwlpBaseAddrLow); /* 内存池基址 */
+            break;
+        }     
+        lpARDS++;
+    }
+    /* 内存池必须正确初始化，且内存池基址非 NULL */
+    KERNEL_ASSERT(g_dwlpPrimitiveMemoryPool != 0);
+    /* 物理内存池位图初始化，全部置为 1 表示可用 */
+    memset(g_bmPrimitiveMemoryPool, 0xFF, sizeof(g_bmPrimitiveMemoryPool));
+    /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */
+    g_PageDirectory[0] = 0;
+    /* 配置页表信息结构体，记录每个页表此时的状态 */
+    /* 768 号页表中 0 ~ 255 PTE 倍占用，用于映射实模式 1 MiB 内存空间 */
+    VideoTextModePutString("[OK] Successfully initializes primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
 }
 
 /*
@@ -92,43 +151,11 @@ static void InitializeHeapForKernel(void)
     InitializeKernelArena(&g_lpKernelHeap[0]);
 }
 
-/*
-@brief 初始化 IDT
-*/
-static void InitializeInteruptDescriptorTable(void)
-{
-    for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
-    {
-        g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SEGMENT_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
-    }
-    QWORD qwIDTR = (QWORD)((256 << 3)  - 1) | ((QWORD)(g_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
-    __lidt(&qwIDTR); /* 加载 IDT */
-}
 
 /*
-@brief 开辟原始内存池
-@return 内存池中包含的页面数量
-@note 开辟大小为 2 MiB 的原始内存池（必须为连续的物理内存块），返回值即原始内存池实际包含的页面数（512 个页面）
+@brief 初始化进程管理
 */
-void InitializePrimitiveMemoryPool(void)
+void InitializeProcess(void)
 {
-    LPAddressRangeDescriptor lpARDS = g_MemoryAddressMap;
-    while (lpARDS->dwType != 0) 
-    {
-        if (lpARDS->dwType == 1 && lpARDS->dwlpBaseAddrLow >= 0x100000 && lpARDS->dwLengthLow >= 16 * 1024 * 1024) /* 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存 */
-        {
-            g_dwlpPrimitiveMemoryPool = (lpARDS->dwlpBaseAddrLow); /* 内存池基址 */
-            break;
-        }     
-        lpARDS++;
-    }
-    /* 内存池必须正确初始化，且内存池基址非 NULL */
-    KERNEL_ASSERT(g_dwlpPrimitiveMemoryPool != 0);
-    /* 物理内存池位图初始化，全部置为 1 表示可用 */
-    memset(g_bmPrimitiveMemoryPool, 0xFF, sizeof(g_bmPrimitiveMemoryPool));
-    /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */
-    g_PageDirectory[0] = 0;
-    /* 配置页表信息结构体，记录每个页表此时的状态 */
-    /* 768 号页表中 0 ~ 255 PTE 倍占用，用于映射实模式 1 MiB 内存空间 */
-    VideoTextModePutString("[OK] Successfully initializes primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
+
 }

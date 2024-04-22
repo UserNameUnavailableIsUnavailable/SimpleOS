@@ -62,7 +62,7 @@
 @param `TI` LDT 有效位
 @param `INDEX` 描述符索引
 */
-#define MakeSegmentSelector(RPL, TI, INDEX) ((INDEX<< 3) | (TI << 2) | (RPL))
+#define MAKE_SEGMENT_SELECTOR(RPL, TI, INDEX) ((INDEX<< 3) | (TI << 2) | (RPL))
 /* 段选择子 */
 #define SEGMENT_CODE  (WORD)(0x1 << 3)
 #define SEGMENT_DATA  (WORD)(0x2 << 3)

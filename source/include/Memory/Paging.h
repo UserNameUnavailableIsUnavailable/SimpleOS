@@ -32,6 +32,12 @@
 //     short sFirstAvailableEntry; /* 页表中自前向后第一条可用 PTE 的索引（序号） */
 //     short scPageTableEntriesInUse; /* 页表中的页表项数量 */
 // } PageTableInfo, *LPPageTableInfo;
+typedef QWORD IntGateDescriptor; /* 中断门描述符 */
+typedef QWORD GlobalDescriptor; /* 全局描述符*/
+typedef DWORD PageDirectoryEntry; /* 页目录项 */
+typedef PageDirectoryEntry *LPPageDirectoryEntry;
+typedef DWORD PageTableEntry; /* 页表项 */
+typedef PageTableEntry *LPPageTableEntry;
 /* 解析虚拟地址中的页目录索引 */
 #define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
 /* 解析虚拟地址中的页表索引 */

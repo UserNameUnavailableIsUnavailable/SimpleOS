@@ -1,23 +1,12 @@
 #pragma once
 #include <SimpleDef.h>
-typedef QWORD IntGateDescriptor; /* 中断门描述符 */
-typedef QWORD GlobalDescriptor; /* 全局描述符*/
-
-typedef DWORD PageDirectoryEntry; /* 页目录项 */
-typedef PageDirectoryEntry *LPPageDirectoryEntry;
-
-typedef DWORD PageTableEntry; /* 页表项 */
-typedef PageTableEntry *LPPageTableEntry;
-
 #define NOT_FROM_C_UNITS 
-
+#include <Memory/Paging.h>
 /* 最小分段机制 */
 NOT_FROM_C_UNITS extern GlobalDescriptor g_GDT[256]; /* 全局描述符表 */
-
 /* 中断处理 */
 NOT_FROM_C_UNITS extern IntGateDescriptor g_IDT[256]; /* 中断描述符表 */
 NOT_FROM_C_UNITS extern void (*g_aIntExceptEntrypoint[33])(void); /* 中断入口函数 */
-
 /* 内存管理 */
 /* 原始内存信息，这部分内容继承自引导加载器 */
 #include <Memory/Primitive.h>

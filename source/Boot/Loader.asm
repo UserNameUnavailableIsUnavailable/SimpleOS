@@ -111,7 +111,7 @@ Boot.Memory.InstallPageTable768:
     mov ebx, PAGE_TABLE_768_BASE
     ; IVT, BIOS Data, bootloader
     mov eax, 0x00
-    or eax, PTE_PRESENT | PTE_WRITEABLE | PDE_USER
+    or eax, PTE_PRESENT | PTE_WRITEABLE
     mov [PAGE_TABLE_768_BASE + 0 * 4], eax
     ; EDBA
     mov eax, 0x9F_000
@@ -256,13 +256,17 @@ Boot.Loader.ResolveKernel:
     push dword KERNEL_FILE_BASE ; lpBase 内核文件装载地址，返回时 lpBase 将被修改为重定位后的内核入口地址
     call Boot.ProtectedModeUtility.ResolveELF32 ; 解析内核文件，重定位到正确位置
     mov esp, 0xC010_0000 ; (768, 200, 0)
-    ; 为内核初始化所有通用寄存器
+    ; 为内核初始化所有通用寄存器和段寄存器
     mov ebp, esp
     xor ebx, ebx
     xor ecx, ecx
     xor edx, edx
     xor esi, esi
     xor edi, edi
+    ; 平坦内存模型，除 CS DS SS 外其余段寄存器清零
+    mov es, cx
+    mov fs, cx
+    mov gs, cx
     jmp eax ; 跳转到内核代码执行
 Boot.Loader.EnterProtectedMode.OK_MSG:
     db "[OK] Successfully enter into protected mode.", 0x00

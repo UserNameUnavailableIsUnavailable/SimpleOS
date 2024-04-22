@@ -18,11 +18,11 @@
 %define ARDS_TABLE_BASE (0x1000)
 %define ARDS_TABLE_SIZE (1600)
 
-; GDT 范围 0x1640 ~ 0x1FFF，共 2496 B，最多容纳 312 个 GDT 表项
+; loader 中使用的 GDT 范围 0xE00 ~ 0xFFF，共 512 B，最多容纳 64 个 GDT 表项
 ;; 每个全局描述符占 8 B
 %define GLOBAL_DESCRIPTOR_SIZE (8)
-%define GDT_BASE (0x1640)
-%define GDT_SIZE (0x9C0)
+%define GDT_BASE (0xE00)
+%define GDT_SIZE (0x200)
 %define GDT_LIMIT (GDT_SIZE - 1)
 ; 页目录 基址：1x1000
 %define PAGE_DIRECTORY_BASE (0x2000)
