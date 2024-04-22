@@ -85,6 +85,7 @@ typedef DWORD DWORD_PTR;
 
 typedef LPVOID HANDLE;
 
+
 #define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )
 #define MAX(a, b) (a > b ? a : b)
 #define MIN(a, b) (a < b ? a : b)

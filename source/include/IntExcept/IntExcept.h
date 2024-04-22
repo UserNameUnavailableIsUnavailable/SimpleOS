@@ -4,8 +4,6 @@
 #define INT_GATE_ABSENT (0)
 #define INT_GATE_USER (3)
 #define INT_GATE_SUPERVISOR (0)
-typedef QWORD IntGateDescriptor;
-extern IntGateDescriptor g_IDT[256];
 
 /* 拼接中断门描述符 */
 #define MAKE_INT_GATE_DESCRIPTOR(ig_offset, ig_selector, ig_dpl, ig_p) \

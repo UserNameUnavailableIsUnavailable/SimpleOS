@@ -1,3 +1,4 @@
+#include <Kernel/GlobalData.h>
 #include <Memory/Paging.h>
 #include <IO/VideoTextMode.h>
 

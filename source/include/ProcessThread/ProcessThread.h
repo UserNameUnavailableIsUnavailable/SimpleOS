@@ -1,5 +1,6 @@
 #pragma once
 #include <SimpleDef.h>
+#include <Memory/Segmentation.h>
 
 typedef enum __PROCESS_STATUS
 {
@@ -62,6 +63,9 @@ typedef struct __ThreadControlBlock
     struct __ThreadControlBlock* lpNext;
 } ThreadControlBlock, *LPThreadControlBlock, *LPThreadQueue;
 
+/*
+@breif 任务状态段 TSS
+*/
 typedef struct __TaskStateSegment
 {
     DWORD dwPreviousTasklink; /* 上一项任务的段选择子 */
@@ -80,6 +84,8 @@ typedef struct __TaskStateSegment
     WORD wDebugTrap;
     WORD wIOMapBaseAddress;
 } TaskStateSegment, LPTaskStateSegment;
+
+#define MAKE_TASK_GATE_DESCRIPTOR(P, DPL, TSS_SELECTOR) MAKE_SEGMENT_DESCRIPTOR()
 
 LPThreadControlBlock* CreateKernelThread(
     DWORD dwStackSize,

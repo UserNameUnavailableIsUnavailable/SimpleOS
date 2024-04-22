@@ -1,3 +1,4 @@
+#include <Kernel/GlobalData.h>
 #include <IO/VideoTextMode.h>
 #include <Memory/Primitive.h>
 

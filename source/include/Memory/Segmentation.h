@@ -1,7 +1,5 @@
 #pragma once
 #include <SimpleDef.h>
-typedef QWORD GlobalDescriptor;
-/* Segment Descriptor */
 /* // 平坦模型，地址从0开始 */
 #define SEGMENT_DESCRITOR_BASE  (0)
 /* // 段大小限制，平坦模型，32位全1，4 GiB */
@@ -41,7 +39,7 @@ typedef QWORD GlobalDescriptor;
 @param `DB` 默认操作数大小/栈指针大小/上边界大小控制位
 @param `G` 粒度
 */
-#define MakeSegmentDescriptor(LIMIT, BASE, TYPE, S, DPL, \
+#define MAKE_SEGMENT_DESCRIPTOR(LIMIT, BASE, TYPE, S, DPL, \
     P, AVL, L, DB, G) \
 ( \
         ((QWORD)LIMIT & 0xFFFFu) | /* [15:00] */ \
@@ -57,6 +55,7 @@ typedef QWORD GlobalDescriptor;
         ((QWORD)G << 55) | /* [55] */ \
         ((QWORD)(BASE & 0xFF000000) << 56) /* [63:56] */ \
 )
+
 /*
 @brief 构造段选择子
 @param `RPL` 请求特权级

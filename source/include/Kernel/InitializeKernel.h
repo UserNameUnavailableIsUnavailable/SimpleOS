@@ -1,5 +1,6 @@
 #pragma once
 #include <SimpleDef.h>
+#include <Kernel/GlobalData.h>
 #include <IO/VideoTextMode.h>
 #include <IntExcept/IntExcept.h>
 #include <IntExcept/Debug.h>
@@ -9,10 +10,6 @@
 #include <Utility/string.h>
 #include <Utility/intrinsic.h>
 #include <IntExcept/InteruptHardware.h>
-
-extern void (*g_aIntExceptEntrypoint[33])(void); /* 中断入口函数 */
-extern IntGateDescriptor g_IDT[256]; /* 中断描述符表*/
-extern GlobalDescriptor g_GDT[256]; /* 全局描述符表（在内核中重新加载） */
 
 static void InitializeHeapForKernel(void);
 static inline void __cdecl InitializeInteruptHardware(void);
@@ -132,10 +129,6 @@ void InitializePrimitiveMemoryPool(void)
     /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */
     g_PageDirectory[0] = 0;
     /* 配置页表信息结构体，记录每个页表此时的状态 */
-    memset(g_PageTableInfo, 0xFF, 768 * sizeof(PageTableInfo)); /* 0 ~ 767 页表未使用，查询索引及页表使用中 PTE 数量设置为负数 */
-    memset(g_PageTableInfo + 769, 0xFF, 254 * sizeof(PageTableInfo)); /* 769 ~ 1022 页表未使用，查询索引及使用中 PTE 数量设为负数 */
     /* 768 号页表中 0 ~ 255 PTE 倍占用，用于映射实模式 1 MiB 内存空间 */
-    g_PageTableInfo[768].sFirstAvailableEntry = 256; /* 768 号页表已经占用 0 ~ 255 号 PTE */
-    g_PageTableInfo[768].scPageTableEntriesInUse = 256; /* 768 号页表 256 ~ 1023 号 PTE 可用 */
     VideoTextModePutString("[OK] Successfully initializes primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
 }

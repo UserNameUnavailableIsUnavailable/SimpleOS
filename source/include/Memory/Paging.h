@@ -27,24 +27,11 @@
 #define PTE_PAGE_ATTRIBUTE_TABLE (1 << 7)
 #define PTE_GLOBAL (1 << 8)
 #define PTE_ALLOCATED (1 << 9)
-typedef DWORD PageDirectoryEntry;
-typedef PageDirectoryEntry *LPPageDirectoryEntry;
-typedef DWORD PageTableEntry;
-typedef PageTableEntry *LPPageTableEntry;
-typedef struct __AddressRangeDescriptor
-{
-    DWORD_PTR dwlpBaseAddrLow; /* 低 32 位地址 */
-    DWORD_PTR dwlpBaseAddrHigh; /* 高 32 位地址（x64） */
-    DWORD dwLengthLow; /* 低 32 位长度 */
-    DWORD dwLengthHigh; /* 高 32 位长度（x64） */
-    DWORD dwType; /* 值为 0 表示可用，否则不可用 */
-    DWORD dwExtendedAttributes; /* 扩展属性字段 */
-} AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
-typedef struct __PageTableInfo
-{
-    short sFirstAvailableEntry; /* 页表中自前向后第一条可用 PTE 的索引（序号） */
-    short scPageTableEntriesInUse; /* 页表中的页表项数量 */
-} PageTableInfo, *LPPageTableInfo;
+// typedef struct __PageTableInfo
+// {
+//     short sFirstAvailableEntry; /* 页表中自前向后第一条可用 PTE 的索引（序号） */
+//     short scPageTableEntriesInUse; /* 页表中的页表项数量 */
+// } PageTableInfo, *LPPageTableInfo;
 /* 解析虚拟地址中的页目录索引 */
 #define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
 /* 解析虚拟地址中的页表索引 */
@@ -55,14 +42,6 @@ typedef struct __PageTableInfo
 #define GENERATE_VIRTUAL_ADDRESS(PDE_INDEX, PTE_INDEX, INPAGE_OFFSET) (((PDE_INDEX) << 22) + ((PTE_INDEX) << 12) + (INPAGE_OFFSET))
 /* 内核虚拟空间起始地址 IVT、BootLoader（可覆盖） */
 #define KERNEL_SPACE_BASE GENERATE_VIRTUAL_ADDRESS(768, 0, 0)
-extern AddressRangeDescriptor g_MemoryAddressMap[64]; /* 内存地址图 */
-#define USER_PAGE_TABLE_ENTRY_COUNT (768 * 1024) /* 用户逻辑页表表项数 */
-extern PageTableEntry g_UserPageTable[USER_PAGE_TABLE_ENTRY_COUNT]; /* 用户页表 */
-#define KERNEL_PAGE_TABLE_ENTRY_COUNT (255 * 1024) /* 内核逻辑页表表项数 */
-extern PageTableEntry g_KernelPageTable[KERNEL_PAGE_TABLE_ENTRY_COUNT]; /* 内核页表 */
-#define PAGE_DIRECTORY_ENTRY_COUNT (1024) /* 页目录表项数 */
-extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目录 */
-#define PRIMITIVE_MEMORY_BITMAP_SIZE (((16 * 1024 * 1024) / 4096) / 32) /* 原始内存位图大小 */
 /* 内存管理错误状态码 */
 #define MEMORY_BITMAP_INVALID_OFFSET (0xFFFFFFFF) /* 无效的内存位图偏移地址 */
 /* 分配页面状态码 */
@@ -83,10 +62,7 @@ extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目
 #define PAGE_FAULT_INSUFFICIENT (2) /* 物理内存空间不足 */
 #define PAGE_FAULT_WRITE_DENIED (6) /* 尝试写入只读的页面 */
 #define PAGE_FAULT_ACCESS_DENIED (7) /* 用户进程试图访问内核地址空间 */
-extern DWORD_PTR g_dwlpPrimitiveMemoryPool; /* 物理内存池起始物理地址 */
-extern DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE]; /* 记录 16 MiB 原始内存池分配情况，1 表示对应页面可用 */
-extern DWORD g_dwMemoryPoolBitmapSearchIndex; /* 内存池位图查询索引 */
-extern PageTableInfo g_PageTableInfo[1024]; /* 1024 张页表的信息 */
+// extern PageTableInfo g_PageTableInfo[1024]; /* 1024 张页表的信息 */
 void QueryMemoryInfo();
 /*
 @brief 自后向前搜索位图，获取位图中可用的一位，并将该位清空

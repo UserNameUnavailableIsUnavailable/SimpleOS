@@ -1,4 +1,5 @@
 #include <ProcessThread/ProcessThread.h>
+#include <Kernel/GlobalData.h>
 #include <Memory/Heap.h>
 LPThreadControlBlock* CreateKernelThread
 (

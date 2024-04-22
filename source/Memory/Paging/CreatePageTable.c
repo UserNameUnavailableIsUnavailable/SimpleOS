@@ -1,3 +1,4 @@
+#include <Kernel/GlobalData.h>
 #include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
 #include <Utility/string.h>
@@ -16,7 +17,4 @@ DWORD CreatePageTable(int nPDEIndex, DWORD dwControlBits)
     DWORD_PTR dwlpFrame = (g_dwlpPrimitiveMemoryPool + dwBitOffset * 4096 ); /* 页框物理地址 */
     g_PageDirectory[nPDEIndex] = dwlpFrame | PDE_PRESENT | PDE_WRITEABLE; /* 在页目录中记录该页表的 PDE */
     memset((LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, nPDEIndex, 0), 0, 4096); /* 将创建的页表清空 */
-    /* 初始化页表信息 */
-    g_PageTableInfo[nPDEIndex].scPageTableEntriesInUse = 0;
-    g_PageTableInfo[nPDEIndex].sFirstAvailableEntry = 0;
 }

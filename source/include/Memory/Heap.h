@@ -44,9 +44,7 @@ typedef struct __ArenaDescriptor
 #define HEAP_INITIALIZE_SUCCESS (0)
 #define HEAP_INITIALIZE_INVALID_PARAM (1)
 
-extern LPArenaDescriptorTable g_lpKernelHeap; /* 内核堆 */
 DWORD InitializeKernelArena(LPArenaDescriptor lpArenaDescriptor);
 LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes);
 #define HEAP_ZERO_MEMORY (0) /* 初始化堆 */
-
 DWORD KernelHeapFree(LPHeap lpHeap, LPVOID lpAddress);

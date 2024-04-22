@@ -10,5 +10,7 @@ SECTIONS
         g_PageDirectory = ABSOLUTE(0xFFFFF000);
         g_UserPageTable = ABSOLUTE(0xFFC00000);
         g_KernelPageTable = ABSOLUTE(0xFFF00000);
+        g_GDT = ABSOLUTE(0xC0000000);
+        g_IDT = ABSOLUTE(0xC0000800);
     }
 }

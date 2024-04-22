@@ -1,4 +1,5 @@
 #include <SimpleDef.h>
+#include <Kernel/GlobalData.h>
 #include <Memory/Primitive.h>
 /* 
 @brief 从 wStart 开始，向后清空 nLines 行
