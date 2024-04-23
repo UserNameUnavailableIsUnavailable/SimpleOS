@@ -18,24 +18,24 @@
 
 typedef struct __IntExceptContext
 {
-    DWORD edi;
-    DWORD esi;
-    DWORD ebx;
-    DWORD ebp;
-    DWORD edx;
-    DWORD ecx;
-    DWORD eax;
-    DWORD gs;
-    DWORD fs;
-    DWORD es;
-    DWORD ds;
+    DWORD dwEDI;
+    DWORD dwESI;
+    DWORD dwEBX;
+    DWORD dwEBP;
+    DWORD dwEDX;
+    DWORD dwECX;
+    DWORD dwEAX;
+    DWORD dwGS;
+    DWORD dwFS;
+    DWORD dwES;
+    DWORD dwDS;
     DWORD dwVector;
     DWORD dwErrorCode;
-    DWORD eip;
-    DWORD cs;
-    DWORD eflags;
-    DWORD esp;
-    DWORD ss;
+    DWORD dwEIP;
+    DWORD dwCS;
+    DWORD dwEFLAGS;
+    DWORD dwESP;
+    DWORD dwSS;
 } IntExceptContext, *LPIntExceptContext; // 中断、异常现场
 
 void DispatchIntExceptHandler(IntExceptContext int_except_context);

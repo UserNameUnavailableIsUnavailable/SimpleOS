@@ -42,18 +42,18 @@
 #define MAKE_SEGMENT_DESCRIPTOR(LIMIT, BASE, TYPE, S, DPL, \
     P, AVL, L, DB, G) \
 ( \
-        ((QWORD)LIMIT & 0xFFFFu) | /* [15:00] */ \
-        ((QWORD)(BASE & 0xFFFFFFu) << 16) | /* [39:16] */\
-        ((QWORD)TYPE << 40) | /*  [43:40] */ \
-        ((QWORD)S << 44) |   /* [44] */ \
-        ((QWORD)DPL << 45) | /* [46:45] */ \
-        ((QWORD)P << 47) | /* [47] */ \
-        ((QWORD)(LIMIT & 0xFu) << 48) | /* [51:48] */ \
-        ((QWORD)AVL << 52) | /* [52] */ \
-        ((QWORD)L << 53) | /* [53] */ \
-        ((QWORD)DB << 54) | /* [54] */ \
-        ((QWORD)G << 55) | /* [55] */ \
-        ((QWORD)(BASE & 0xFF000000) << 56) /* [63:56] */ \
+        ((QWORD)(LIMIT) & 0xFFFFu) | /* [15:00] */ \
+        (((QWORD)(BASE) & 0xFFFFFFu) << 16) | /* [39:16] */\
+        ((QWORD)(TYPE) << 40) | /*  [43:40] */ \
+        ((QWORD)(S) << 44) |   /* [44] */ \
+        ((QWORD)(DPL) << 45) | /* [46:45] */ \
+        ((QWORD)(P) << 47) | /* [47] */ \
+        ((QWORD)((LIMIT) & 0xFu) << 48) | /* [51:48] */ \
+        ((QWORD)(AVL) << 52) | /* [52] */ \
+        ((QWORD)(L) << 53) | /* [53] */ \
+        ((QWORD)(DB) << 54) | /* [54] */ \
+        ((QWORD)(G) << 55) | /* [55] */ \
+        (((QWORD)(BASE) & 0xFF000000) << 56) /* [63:56] */ \
 )
 
 /*
@@ -64,8 +64,7 @@
 */
 #define MAKE_SEGMENT_SELECTOR(RPL, TI, INDEX) ((INDEX<< 3) | (TI << 2) | (RPL))
 /* 段选择子 */
-#define SEGMENT_CODE  (WORD)(0x1 << 3)
-#define SEGMENT_DATA  (WORD)(0x2 << 3)
-#define SEGMENT_VCOLOR (WORD)(0x3 << 3)
-#define SEGMENT_VBLACKWHITE (WORD)(0x4 << 3)
-#define SEGMENT_VTEXT (WORD)(0x5 << 3)
+#define SELECTOR_KERNEL_CODE  MAKE_SEGMENT_SELECTOR(0, 0, 1)
+#define SELECTOR_KERNEL_DATA  MAKE_SEGMENT_SELECTOR(0, 0, 2)
+#define SELECTOR_USER_CODE MAKE_SEGMENT_SELECTOR(3, 0, 3)
+#define SELECTOR_USER_DATA MAKE_SEGMENT_SELECTOR(3, 0, 4)

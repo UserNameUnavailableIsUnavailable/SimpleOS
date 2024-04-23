@@ -10,7 +10,7 @@
 #include <Utility/string.h>
 #include <Utility/intrinsic.h>
 #include <IntExcept/InteruptHardware.h>
-
+#include <ProcessThread/ProcessThread.h>
 static void ReloadGlobalDescriptorTable(void);
 static inline void InitializeInteruptHardware(void);
 static void InitializeInteruptDescriptorTable(void);
@@ -41,8 +41,15 @@ static void ReloadGlobalDescriptorTable(void)
     /* 遵照引导加载器中的 GDT 布局方式，前两个分别为代码段和数据段，这样可以不变动 CS 和 DS 的值 */
     g_GDT[1] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b1000, 1, 0, 1, 0, 0, 1, 1); /* Kernel Code Segment, execute only */
     g_GDT[2] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b0010, 1, 0, 1, 0, 0, 1, 1); /* Kernel Data Segment, read/write */
+    g_GDT[3] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b1000, 1, 3, 1, 0, 0, 1, 1); /* User Code Segment, execute only */
+    g_GDT[4] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b0010, 1, 3, 1, 0, 0, 1, 1); /* User Data Segment, read/write */
     QWORD qwGDTR = ((sizeof(g_GDT) - 1) | ((QWORD)g_GDT << 16));
-    __lgdt(&qwGDTR);
+    /* 为提高效率，直接使用内联汇编 */
+    __asm
+    {
+        lea eax, qwGDTR
+        lgdt [eax]
+    }
 }
 
 /* 
@@ -83,10 +90,15 @@ static void InitializeInteruptDescriptorTable(void)
     memset(g_IDT, 0, sizeof(g_IDT));
     for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
     {
-        g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SEGMENT_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
+        g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SELECTOR_KERNEL_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
     }
     QWORD qwIDTR = (QWORD)(sizeof(g_IDT) - 1) | ((QWORD)(g_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
-    __lidt(&qwIDTR); /* 加载 IDT */
+    /* 为提高效率，直接使用内联汇编 */
+    __asm
+    {
+        lea eax, qwIDTR
+        lidt [eax]
+    }
 }
 
 /*
@@ -157,5 +169,5 @@ static void InitializeHeapForKernel(void)
 */
 void InitializeProcess(void)
 {
-
+    g_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1, &g_TaskStateSegment, 0b0101, 0, 0, 1, 0, 0, 0, 0);
 }

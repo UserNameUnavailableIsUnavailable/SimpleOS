@@ -12,6 +12,11 @@ typedef enum __PROCESS_STATUS
     PROCESS_TERMINATED, /* 终止 */
 } PROCESS_STATUS;
 
+// typedef struct __ProcessControlBlock
+// {
+
+// } ProcessControlBlock, LPProcessControlBlock;
+
 typedef enum __THREAD_STATUS
 {
     THREAD_SPAWNED,

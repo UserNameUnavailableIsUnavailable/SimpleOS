@@ -31,3 +31,6 @@ NOT_FROM_C_UNITS extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_
 /* 堆内存管理 */
 #include <Memory/Heap.h>
 extern LPArenaDescriptorTable g_lpKernelHeap; /* 内核堆 */
+/* 进程/线程管理 */
+#include <ProcessThread/ProcessThread.h>
+extern TaskStateSegment g_TaskStateSegment; /* 任务状态段，整个内核中只有一个 */
