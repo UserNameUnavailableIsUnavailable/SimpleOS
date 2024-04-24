@@ -57,8 +57,8 @@ OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
-# clean：清理解决方案
-.PHONY : all Paper Boot $(MODULES) clean Binary Image
+# Clean：清理解决方案
+.PHONY : all Paper Boot $(MODULES) Clean Binary Image
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
@@ -83,5 +83,5 @@ Paper:
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
-CLEAN: | $(_BUILD)
+clean: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)

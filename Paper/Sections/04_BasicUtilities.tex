@@ -1,18 +1,18 @@
 \section{操作系统常用基本功能的实现}
 
-在之前的 MBR 分区和 BootLoader 中，已经分别使用 BIOS 中断和直接操作显存两种不同的方式打印计算机启动的日志信息，帮助判断计算机启动流程已经进行到哪一步。对于操作系统而言，必须还要再支持更为丰富的打印功能，否则在接下来的内核编写过程中，当需要计算机输出更为丰富的控制信息辅助判断时就会捉襟见肘。因此，在真正开始开发内核之前，需要先实现一系列与字符打印相关的功能。此外，操作系统还需要一些基本的 C 语言库函数，如 \verb|itoa| 和 \verb|utoa|，本节中将首先给出这两个库函数的实现方式。然后，将从一个最基本的 \verb|VTextPutCharWithAttr| 开始，逐步地实现字符串格式化打印函数 \verb|VTextPrintFormatted| 函数，其功能类似于 C 标准库中的 \verb|printf| 函数，可使用该函数打印日志信息。用于辅助操作系统内核调试的 \textbf{断言（Assertion）}也是基于格式化字符串打印函数实现的，操作系统内核断言将在操作系统内核调试中发挥至关重要的作用，精确定位运行时错误。
+在之前的主引导记录分区和引导加载器中，已经分别使用 BIOS 中断和直接操作显存两种不同的方式打印计算机启动的日志信息，帮助判断计算机启动流程已经进行到哪一步。对于操作系统而言，必须还要再支持更为丰富的打印功能，否则在接下来的内核编写过程中，当需要计算机输出更为丰富的控制信息辅助判断时就会捉襟见肘。因此，在真正开始开发内核之前，需要先实现一系列与字符打印相关的功能。此外，操作系统还需要一些基本的 C 语言库函数，如 \lstinline{itoa} 和 \lstinline{utoa}，本节中将首先给出这两个库函数的实现方式。然后，将从一个最基本的 \lstinline{VideoTextModePutCharWithAttr} 开始，逐步地实现字符串格式化打印函数 \lstinline{VideoTextModePrintFormatted} 函数，其功能类似于 C 标准库中的 \lstinline{printf} 函数，可使用该函数打印日志信息。用于辅助操作系统内核调试的 \textbf{断言（Assertion）}也是基于格式化字符串打印函数实现的，操作系统内核断言将在操作系统内核调试中发挥至关重要的作用，精确定位运行时错误。
 
 \subsection{汇编语言与高级语言混合编程}
 
-字符串打印是操作系统与用户交互时使用最为频繁的功能，因此需要以效率尽可能高的方式设计。从执行效率上来讲，人工编写的汇编代码冗余代码量最少，执行效率最高。但是，程序中常常需要进行大量的逻辑判断，执行大量的循环语句，若全部使用汇编编写，对于后续代码维护将十分不利。C 语言编译后往往会生成一些冗余代码，尤其是频繁的函数调用会影响到程序的执行效率，并且 C 语言本身完全无法做到读写硬件端口这样的操作。因此，内核开发常常需要混合使用汇编语言和 C 语言这样的高级语言进行编程。
+字符串打印是操作系统与用户交互时使用最为频繁的功能，因此需要以效率尽可能高的方式设计。从执行效率上来讲，汇编代码冗余代码量最少，执行效率最高。但是，程序中常常需要进行大量的逻辑判断，执行大量的循环语句，若全部使用汇编编写，对于后续代码维护将十分不利。C 语言编译后往往会生成一些冗余代码，尤其是频繁的函数调用会影响到程序的执行效率，并且 C 语言完全无法做到读写硬件端口这样底层的操作。因此，内核开发常常需要混合使用汇编语言和 C 语言这样的高级语言进行编程。
 
 一般而言，汇编语言与高级语言混合编程有两种方案：链接方式、内联汇编方式。在实现本节的打印功能时，将采用内联汇编方式进行混合编程。在后续的章节中，链接方式也会被用到，故此处先进行介绍，然后对比两种方案的优劣。
 
-不论是汇编语言还是 C 语言这样的高级语言，在二进制层面上都是兼容的。CPU 最后解释执行的总是二进制的机器指令。只要汇编程序和高级语言编写的程序都遵循某种调用约定（Calling Convention），就可以保证最后链接形成的二进制文件能够在 CPU 上正确解释执行。x86 体系结构下，使用较多的是 C 标准调用约定。C 标准调用约定在 System V Application Binary Interface 规范中定义，当进行函数调用时，所有的参数都以自右向左的顺序压栈，调用方 \verb|Caller| 通过 \verb|call| 指令发起函数调用，CPU 会将返回地址（即 \verb|call| 指令下一条指令的地址压入栈顶）。被调用方 \verb|Callee| 需要遵循如下的堆栈框架开辟栈帧，执行结束后清理当前栈帧，将 32 位的返回值保存在 \verb|EAX| 中，64 位的返回值分两部分分别保存在 \verb|EDX|（高 32 位） \verb|EAX|（低 32 位）中，然后通过 \verb|ret| 指令返回。函数返回后，由调用方负责清栈。
+不论是汇编语言还是 C 语言这样的高级语言，在二进制层面上都是兼容的。CPU 最后解释执行的总是二进制的机器指令。只要汇编程序和高级语言编写的程序都遵循某种调用约定（Calling Convention），就可以保证最后链接形成的二进制文件能够在 CPU 上正确解释执行。x86 体系结构下，使用较多的是 C 标准调用约定。C 标准调用约定在 System V Application Binary Interface 规范中定义，当进行函数调用时，所有的参数都以自右向左的顺序压栈，调用方 \lstinline{Caller} 通过 \lstinline{call} 指令发起函数调用，CPU 会将返回地址（即 \lstinline{call} 指令下一条指令的地址压入栈顶）。被调用方 \lstinline{Callee} 需要遵循如下的堆栈框架开辟栈帧，执行结束后清理当前栈帧，将 32 位的返回值保存在 \lstinline{EAX} 中，64 位的返回值分两部分分别保存在 \lstinline{EDX}（高 32 位） \lstinline{EAX}（低 32 位）中，然后通过 \lstinline{ret} 指令返回。函数返回后，由调用方负责清栈。
 
 为了提高 CPU 执行指令的效率，在实际的操作系统中常要求栈帧按照一定的方式边界对齐（Border Alignment）。不同的体系结构下的操作系统对于边界对齐有不同的要求。例如，SSE 指令集中要求数据按照 16 字节对齐以确保 SSE 指令的执行效率，相应地，64 位 Windows 和 Linux 操作系统中都要求函数调用时栈帧遵循 16 字节边界对齐规则。
 
-本项目开发的操作系统工作于 32 位环境下，采用 4 字节边界对齐的方式。上述代码中，\verb|Caller| 通过 \verb|call| 发起函数调用时，需要确保 \verb|esp| 按照 4 字节边界对齐，即 \verb|esp mod 4 = 0|，这样可尽可能确保 \verb|Callee| 从栈中一次性读出的 4 字节包含了一条完整的数据（除非是 \mintinline{c}{unsigned long long} 这种占用 8 字节空间的参数，需要两次访存才能取得完整数据）。边界对齐还有额外的好处，由于栈中的每个参数都是 4 字节的整数倍，因此可以利用这一特性实现可变参数（Variable Parameters），即函数的参数个数可以是不确定的，C 标准库中的 \verb|printf| 就是最好的例子。本节在实现 \verb|VTextPrintFormatted| 时将会使用到这一技术。
+本项目开发的操作系统工作于 32 位环境下，采用 4 字节边界对齐的方式。上述代码中，\lstinline{Caller} 通过 \lstinline{call} 发起函数调用时，需要确保 \lstinline{esp} 按照 4 字节边界对齐，即 \lstinline{esp mod 4 = 0}，这样可尽可能确保 \lstinline{Callee} 从栈中一次性读出的 4 字节包含了一条完整的数据（除非是 \mintinline{c}{unsigned long long} 这种占用 8 字节空间的参数，需要两次访存才能取得完整数据）。边界对齐还有额外的好处，由于栈中的每个参数都是 4 字节的整数倍，因此可以利用这一特性实现可变参数（Variable Parameters），即函数的参数个数可以是不确定的，C 标准库中的 \lstinline{printf} 就是最好的例子。本节在实现 \lstinline{VideoTextModePrintFormatted} 时将会使用到这一技术。
 
 
 \begin{minted}{nasm}
@@ -36,13 +36,13 @@ Callee:
     ret ; 弹出返回地址，下条指令为 add esp, 4 * n
 \end{minted}
 
-因此，链接方式本质上就是遵循某种二进制规范的函数调用。上述代码中 \verb|Caller| 执行的函数调用前的压栈（被称作 prolog）、返回后的清栈（被称作 epilog）操作以及 \verb|Callee| 执行的堆栈框架（创建、回收栈帧）指令，都会带来额外的开销，但是整体来讲具有很好的移植性。
+因此，链接方式本质上就是遵循某种二进制规范的函数调用。上述代码中 \lstinline{Caller} 执行的函数调用前的压栈（被称作 prolog）、返回后的清栈（被称作 epilog）操作以及 \lstinline{Callee} 执行的堆栈框架（创建、回收栈帧）指令，都会带来额外的开销，但是整体来讲具有很好的移植性。
 
-内联汇编方式在 C 语言代码中直接以内联语句块的方式直接嵌入汇编代码。常见的内联汇编格式有 GNU 内联汇编和 MSVC 内联汇编。本项目使用 MSVC 内联汇编格式，使用 LLVM-Clang 编译时需要指定 \verb|-fasm-blocks| 命令行选项。内联汇编由于直接在 C 语言代码中嵌入汇编语句，因此无需像链接方式那样遵循某种调用约定，免去了函数调用的开销。但是，这并不意味着内联汇编方式比链接方式高效，编译器对内联汇编一般不会进行任何优化。内联汇编语句块在 C 语言代码中相当于一个不可跨越的隔层，阻止编译器在内联汇编语句块分隔的上下两部分 C 语言代码之间进行优化。并且，内联汇编增加了代码的耦合性，不利于 C 代码在不同指令架构之间的移植。
+内联汇编方式在 C 语言代码中直接以内联语句块的方式直接嵌入汇编代码。常见的内联汇编格式有 GNU 内联汇编和 MSVC 内联汇编。本项目使用 MSVC 内联汇编格式，使用 LLVM-Clang 编译时需要指定 \lstinline{-fasm-blocks} 命令行选项。内联汇编由于直接在 C 语言代码中嵌入汇编语句，因此无需像链接方式那样遵循某种调用约定，免去了函数调用的开销。但是，这并不意味着内联汇编方式比链接方式高效，编译器对内联汇编一般不会进行任何优化。内联汇编语句块在 C 语言代码中相当于一个不可跨越的隔层，阻止编译器在内联汇编语句块分隔的上下两部分 C 语言代码之间进行优化。并且，内联汇编增加了代码的耦合性，不利于 C 代码在不同指令架构之间的移植。
 
 \subsection{实现整数转字符串功能}
 
-本项目中实现的整数转字符串函数 \verb|itoa| 原型与 C 语言标准库原型保持一致。该函数对待转换整数进行取余，然后将取余结果转为相应 ASCII 字符存入 \verb|pStr| 指向的内存区域。对于十进制数单独考虑符号位，转换为无符号数后再行处理，在字符串 \verb|pStr| 末尾添加符号，其余情况视同无符号数处理。最后，将字符串 \verb|pStr| 进行原地逆置后作为结果返回。对于 \verb|utoa| 函数，实现方式基本雷同，此处仅给出 \verb|itoa| 的实现方式。
+本项目中实现的整数转字符串函数 \lstinline{itoa} 原型与 C 语言标准库原型保持一致。该函数对待转换整数进行取余，然后将取余结果转为相应 ASCII 字符存入 \lstinline{pStr} 指向的内存区域。对于十进制数单独考虑符号位，转换为无符号数后再行处理，在字符串 \lstinline{pStr} 末尾添加符号，其余情况视同无符号数处理。最后，将字符串 \lstinline{pStr} 进行原地逆置后作为结果返回。对于 \lstinline{utoa} 函数，实现方式基本雷同，此处仅给出 \lstinline{itoa} 的实现方式。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 /* 逆置字符串 */
@@ -95,7 +95,7 @@ char* itoa(int value, char* pStr, int radix)
 
 \subsection{内联汇编读写端口}
 
-向显存写入字符时，常需要读写硬件端口。另外，读写磁盘等外围设备也大量用到读写端口的指令，因此，可采用内联汇编的方式将汇编指令 \verb|in| 和 \verb|out| 封装成 C 语言内联函数使用。比如，从端口读入一个字节就可以采用如下方式封装成 C 语言内联函数供调用。
+向显存写入字符时，常需要读写硬件端口。另外，读写磁盘等外围设备也大量用到读写端口的指令，因此，可采用内联汇编的方式将汇编指令 \lstinline{in} 和 \lstinline{out} 封装成 C 语言内联函数使用。比如，从端口读入一个字节就可以采用如下方式封装成 C 语言内联函数供调用。
 
 \begin{minted}[breaklines, breakautoindent=true]{cpp}
 static inline void __outbyte(WORD wPort, BYTE bData)
@@ -129,9 +129,9 @@ static inline void __outbyte(WORD wPort, BYTE bData)
 
 \subsection{打印单个字符}
 
-在 BootLoader 中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \verb|0xC001'A000| \textasciitilde{} \verb|0xC002'1FFF|。文本模式下打印字符本质上就是向显存中写入字符的 ASCII 编码，但这只对可打印的 ASCII 字符成立。对于 ASCII 编码落在 \verb|0x00| \textasciitilde{} \verb|0x1F| 范围内的控制字符，需要由软件层面决定应该如何解释。
+在引导加载器中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \lstinline{0xC001'A000} \textasciitilde{} \lstinline{0xC002'1FFF}。文本模式下打印字符本质上就是向显存中写入字符的 ASCII 编码，但这只对可打印的 ASCII 字符成立。对于 ASCII 编码落在 \lstinline{0x00} \textasciitilde{} \lstinline{0x1F} 范围内的控制字符，需要由软件层面决定应该如何解释。
 
-实现 BootLoader 打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。对于即将实现的 \verb|VTextPutChar| 函数而言，需要做的额外工作无非是增加对控制字符的判断。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 80 * 25 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \textasciitilde{} 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。获取光标、调整光标位置与 BootLoader 中实现方式基本一致，此处不再赘述。实现 BootLoader 打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。对于即将实现的 \verb|VTextPutChar| 函数而言，需要做的额外工作无非是增加对控制字符的判断。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 80 * 25 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \textasciitilde{} 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。获取光标、调整光标位置与
+实现引导加载器打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。对于即将实现的 \lstinline{VideoTextModePutChar} 函数而言，需要做的额外工作无非是增加对控制字符的判断。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 80 * 25 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \textasciitilde{} 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。获取光标、调整光标位置与引导加载器中实现方式基本一致，此处不再赘述。实现引导加载器打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。对于即将实现的 \lstinline{VideoTextModePutChar} 函数而言，需要做的额外工作无非是增加对控制字符的判断。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 8025 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \textasciitilde{} 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。获取光标、调整光标位置与
 
 实现光标位置调整的函数如下。
 
@@ -141,10 +141,10 @@ static inline void __outbyte(WORD wPort, BYTE bData)
 @param wPosition 光标位置
 @note 当光标位置超出 80 * 25 页面范围会自动调整
 */
-static void __cdecl VTextPositionCursor(WORD wPosition)
+static void __cdecl VideoTextModePositionCursor(WORD wPosition)
 {
-    // wPosition = wPosition % (VTEXT_LIMIT >> 2); // 光标限制在 VTEXT 段内，多出部分 wrap around
-    WORD wStart = VTextLocateStart() / 160; // 页面起始行
+    // wPosition = wPosition % (VIDEO_TEXT_MODE_LIMIT >> 2); // 光标限制在 VIDEO_TEXT_MODE 段内，多出部分 wrap around
+    WORD wStart = VideoTextModeLocateStart() / 160; // 页面起始行
     WORD wCursorRow = wPosition / 80; // 光标所在行
     WORD wCursorColumn = wPosition % 80; // 光标所在列
     if (wCursorRow > wStart + 24) // 一页最多容纳 25 行
@@ -152,10 +152,10 @@ static void __cdecl VTextPositionCursor(WORD wPosition)
         // 上卷一行，即：当前页 1 ~ 24 行整体上移，光标仍然保持在 24 行，列数相应改变
         for (int i = wStart + 1; i < wStart + 25; i++)
         {
-            VTextCopyLine(i - 1, i);
+            VideoTextModeCopyLine(i - 1, i);
         }
         wCursorRow = wStart + 24; // 当前页第 24 行
-        VTextClearLine(wCursorRow, 1); // 光标所在行清零
+        VideoTextModeClearLine(wCursorRow, 1); // 光标所在行清零
         wPosition = wCursorRow * 80 + wCursorColumn; // 光标位置改变
     }
     /*
@@ -169,7 +169,7 @@ static void __cdecl VTextPositionCursor(WORD wPosition)
 \end{minted}
 
 
-按照上述思路实现获取光标位置的函数 \verb|VTextLocateCursor| 及调整光标位置的函数 \verb|VTextPositionCursor| 后，就可以使用下面的方式实现打印单个字符的函数 \verb|VTextPutCharWithAttr|，该函数连同字符的颜色属性一同写入显存中，基于本函数便可实现彩色字符串的打印。
+按照上述思路实现获取光标位置的函数 \lstinline{VideoTextModeLocateCursor} 及调整光标位置的函数 \lstinline{VideoTextModePositionCursor} 后，就可以使用下面的方式实现打印单个字符的函数 \lstinline{VideoTextModePutCharWithAttr}，该函数连同字符的颜色属性一同写入显存中，基于本函数便可实现彩色字符串的打印。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 /*
@@ -177,15 +177,15 @@ static void __cdecl VTextPositionCursor(WORD wPosition)
 @param nChar 带有颜色属性的字符
 @return 打印的字符
 */
-static int  __cdecl VTextPutCharWithAttr(int nChar)
+static int  __cdecl VideoTextModePutCharWithAttr(int nChar)
 {
-    WORD wCursor = VTextLocateCursor(); // 光标位置
-    DWORD dwVTextOff = wCursor << 1; // dwVTextOff = dwCursor * 2
+    WORD wCursor = VideoTextModeLocateCursor(); // 光标位置
+    DWORD dwVideoTextModeOff = wCursor << 1; // dwVideoTextModeOff = dwCursor * 2
     if ((nChar & 0xFF) >= 20)
     {
-        *((LPWORD)(VTEXT_BASE + dwVTextOff)) = (WORD)nChar;
+        *((LPWORD)(VIDEO_TEXT_MODE_BASE + dwVideoTextModeOff)) = (WORD)nChar;
         wCursor++; // 光标后移
-        VTextPositionCursor(wCursor); // 设定光标新位置
+        VideoTextModePositionCursor(wCursor); // 设定光标新位置
     }
     else if ((nChar & 0xFF) == 0)
     {
@@ -194,43 +194,43 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
     else if ((nChar & 0xFF) == '\b')
     {
         wCursor--; // 光标前移
-        dwVTextOff -= 2;
-        VTextPositionCursor(wCursor); // 设定光标新位置
+        dwVideoTextModeOff -= 2;
+        VideoTextModePositionCursor(wCursor); // 设定光标新位置
         nChar = 0xFF00 & nChar | ' '; // 字符替换为空格，颜色属性保留
-        *((LPWORD)(VTEXT_BASE + dwVTextOff)) = (WORD)nChar;
+        *((LPWORD)(VIDEO_TEXT_MODE_BASE + dwVideoTextModeOff)) = (WORD)nChar;
     }
     else if ((nChar & 0xFF) == '\t')
     {
         wCursor >>= 3; // nCursor /= 8，当前处于第几个制表位
         wCursor++; // 下个制表位
         wCursor <<= 3; // nCursor *= 8
-        VTextPositionCursor(wCursor);
+        VideoTextModePositionCursor(wCursor);
     }
     else if ((nChar & 0xFF) == '\n')
     {
         wCursor += 80; // 下一行
-        VTextPositionCursor(wCursor);
+        VideoTextModePositionCursor(wCursor);
     }
     else if ((nChar & 0xFF) == '\v')
     {
         wCursor += 80; // 下一行
-        VTextPositionCursor(wCursor);
+        VideoTextModePositionCursor(wCursor);
     }
     else if ((nChar & 0xFF) == '\r')
     {
         wCursor /= 80; // 当前处于第几行
         wCursor *= 80; // 行首
-        VTextPositionCursor(wCursor);
+        VideoTextModePositionCursor(wCursor);
     }
     else // 不可打印字符
     {
-        VTextPutCharWithAttr((nChar & 0xFF00) | '?'); // 保留颜色，输出问号
+        VideoTextModePutCharWithAttr((nChar & 0xFF00) | '?'); // 保留颜色，输出问号
     }
     return nChar;
 }
 \end{minted}
 
-有了基本的字符打印函数，不难实现的字符串打印函数 \verb|VTextPutString|。接下来，可基于 \verb|VTextPutString| 实现格式化字符串打印函数 \verb|VTextPrintFormatted|，该函数中使用到了之前实现的将整数转为字符串的功能。\verb|VTextPrintFormatted| 接受可变参数，由于函数遵循 C 标准调用约定，因此这些参数都会按照自右向左的顺序依次压入栈中，每个参数都按照 4 字节边界对齐。通过第一个参数的地址即可确定后续所有可变参数的地址，可变参数的个数根据格式化字符串 \verb|lpcsFmt| 的内容确定。
+有了基本的字符打印函数，不难实现的字符串打印函数 \lstinline{VideoTextModePutString}。接下来，可基于该字符串打印函数实现格式化字符串打印函数 \lstinline{VideoTextModePrintFormatted}，该函数中使用到了之前实现的将整数转为字符串的功能。\lstinline{VideoTextModePrintFormatted} 接受可变参数，由于函数遵循 C 标准调用约定，因此这些参数都会按照自右向左的顺序依次压入栈中，每个参数都按照 4 字节边界对齐。通过第一个参数的地址即可确定后续所有可变参数的地址，可变参数的个数根据格式化字符串 \lstinline{lpcsFmt} 的内容确定。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 /*
@@ -241,7 +241,7 @@ static int  __cdecl VTextPutCharWithAttr(int nChar)
 @return 打印的字符数
 @note 目前支持 %d %u %x %c %s
 */
-int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
+int __cdecl VideoTextModePrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
 {
     int ret = 0;
     LPINT lpParamBase = &nColor + 1; // 首个参数地址
@@ -257,7 +257,7 @@ int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
             }
             else // 正常字符
             {
-                VTextPutChar((int)*lpcsFmt, nColor); // 打印字符
+                VideoTextModePutChar((int)*lpcsFmt, nColor); // 打印字符
                 ret++;
             }
             lpcsFmt++; // 下个字符
@@ -268,36 +268,36 @@ int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
             if (*lpcsFmt == 'd') // 整数
             {
                 char buf[33];
-                ret += VTextPutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
+                ret += VideoTextModePutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
                 dwIndex++;
             }
             else if (*lpcsFmt == 'u') // 无符号整数
             {
                 char buf[33];
-                ret += VTextPutString(utoa(*(unsigned int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
+                ret += VideoTextModePutString(utoa(*(unsigned int*)(lpParamBase + dwIndex), buf, 10), nColor) - 1;
                 dwIndex++;
             }
             else if (*lpcsFmt == 'x') // 十六进制
             {
                 char buf[9];
-                ret += VTextPutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 16), nColor) - 1;
+                ret += VideoTextModePutString(itoa(*(int*)(lpParamBase + dwIndex), buf, 16), nColor) - 1;
                 dwIndex++;
             }
             else if (*lpcsFmt == 'c') // 字符，传参时字符提升为 4 字节
             {
-                VTextPutChar(*(int*)(lpParamBase + dwIndex), nColor);
+                VideoTextModePutChar(*(int*)(lpParamBase + dwIndex), nColor);
                 ret++;  // 一个字符
                 dwIndex++;
             }
             else if (*lpcsFmt == 's') // 字符串
             {
                 LPCSTR lpcs = (LPCSTR)*(lpParamBase + dwIndex); // 指向字符串的指针
-                ret += VTextPutString(lpcs, nColor) - 1;
+                ret += VideoTextModePutString(lpcs, nColor) - 1;
                 dwIndex++;
             }
             else if (*lpcsFmt == '%') // 转义
             {
-                VTextPutChar('%', nColor);
+                VideoTextModePutChar('%', nColor);
                 ret++;
             }
             lpcsFmt++;
@@ -311,7 +311,7 @@ int __cdecl VTextPrintFormatted(LPCSTR lpcsFmt, int nColor, ...)
 
 \subsection{内核断言}
 
-断言是一种实用的调试手段，可以在运行时精确定位出错的位置。本项目中的断言宏函数 \verb|KERNEL_ASSERT| 将在断言条件出错时，打印出错的源代码文件路径、行号等信息，其声明如下。
+断言是一种实用的调试手段，可以在运行时精确定位出错的位置。本项目中的断言宏函数 \lstinline{KERNEL_ASSERT} 将在断言条件出错时，打印出错的源代码文件路径、行号等信息，其声明如下。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition);
@@ -325,14 +325,14 @@ void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsConditio
 #endif
 \end{minted}
 
-其中，\verb|panic| 函数实现如下，它使用了之前实现的格式化字符串打印函数以及读取标志寄存器的内联函数 \verb|__readeflags|，断言宏函数就是使用 \verb|panic| 打印出错信息的。
+其中，\lstinline{panic} 函数实现如下，它使用了之前实现的格式化字符串打印函数以及读取标志寄存器的内联函数 \lstinline{__readeflags}，断言宏函数就是使用 \lstinline{panic} 打印出错信息的。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
 void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
 {
     __asm cli
     DWORD dwEFLAGS = __readeflags();
-    VTextPrintFormatted("[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n", VTEXT_COLOR_ERR, lpsFileName, dwLine, lpcsFunc, lpcsCondition);
+    VideoTextModePrintFormatted("[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n", VIDEO_TEXT_MODE_COLOR_ERR, lpsFileName, dwLine, lpcsFunc, lpcsCondition);
     while (TRUE)
     {
         __asm hlt

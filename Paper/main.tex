@@ -18,29 +18,34 @@
 \usepackage{graphviz}
 \usepackage[outputdir=build/Paper]{minted}
 \usepackage{CJKpunct}
+\usepackage{tokcycle}
+\usepackage{siunitx}
+
+\newcommand\bit[1]{\SI{#1}{b}}
+\newcommand\Byte[1]{\SI{#1}{B}}
+\newcommand\KiB[1]{\SI{#1}{KiB}}
+\newcommand\MiB[1]{\SI{#1}{MiB}}
+\newcommand\GiB[1]{\SI{#1}{GiB}}
+
 \punctstyle{CCT}
 \lstset
 {
-   breaklines=true,
-   basicstyle=\ttfamily,
-   numbers=left,
-   linewidth=\linewidth,
-   columns=flexible,
+    breaklines=true,
+    basicstyle=\ttfamily,
+    numbers=left,
+    linewidth=\linewidth,
+    columns=flexible,
     numbersep=1em, % 设置行号的具体位置
     numberstyle=\footnotesize % 缩小行号
    %frame=single
 }
-
-\pagestyle{fancy}
-\geometry{a4paper, scale=0.75}
-\captionsetup[table]{skip=10pt}
 \title{基于 x86 体系结构的 Simple 操作系统}
 \author{戴政奕}
 
-
 \begin{document}
+\sloppy{}
 \maketitle
-\input{Paper/Sections/01_x86-Boot.tex}
+\input{Paper/Sections/01_x86Fundamentals.tex}
 \clearpage
 \input{Paper/Sections/02_MBR.tex}
 \clearpage
@@ -48,6 +53,8 @@
 \clearpage
 \input{Paper/Sections/04_BasicUtilities.tex}
 \clearpage
-\input{Paper/Sections/05_MemoryManagement.tex}
+\input{Paper/Sections/05_InteruptsAndExceptions.tex}
+\clearpage
+\input{Paper/Sections/06_MemoryManagement.tex}
 \clearpage
 \end{document}
