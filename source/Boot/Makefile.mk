@@ -2,7 +2,7 @@ MODULE := Boot
 SUBMODULES := MBR Loader
 VPATH := $(_SOURCE) $(_BUILD)
 .PHONY: all
-NASM_FLAGS := -I $(SOURCE)
+NASM_FLAGS := -I $(SOURCE)/include
 
 all:
 	New-Item -Type Directory -Force -Path $(BUILD)/$(MODULE)

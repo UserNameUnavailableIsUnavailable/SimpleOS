@@ -1,4 +1,4 @@
 MODULE := IntExcept
-SUBMODULES := Handler Clock Debug
+SUBMODULES := Handler Debug
 
 include $(SOURCE)/include/MakeModule.in.mk
