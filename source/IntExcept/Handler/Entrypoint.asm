@@ -20,12 +20,13 @@ g_aIntExceptEntrypoint:
     dd IntExceptEntrypoint%1
 section .text
 IntExceptEntrypoint%1:
-%if %2 = false
-    push dword 0 ; 额外压入错误码
-%endif
-%if %3 = true
-    sti ; 允许中断嵌套
-%endif
+    %if %2 = false
+        push dword 0 ; 额外压入错误码
+    %endif
+    test dword [esp + 8], 0x11 ; 判断：是否是从用户态进入中断
+    jnz .save_context ; CS.CPL 非零，说明是从用户态进入中断
+    sub esp, 8 ; 在内核态发生中断，CPU 不保存 SS ESP，预留位置存放 SS ESP
+.save_context:
     push dword %1 ; 压入中断向量号
     push ds
     push es
@@ -38,8 +39,23 @@ IntExceptEntrypoint%1:
     push ebx
     push esi
     push edi
-    ; 保存段寄存器，CS 已经由 CPU 保存
+    mov ax, 0x10
+    mov ds, ax ; ds 指向内核数据段
+    mov eax, [esp + 56] ; error code
+    mov [esp + 48], eax
+    mov eax, [esp + 60] ; eip
+    mov [esp + 52], eax
+    mov eax, [esp + 64] ; cs
+    mov [esp + 56], eax
+    mov eax, [esp + 68] ; eflags
+    mov [esp + 60], eax
+    mov eax, esp
+    add eax, 72 ; 中断栈帧起始位置
+    mov [esp + 64], eax
+    mov [esp + 68], ss ; CPU 压入 CS 时已经将此 DWORD 内存中的高 2 字节清零
+    push esp
     call DispatchIntExceptHandler ; 执行中断处理
+    add esp, 4
     pop edi
     pop esi
     pop ebx
@@ -52,15 +68,22 @@ IntExceptEntrypoint%1:
     pop es
     pop ds
     add esp, 8 ; 跳过中断向量号和错误码
-; 0x20 ~ 0x27 为主片上产生的中断
-%if %1 >= 0x20 
-    mov al, 0x20 ; 中断结束命令 EOI （End of Interupt）
-    ; 0x28 ~ 0x2F 为从片上产生的中断，除了向主片发送 EOI，还需要向从片发送
-    %if %1 >= 0x28 
-        out 0xa0, al ; Slave Chip
+    test dword [esp + 4], 0x11 ; 是否返回到内核态
+    jnz .return
+    add esp, 20
+    push dword [esp - 12]
+    push dword [esp - 12]
+    push dword [esp - 12]
+.return:
+    ; 0x20 ~ 0x27 为主片上产生的中断
+    %if %1 >= 0x20 
+        mov al, 0x20 ; 中断结束命令 EOI （End of Interupt）
+        ; 0x28 ~ 0x2F 为从片上产生的中断，除了向主片发送 EOI，还需要向从片发送
+        %if %1 >= 0x28 
+            out 0xa0, al ; Slave Chip
+        %endif
+        out 0x20, al ; Master Chip
     %endif
-    out 0x20, al ; Master Chip
-%endif
     iret
 %endmacro
 ; REGISTER_INT_EXCEPT_ENTRYPOINT(VECTOR)

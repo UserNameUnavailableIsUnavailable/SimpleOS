@@ -42,18 +42,24 @@
 #define MAKE_SEGMENT_DESCRIPTOR(LIMIT, BASE, TYPE, S, DPL, \
     P, AVL, L, DB, G) \
 ( \
-        ((QWORD)(LIMIT) & 0xFFFFu) | /* [15:00] */ \
-        (((QWORD)(BASE) & 0xFFFFFFu) << 16) | /* [39:16] */\
+        ((QWORD)(LIMIT) & 0xFFFF) | /* [15:00] */ \
+        (((QWORD)(BASE) & 0xFFFFFF) << 16) | /* [39:16] */\
         ((QWORD)(TYPE) << 40) | /*  [43:40] */ \
         ((QWORD)(S) << 44) |   /* [44] */ \
         ((QWORD)(DPL) << 45) | /* [46:45] */ \
         ((QWORD)(P) << 47) | /* [47] */ \
-        ((QWORD)((LIMIT) & 0xFu) << 48) | /* [51:48] */ \
+        ((QWORD)(((LIMIT) >> 16) & 0xF) << 48) | /* [51:48] */ \
         ((QWORD)(AVL) << 52) | /* [52] */ \
         ((QWORD)(L) << 53) | /* [53] */ \
         ((QWORD)(DB) << 54) | /* [54] */ \
         ((QWORD)(G) << 55) | /* [55] */ \
-        (((QWORD)(BASE) & 0xFF000000) << 56) /* [63:56] */ \
+        (((QWORD)(BASE) >> 24) << 56) /* [63:56] */ \
+)
+
+#define RESOLVE_BASE_FROM_DESCRIPTOR(DESCRIPTOR) \
+( \
+    (((DESCRIPTOR) >> 32) & 0xFF000000) | \
+    (((DESCRIPTOR) >> 16) & 0x00FFFFFF) \
 )
 
 /*

@@ -1,19 +1,23 @@
 # 若在 Windows 平台下编译，由于需要生成 ELF 格式的二进制文件，需要使用交叉编译工具此处使用的交叉编译工具为 LLVM-MinGW。
 # 项目地址：https://github.com/mstorsjo/llvm-mingw
+export MODE := DEBUG
 ifeq ($(OS), Windows_NT)
-	CROSS_TOOLCHAIN_PATH := C:/toolchain/cross/llvm-mingw-ucrt64-cross-toolchain/bin
 	SHELL := pwsh.exe
-	export CLANG := &"$(CROSS_TOOLCHAIN_PATH)/i686-w64-mingw32-clang.exe"
-	export LLD := &"$(CROSS_TOOLCHAIN_PATH)/ld.lld.exe"
-	export NASM := nasm
+	export CLANG :=  &"C:/toolchain/MSYS2/clang32/bin/i686-w64-mingw32-clang.exe"
+	export LLD := &"C:/toolchain/MSYS2/clang32/bin/ld.lld.exe"
+	export NASM := &"C:/toolchain/MSYS2/clang32/bin/nasm.exe"
 else
 	SHELL := pwsh
 	export CLANG := clang
 	export LLD := ld.lld
 	export NASM := nasm
 endif
-export OPTIMIZATION := -g3
-# export OPTIMIZATION := -O3
+
+ifeq ($(MODE), RELEASE)
+	export OPTIMIZATION := -O3
+else
+	export OPTIMIZATION := -g3
+endif
 # 项目名称
 export PROJECT_NAME := SimpleOS
 # 平台
@@ -49,7 +53,7 @@ BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
 # 操作系统模块
-OS_MODULES :=  IO Kernel Utility IntExcept Memory
+OS_MODULES :=  IO Kernel Utility IntExcept Memory ProcessThread
 # 所有模块
 MODULES := Boot $(OS_MODULES)
 # 操作系统待链接的目标文件

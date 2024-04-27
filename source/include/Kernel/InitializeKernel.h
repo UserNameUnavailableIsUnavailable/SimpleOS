@@ -11,12 +11,18 @@
 #include <Utility/intrinsic.h>
 #include <IntExcept/InteruptHardware.h>
 #include <ProcessThread/ProcessThread.h>
+
+static GlobalDescriptor s_GDT[64];
+static IntGateDescriptor s_IDT[256];
+
+
 static void ReloadGlobalDescriptorTable(void);
 static inline void InitializeInteruptHardware(void);
 static void InitializeInteruptDescriptorTable(void);
 static void InitializePrimitiveMemoryPool(void);
 static void InitializeHeapForKernel(void);
-void InitializeProcess(void);
+void InitializeProcessThread(void);
+void PrimitiveRunner(void);
 /*
 @brief 初始化内核及所有数据结构
 */
@@ -24,34 +30,30 @@ static void KernelInitialize()
 {
     /* 如果开启优化，则允许使用 x86 指令集扩展 */
     VideoTextModePutString("[INFO] Welcome to SimpleOS! Start initializing the KERNEL.\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
-    ReloadGlobalDescriptorTable();
     InitializeInteruptHardware();
+    ReloadGlobalDescriptorTable();
     InitializeInteruptDescriptorTable(); /* 初始化 IDT */
     QueryMemoryInfo(); /* 获取可用内存信息 */
     InitializePrimitiveMemoryPool(); /* 创建原始内存池 */
     InitializeHeapForKernel(); /* 在内存池的基础上构建内核堆 */
+    InitializeProcessThread();
 }
 
 /*
 @brief 重新加载 GDT
 */
+
 static void ReloadGlobalDescriptorTable(void)
 {
-    memset(g_GDT, 0, sizeof(g_GDT)); /* 内核的 GDT 将覆盖 BIOS IVT 和部分 boot loader */
+    // GlobalDescriptor* lpGDT = HeapAllocate(g_lpKernelHeap, 0, 256); /* 可容纳 32 个描述符 */
     /* 遵照引导加载器中的 GDT 布局方式，前两个分别为代码段和数据段，这样可以不变动 CS 和 DS 的值 */
-    g_GDT[1] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b1000, 1, 0, 1, 0, 0, 1, 1); /* Kernel Code Segment, execute only */
-    g_GDT[2] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b0010, 1, 0, 1, 0, 0, 1, 1); /* Kernel Data Segment, read/write */
-    g_GDT[3] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b1000, 1, 3, 1, 0, 0, 1, 1); /* User Code Segment, execute only */
-    g_GDT[4] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b0010, 1, 3, 1, 0, 0, 1, 1); /* User Data Segment, read/write */
-    QWORD qwGDTR = ((sizeof(g_GDT) - 1) | ((QWORD)g_GDT << 16));
-    /* 为提高效率，直接使用内联汇编 */
-    __asm
-    {
-        lea eax, qwGDTR
-        lgdt [eax]
-    }
+    s_GDT[1] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b1000, 1, 0, 1, 0, 0, 1, 1); /* Kernel Code Segment, execute only */
+    s_GDT[2] = MAKE_SEGMENT_DESCRIPTOR(0xFFFFF, 0, 0b0010, 1, 0, 1, 0, 0, 1, 1); /* Kernel Data Segment, read/write */
+    s_GDT[3] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b1000, 1, 3, 1, 0, 0, 1, 1); /* User Code Segment, execute only */
+    s_GDT[4] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b0010, 1, 3, 1, 0, 0, 1, 1); /* User Data Segment, read/write */
+    QWORD qwGDTR = ((sizeof(s_GDT) - 1) | ((QWORD)s_GDT << 16));
+    __lgdt(&qwGDTR);
 }
-
 /* 
 @brief 初始化中断硬件
 */
@@ -84,21 +86,17 @@ static inline void __cdecl InitializeInteruptHardware(void)
 
 /*
 @brief 初始化 IDT
+@note IDT 由所有 CPU 核心共享
 */
 static void InitializeInteruptDescriptorTable(void)
 {
-    memset(g_IDT, 0, sizeof(g_IDT));
+    memset(s_IDT, 0, sizeof(s_IDT));
     for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
     {
-        g_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SELECTOR_KERNEL_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
+        s_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SELECTOR_KERNEL_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
     }
-    QWORD qwIDTR = (QWORD)(sizeof(g_IDT) - 1) | ((QWORD)(g_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
-    /* 为提高效率，直接使用内联汇编 */
-    __asm
-    {
-        lea eax, qwIDTR
-        lidt [eax]
-    }
+    QWORD qwIDTR = (QWORD)(sizeof(s_IDT) - 1) | ((QWORD)(s_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
+    __lidt(&qwIDTR);
 }
 
 /*
@@ -138,36 +136,53 @@ static void InitializeHeapForKernel(void)
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
     LPVOID lpArena;
     /* 16 B Unit Arena */
-    g_lpKernelHeap[0].wszUnit=16;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[0].wszUnit = 16;
+    InitializeArena(&g_lpKernelHeap[0]);
     /* 32 B Unit Arena */
-    g_lpKernelHeap[1].wszUnit=32;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[1].wszUnit = 32;
+    InitializeArena(&g_lpKernelHeap[1]);
     /* 64 B Unit Arena */
-    g_lpKernelHeap[2].wszUnit=64;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[2].wszUnit = 64;
+    InitializeArena(&g_lpKernelHeap[2]);
     /* 128 B Unit Arena */
-    g_lpKernelHeap[3].wszUnit=128;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[3].wszUnit = 128;
+    InitializeArena(&g_lpKernelHeap[3]);
     /* 256 B Unit Arena */
-    g_lpKernelHeap[4].wszUnit=256;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[4].wszUnit = 256;
+    InitializeArena(&g_lpKernelHeap[4]);
     /* 512 B Unit Arena */
-    g_lpKernelHeap[5].wszUnit=512;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[5].wszUnit = 512;
+    InitializeArena(&g_lpKernelHeap[5]);
     /* 1024 B Unit Arena */
-    g_lpKernelHeap[6].wszUnit=1024;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[6].wszUnit = 1024;
+    InitializeArena(&g_lpKernelHeap[6]);
     /* 2048 B Unit Arena */
-    g_lpKernelHeap[7].wszUnit=2048;
-    InitializeKernelArena(&g_lpKernelHeap[0]);
+    g_lpKernelHeap[7].wszUnit = 2048;
+    InitializeArena(&g_lpKernelHeap[7]);
 }
 
 
 /*
 @brief 初始化进程管理
 */
-void InitializeProcess(void)
+void InitializeProcessThread(void)
 {
-    g_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1, &g_TaskStateSegment, 0b0101, 0, 0, 1, 0, 0, 0, 0);
+    g_lpReadyTCBQueue = InitializeTCBQueue(); /* 创建线程队列 */
+    LPTaskStateSegment lpTSS = HeapAllocate(g_lpKernelHeap, 0, sizeof(TaskStateSegment));
+    /* 在堆中分配的内存终究要通过栈上的变量或者静态声明周期的变量访问 */
+    lpTSS->dwRing0StaskSegment = SELECTOR_KERNEL_DATA; /* 特权级切换时，转入 Ring-0 栈段 */
+    lpTSS->dwRing0ESP = 0xC0100000; /* 特权级切换时，使用此栈 */
+    lpTSS->wIOMapBaseAddress = sizeof(TaskStateSegment);
+    s_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1 /* LIMIT */, lpTSS /* BASE */, 0b1001 /* TYPE */, 0 /* S */, 0b00 /* DPL */, 1 /* P */, 0 /* AVL */, 0 /* L */, 0 /* DB */, 0 /* G */); /* 任务状态段 */
+    __ltr(MAKE_SEGMENT_SELECTOR(0, 0, 5));
+}
+/*
+@brief 
+*/
+void PrimitiveRunner(void)
+{
+    while (TRUE)
+    {
+        VideoTextModePutString("Thread\r\n", VIDEO_TEXT_MODE_COLOR_INFO);
+    }
 }

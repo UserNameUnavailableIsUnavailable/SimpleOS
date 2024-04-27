@@ -38,4 +38,4 @@ typedef struct __IntExceptContext
     DWORD dwSS;
 } IntExceptContext, *LPIntExceptContext; // 中断、异常现场
 
-void DispatchIntExceptHandler(IntExceptContext int_except_context);
+void DispatchIntExceptHandler(LPIntExceptContext lpIntExceptContext);

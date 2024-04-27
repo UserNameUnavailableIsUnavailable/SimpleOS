@@ -1,5 +1,6 @@
 #pragma once
 typedef int BOOL;
+typedef BOOL *LPBOOL;
 #define NULL (void*)0
 #define TRUE (1)
 #define FALSE (0)

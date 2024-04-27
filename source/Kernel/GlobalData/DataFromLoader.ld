@@ -12,5 +12,7 @@ SECTIONS
         g_KernelPageTable = ABSOLUTE(0xFFF00000);
         g_GDT = ABSOLUTE(0xC0000000);
         g_IDT = ABSOLUTE(0xC0000800);
+        g_LocalAPIC = ABSOLUTE(0xC0063000);
+        g_aRunningThread = ABSOLUTE(0xC0064000);
     }
 }

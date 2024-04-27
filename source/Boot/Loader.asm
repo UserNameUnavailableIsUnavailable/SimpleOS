@@ -147,14 +147,14 @@ Boot.Memory.InstallPageTable768:
     add esp, 4 * 4
     ; 外围硬件 ROM
     push dword 40
-    push dword PTE_PRESENT
+    push dword PTE_PRESENT | PTE_PAGE_LEVEL_CACHE_DISABLE
     push dword 0xC8_000
     push dword PAGE_TABLE_768_BASE + 42 * 4
     call Boot.Memory.InstallContiguousPTEs
     add esp, 4 * 4
     ; BIOS
     push dword 16
-    push dword PTE_PRESENT
+    push dword PTE_PRESENT | PTE_PAGE_LEVEL_CACHE_DISABLE
     push dword 0xF0_000
     push dword PAGE_TABLE_768_BASE + 82 * 4
     call Boot.Memory.InstallContiguousPTEs
@@ -163,12 +163,12 @@ Boot.Memory.InstallPageTable768:
     mov eax, ARDS_TABLE_BASE
     or eax, PTE_PRESENT | PTE_WRITEABLE
     mov [PAGE_TABLE_768_BASE + 98 * 4], eax
-    ; 页目录
-    mov eax, PAGE_DIRECTORY_BASE
-    or eax, PTE_PRESENT | PTE_WRITEABLE
+    ; APIC
+    mov eax, 0xFEE0_0000
+    or eax, PTE_PRESENT | PTE_PAGE_LEVEL_CACHE_DISABLE
     mov [PAGE_TABLE_768_BASE + 99 * 4], eax
-    ; 768 号页表
-    mov eax, PAGE_TABLE_768_BASE
+    ; 线程
+    mov eax, 0x0_3000
     or eax, PTE_PRESENT | PTE_WRITEABLE
     mov [PAGE_TABLE_768_BASE + 100 * 4], eax
     ; 实模式 1 MB 剩余空间

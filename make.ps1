@@ -6,11 +6,11 @@ if (($PSVersionTable).Platform -eq "Win32NT")
 }
 if ($args.Count -eq 0)
 {
-    &$MAKE -f Makefile.mk -j8 --directory=$PSScriptRoot
+    &$MAKE -f Makefile.mk --directory=$PSScriptRoot
 }
 foreach ($mod in $args)
 {
-    &$MAKE -f Makefile.mk -j8 --directory=$PSScriptRoot $mod
+    &$MAKE -f Makefile.mk  --directory=$PSScriptRoot $mod
     if (-not $?)
     {
         return $False

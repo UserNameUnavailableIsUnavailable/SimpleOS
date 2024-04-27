@@ -9,7 +9,7 @@
 @return 状态码
 @note 优化方案：遍历时按照地址对堆进行排序
 */
-DWORD KernelHeapFree(LPHeap lpHeap, LPVOID lpAddress)
+DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress)
 {
     /* 堆中的 Arena 描述符存放了起始地址，每个 Arena 占用 1 页，因此非常容易确定释放的地址范围 */
     LPVOID lpArena = (LPVOID)((DWORD_PTR)lpAddress & 0xFFFFF000);

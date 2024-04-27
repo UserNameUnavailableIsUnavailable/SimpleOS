@@ -10,7 +10,7 @@
 @param `dwBytes` 需要分配的字节数
 @return 堆内存块地址
 */
-LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
+LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
 {
     BYTE bPower;
 
@@ -62,7 +62,7 @@ LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dw
             else if (lpHeap[i].wszUnit == ARENA_NONE) /* 空 Arena 描述符 */
             {
                 lpHeap[i].wszUnit = dwBytes;
-                InitializeKernelArena(&lpHeap[i]); /* 初始化该描述符，分配页面 */
+                InitializeArena(&lpHeap[i]); /* 初始化该描述符，分配页面 */
                 DWORD dwOffset = AquireAvailableBit(ARENA_BITMAP_SIZE_IN_DWORD(dwBytes) ,lpHeap[i].lpArena);
                 KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
                 lpHeap[i].wcAvailable--;
@@ -95,7 +95,7 @@ LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dw
             else if (lpHeap[i].wszUnit == ARENA_NONE) /* 空 Arena 描述符 */
             {
                 lpHeap[i].wszUnit = dwBytes;
-                InitializeKernelArena(&lpHeap[i]); /* 初始化 Arena */
+                InitializeArena(&lpHeap[i]); /* 初始化 Arena */
                 DWORD dwBitmap = lpHeap[i].wcAvailable; /* 位图大小扩展为 1 个 DWORD */
                 DWORD dwOffset = AquireAvailableBit(1 ,&dwBitmap); /* 查询位图中的可用位 */
                 KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
@@ -120,7 +120,7 @@ LPVOID KernelHeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dw
             {
                 lpHeap[i].wszUnit = 4096;
                 lpHeap[i].wcAvailable = dwBytes / 4096;
-                InitializeKernelArena(&lpHeap[i]); /* 初始化 Arena */
+                InitializeArena(&lpHeap[i]); /* 初始化 Arena */
                 lpRet = lpHeap[i].lpArena;
                 break; /* 分配完毕 */
             }

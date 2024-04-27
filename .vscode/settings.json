@@ -17,11 +17,7 @@
     "lldb.dereferencePointers": true,
     "lldb.consoleMode": "commands",
     "files.associations": {
-        "segment.h": "c",
-        "simpledef.h": "c",
-        "primitive.h": "c",
-        "heap.h": "c",
-        "string.h": "c",
-        "paging.h": "c"
+        "*.c": "c",
+        "*.h": "c"
     }
 }
