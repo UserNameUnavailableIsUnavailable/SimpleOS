@@ -15,6 +15,7 @@ endif
 
 ifeq ($(MODE), RELEASE)
 	export OPTIMIZATION := -O3
+	export MULTI_THREAD := -j8
 else
 	export OPTIMIZATION := -g3
 endif
@@ -71,7 +72,7 @@ all: $(MODULES)
 
 # 单独构建每个模块，采用部分链接方式分阶段产生 .obj，最后制作镜像时完成最终链接
 $(MODULES):
-	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)" MODULE=$@
+	$(MAKE) $(MULTI_THREAD) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)" MODULE=$@
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
 Binary:
 	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
