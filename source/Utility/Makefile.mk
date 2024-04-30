@@ -1,4 +1,4 @@
 MODULE := Utility
-SUBMODULES := stdlib string
+SUBMODULES := CLib
 
 include $(SOURCE)/include/MakeModule.in.mk

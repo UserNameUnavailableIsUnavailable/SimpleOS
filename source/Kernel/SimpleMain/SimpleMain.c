@@ -3,7 +3,6 @@
 #include <IntExcept/Debug.h>
 #include <Memory/Paging.h>
 #include <Memory/Heap.h>
-#include <Utility/string.h>
 #include <Kernel/InitializeKernel.h>
 int SimpleMain(void)
 {

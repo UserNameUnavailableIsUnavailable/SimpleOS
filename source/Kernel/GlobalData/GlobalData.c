@@ -9,3 +9,4 @@ DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE] = {0};
 DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE;
 LPArenaDescriptorTable g_lpKernelHeap;
 LPTCBQUEUE g_lpReadyTCBQueue;
+ProcessControlBlock g_ProcessTree;

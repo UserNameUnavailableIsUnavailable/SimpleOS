@@ -1,5 +1,5 @@
 #include <Memory/Paging.h>
-#include <Utility/string.h>
+#include <Utility/CLib.h>
 #include <IntExcept/Debug.h>
 
 /*

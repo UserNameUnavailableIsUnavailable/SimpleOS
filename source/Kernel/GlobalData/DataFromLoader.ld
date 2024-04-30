@@ -7,9 +7,8 @@ SECTIONS
         g_VideoBlackWhiteMemory = ABSOLUTE(0xC0012000);
         g_VideoColorMemory = ABSOLUTE(0xC0002000);
         g_MemoryAddressMap = ABSOLUTE(0xC0062000);
-        g_PageDirectory = ABSOLUTE(0xFFFFF000);
-        g_UserPageTable = ABSOLUTE(0xFFC00000);
-        g_KernelPageTable = ABSOLUTE(0xFFF00000);
+        g_SlavePageTable = ABSOLUTE(0xFFC00000);
+        g_MasterPageTable = ABSOLUTE(0xFF800000);
         g_GDT = ABSOLUTE(0xC0000000);
         g_IDT = ABSOLUTE(0xC0000800);
         g_LocalAPIC = ABSOLUTE(0xC0063000);

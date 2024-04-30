@@ -1,5 +1,7 @@
 #include <Memory/Paging.h>
-#include <Utility/string.h>
+#include <Utility/CLib.h>
+#include <Kernel/GlobalData.h>
+#include <IntExcept/Debug.h>
 
 /*
 @brief 为用户分配虚拟页面
@@ -11,16 +13,16 @@
 */
 DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
 {
+    KERNEL_ASSERT((dwAttrbuteBits & PTE_USER) == PTE_USER); /* 权限必须为用户 */
     *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */
     /* 分页后，页表在逻辑上是连续的 */
-    int nBegin = 0; /* 从实模式 1 MiB 映射的虚拟地址空间之后开始查找 */
+    int nBegin = 1024; /* 页目录第一项不可使用，故从第 1024 项逻辑页表项开始搜索 */
     int nEnd = nBegin;
     BOOL bSuccess = FALSE;
     /* 遍历页表，此过程中若页表缺失，则会触发 #PF，由中断处理程序补充该页表的定义 */
-    while (nBegin < USER_PAGE_TABLE_ENTRY_COUNT && nEnd < USER_PAGE_TABLE_ENTRY_COUNT) /* 内核页表一共 255 * 1024 个表项 */
+    while (nBegin < 768 * 1024 && nEnd < 768 * 1024) /* 遍历用户空间的页表 */
     {
-        
         if (nEnd - nBegin == ncPages)
         {
             bSuccess = TRUE;
@@ -28,7 +30,7 @@ DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpS
         }
         else
         {
-            if (0 == (g_KernelPageTable[nEnd] & (PTE_PRESENT | PTE_ALLOCATED))) /* 页面可分配 */
+            if (0 == (g_SlavePageTable[nEnd / 1024][nEnd % 1024] & (PTE_PRESENT | PTE_ALLOCATED))) /* 页面可分配 */
             {
                 nEnd++; /* 下次验证的页面 */
             }
@@ -47,7 +49,7 @@ DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpS
     *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
     while (nBegin < nEnd)
     {
-        g_KernelPageTable[nBegin] |= PTE_ALLOCATED | dwAttrbuteBits; /* 分配虚拟页面 */
+        g_SlavePageTable[nBegin / 1024][nBegin % 1024] |= PTE_ALLOCATED | PTE_USER | dwAttrbuteBits; /* 分配虚拟页面 */
         nBegin++;
     }
     return PAGE_ALLOCATE_SUCCESS;

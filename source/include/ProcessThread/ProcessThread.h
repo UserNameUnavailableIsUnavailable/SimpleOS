@@ -2,6 +2,8 @@
 #include <SimpleDef.h>
 #include <Memory/Segmentation.h>
 #include <IntExcept/IntExcept.h>
+#include <Memory/Paging.h>
+#include <Memory/Heap.h>
 
 #define THREAD_READY (0)
 #define THREAD_SUSPENDED (1)
@@ -68,7 +70,8 @@ typedef struct __ProcessControlBlock
     struct __ThreadControlBlock* lpThreadList; /* 进程拥有的诸线程 */
     LPCSTR lpName; /* 进程名 */
     DWORD dwProcessId; /* 进程 Id */
-    LPVOID lpHeap; /* 进程的堆，由各进程共享 */
+    LPArenaDescriptor lpHeap; /* 进程的堆，由各进程共享 */
+    LPPageDirectoryEntry lpVirtualPageDirectory; /* 进程的页目录在主控页目录中对应的地址 */
     DWORD dwCR3; /* 进程的页表 */
 } ProcessControlBlock, *LPProcessControlBlock;
 
@@ -86,3 +89,6 @@ LPThreadControlBlock CreateThread
     DWORD dwCreationFlags
 );
 void ScheduleThread(LPIntExceptContext lpIntExceptContext);
+extern LPVOID ResolveELF32(LPVOID lpBase);
+LPVOID LoadProgram(LPCSTR lpPath);
+void InitializeMainThread(void);

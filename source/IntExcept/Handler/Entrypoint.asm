@@ -11,6 +11,11 @@ extern DispatchIntExceptHandler
 ; %define ALLOW_INT_NESTING sti
 ; MAKE_INT_EXCEPT_ENTRYPOINT(VEXTOR, HAS_ERROR_CODE, NESTING_ALLOWED)
 
+%define SUP_EFLAGS dword [esp + 24]
+%define SUP_CS dword [esp + 20]
+%define SUP_EIP dword [esp + 16]
+%define SUP_ERROR_CODE dword [esp + 12]
+
 %macro MAKE_INT_EXCEPT_ENTRYPOINT 3
 section .data
 %ifndef ONCE
@@ -26,6 +31,21 @@ IntExceptEntrypoint%1:
     test dword [esp + 8], 0x11 ; 判断：是否是从用户态进入中断
     jnz .save_context ; CS.CPL 非零，说明是从用户态进入中断
     sub esp, 8 ; 在内核态发生中断，CPU 不保存 SS ESP，预留位置存放 SS ESP
+    push eax
+    mov eax, SUP_ERROR_CODE
+    mov dword [esp + 4], eax
+    mov eax, SUP_EIP
+    mov dword [esp + 8], eax
+    mov eax, SUP_CS
+    mov dword [esp + 12], eax
+    mov eax, SUP_EFLAGS
+    mov dword [esp + 16], eax
+    mov eax, ss
+    mov dword [esp + 20], eax
+    mov eax, esp
+    add eax, 28
+    mov dword [esp + 24], eax
+    pop eax
 .save_context:
     push dword %1 ; 压入中断向量号
     push ds
@@ -41,18 +61,6 @@ IntExceptEntrypoint%1:
     push edi
     mov ax, 0x10
     mov ds, ax ; ds 指向内核数据段
-    mov eax, [esp + 56] ; error code
-    mov [esp + 48], eax
-    mov eax, [esp + 60] ; eip
-    mov [esp + 52], eax
-    mov eax, [esp + 64] ; cs
-    mov [esp + 56], eax
-    mov eax, [esp + 68] ; eflags
-    mov [esp + 60], eax
-    mov eax, esp
-    add eax, 72 ; 中断栈帧起始位置
-    mov [esp + 64], eax
-    mov [esp + 68], ss ; CPU 压入 CS 时已经将此 DWORD 内存中的高 2 字节清零
     push esp
     call DispatchIntExceptHandler ; 执行中断处理
     add esp, 4

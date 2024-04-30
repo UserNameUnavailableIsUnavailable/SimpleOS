@@ -1,0 +1,38 @@
+#include <ProcessThread/ProcessThread.h>
+#include <Memory/Heap.h>
+#include <Memory/Paging.h>
+#include <Utility/CLib.h>
+
+
+void InitializeMainThread(void)
+{
+    LPThreadControlBlock lpCurrentThread = (LPVOID)((DWORD)&lpCurrentThread & 0xFFFFE000); /* 当前线程 b */
+    /* b 线程由 a 线程在创建进程 B 时创建 */
+    /* 进程 B 目前只有空壳 PCB 及其主线程 b，主线程 b 此时只有内核栈 */
+    /* 进程 B 的页目录已经由线程 a 给定，但是没有建立用户内存堆 */
+    LPProcessControlBlock lpCurrentProcess = lpCurrentThread->lpProcess; /* 由线程 b 找到所属进程 B */
+    /* 将可执行文件解析到用户空间 */
+    lpCurrentThread->lpStartAddress = LoadProgram("Test"); /* 测试用例 */
+
+    /* B 目前没有用户堆，为其建立内存堆，在建堆前用户态的地址空间除了加载程序任何函数不可使用，否则程序无法正确加载 */
+    DWORD dwStatus = AllocatePageForUser(1, PTE_WRITEABLE | PTE_USER, (LPVOID)&lpCurrentProcess->lpHeap); /* 为用户创建堆描述符表 */
+    memset(lpCurrentProcess->lpHeap, 0, PAGE_SIZE); /* 堆描述符表清空 */
+    /* 初始化主线程运行环境 */
+    /* 创建用户栈 */
+    lpCurrentThread->lpUserStack = (LPVOID)((DWORD)HeapAllocate(lpCurrentProcess->lpHeap, HEAP_ZERO_MEMORY, PAGE_SIZE * 2) + PAGE_SIZE * 2);
+    LPDWORD lpUserStack = lpCurrentThread->lpUserStack; /* 用户栈 */
+    /* 用户栈中栈顶保存 main 函数需要的三个参数 argc argv envp */
+    // todo
+    lpUserStack -= 3;
+    /* 参数设置完成后，使用 iret 返回到用户态执行线程 */
+    lpCurrentThread->context.dwCS = SELECTOR_USER_CODE;
+    lpCurrentThread->context.dwDS = SELECTOR_USER_DATA;
+    lpCurrentThread->context.dwSS = SELECTOR_USER_DATA;
+    lpCurrentThread->context.dwEFLAGS = 0x3200; /* IOPL = 3, IF = 1 */
+    lpCurrentThread->context.dwESP = (DWORD)lpUserStack;
+    lpCurrentThread->context.dwEBP = (DWORD)lpUserStack;
+    lpCurrentThread->context.dwEIP = (DWORD)lpCurrentThread->lpStartAddress; /* _start 程序入口地址 */
+    IntExceptContext context;
+    memcpy(&context, &lpCurrentThread->context, sizeof(IntExceptContext)); /* 在栈帧中伪造中断现场 */
+    RestoreThreadContext((DWORD)&context);
+}

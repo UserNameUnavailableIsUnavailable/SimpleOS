@@ -101,9 +101,10 @@ Boot.Loader.PageMemory:
     push PAGE_TABLE_768_BASE
     call Boot.Memory.ZeroMemory32
     add esp, 8
-    ; 设置页目录第 0 项、第 768 项、第 1023 项
+    ; 设置页目录第 0 项、第 768 项、第 1022 项、1023 项
     mov dword [PAGE_DIRECTORY_BASE + 0 * 4], PAGE_TABLE_768_BASE | PDE_PRESENT | PDE_WRITEABLE
     mov dword [PAGE_DIRECTORY_BASE + 768 * 4], PAGE_TABLE_768_BASE | PDE_PRESENT | PDE_WRITEABLE
+    mov dword [PAGE_DIRECTORY_BASE + 1022 * 4], PAGE_DIRECTORY_BASE | PDE_PRESENT | PDE_WRITEABLE
     mov dword [PAGE_DIRECTORY_BASE + 1023 * 4], PAGE_DIRECTORY_BASE | PDE_PRESENT | PDE_WRITEABLE
 ; 建立 768 号页表
 bits 32

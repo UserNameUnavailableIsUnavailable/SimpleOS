@@ -1,6 +1,6 @@
 #define _8259A_
 #include <SimpleDef.h>
-#include <Utility/stdlib.h>
+#include <Utility/CLib.h>
 #include <Utility/intrinsic.h>
 #include <IntExcept/IntExcept.h>
 #include <IntExcept/Debug.h>

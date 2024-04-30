@@ -23,15 +23,14 @@ NOT_FROM_C_UNITS extern WORD g_VideoBlackWhiteMemory[KERNEL_VIDEO_BLKWHT_SIZE / 
 extern DWORD g_bmPrimitiveMemoryPool[PRIMITIVE_MEMORY_BITMAP_SIZE]; /* 原始内存池的位图 */
 extern DWORD g_dwMemoryPoolBitmapSearchIndex; /* 用于加快查找速度的索引 */
 #define USER_PAGE_TABLE_ENTRY_COUNT (768 * 1024) /* 用户逻辑页表表项数 */
-#define KERNEL_PAGE_TABLE_ENTRY_COUNT (255 * 1024) /* 内核逻辑页表表项数 */
-#define PAGE_DIRECTORY_ENTRY_COUNT (1024) /* 页目录表项数 */
-NOT_FROM_C_UNITS extern PageTableEntry g_UserPageTable[USER_PAGE_TABLE_ENTRY_COUNT]; /* 用户页表 */
-NOT_FROM_C_UNITS extern PageTableEntry g_KernelPageTable[KERNEL_PAGE_TABLE_ENTRY_COUNT]; /* 内核页表 */
-NOT_FROM_C_UNITS extern PageDirectoryEntry g_PageDirectory[PAGE_DIRECTORY_ENTRY_COUNT]; /* 页目录 */
+#define KERNEL_PAGE_TABLE_ENTRY_COUNT (254 * 1024) /* 内核逻辑页表表项数 */
+NOT_FROM_C_UNITS extern PageTableEntry g_SlavePageTable[1024][1024]; /* 用户页表 */
+NOT_FROM_C_UNITS extern PageTableEntry g_MasterPageTable[1024][1024]; /* 内核页表 */
 /* 堆内存管理 */
 #include <Memory/Heap.h>
 extern LPArenaDescriptorTable g_lpKernelHeap; /* 内核堆 */
 #include <ProcessThread/ProcessThread.h>
+extern ProcessControlBlock g_ProcessTree; /* 进程树 */
 extern LPTCBQUEUE g_lpReadyTCBQueue; /* 就绪态线程 */
 extern LPTCBQUEUE g_lpSuspendedTCBQueue; /* 挂起态线程 */
 extern LPTCBQUEUE g_lpTerminatedTCBQueue; /* 结束的线程 */

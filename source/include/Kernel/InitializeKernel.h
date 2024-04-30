@@ -7,10 +7,10 @@
 #include <Memory/Paging.h>
 #include <Memory/Heap.h>
 #include <Memory/Segmentation.h>
-#include <Utility/string.h>
 #include <Utility/intrinsic.h>
 #include <IntExcept/InteruptHardware.h>
 #include <ProcessThread/ProcessThread.h>
+#include <Utility/CLib.h>
 
 static GlobalDescriptor s_GDT[64];
 static IntGateDescriptor s_IDT[256];
@@ -93,7 +93,7 @@ static void InitializeInteruptDescriptorTable(void)
     memset(s_IDT, 0, sizeof(s_IDT));
     for (int i = 0; i < sizeof(g_aIntExceptEntrypoint) / sizeof(void(*)(void)); i++)
     {
-        s_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SELECTOR_KERNEL_CODE, INT_GATE_SUPERVISOR, INT_GATE_PRESENT);
+        s_IDT[i] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)g_aIntExceptEntrypoint[i], SELECTOR_KERNEL_CODE, INT_GATE_USER, INT_GATE_PRESENT); /* 中断门特权级必须为用户 */
     }
     QWORD qwIDTR = (QWORD)(sizeof(s_IDT) - 1) | ((QWORD)(s_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
     __lidt(&qwIDTR);
@@ -121,7 +121,7 @@ void InitializePrimitiveMemoryPool(void)
     /* 物理内存池位图初始化，全部置为 1 表示可用 */
     memset(g_bmPrimitiveMemoryPool, 0xFF, sizeof(g_bmPrimitiveMemoryPool));
     /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */
-    g_PageDirectory[0] = 0;
+    g_MasterPageTable[1022][0] = 0;
     /* 配置页表信息结构体，记录每个页表此时的状态 */
     /* 768 号页表中 0 ~ 255 PTE 倍占用，用于映射实模式 1 MiB 内存空间 */
     VideoTextModePutString("[OK] Successfully initializes primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
@@ -134,38 +134,37 @@ static void InitializeHeapForKernel(void)
 {
     KERNEL_ASSERT(PAGE_ALLOCATE_SUCCESS == AllocatePageForKernel(1, PTE_WRITEABLE, (LPVOID)&g_lpKernelHeap));
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
-    LPVOID lpArena;
     /* 16 B Unit Arena */
     g_lpKernelHeap[0].wszUnit = 16;
-    InitializeArena(&g_lpKernelHeap[0]);
+    InitializeArenaForKernel(&g_lpKernelHeap[0]);
     /* 32 B Unit Arena */
     g_lpKernelHeap[1].wszUnit = 32;
-    InitializeArena(&g_lpKernelHeap[1]);
+    InitializeArenaForKernel(&g_lpKernelHeap[1]);
     /* 64 B Unit Arena */
     g_lpKernelHeap[2].wszUnit = 64;
-    InitializeArena(&g_lpKernelHeap[2]);
+    InitializeArenaForKernel(&g_lpKernelHeap[2]);
     /* 128 B Unit Arena */
     g_lpKernelHeap[3].wszUnit = 128;
-    InitializeArena(&g_lpKernelHeap[3]);
+    InitializeArenaForKernel(&g_lpKernelHeap[3]);
     /* 256 B Unit Arena */
     g_lpKernelHeap[4].wszUnit = 256;
-    InitializeArena(&g_lpKernelHeap[4]);
+    InitializeArenaForKernel(&g_lpKernelHeap[4]);
     /* 512 B Unit Arena */
     g_lpKernelHeap[5].wszUnit = 512;
-    InitializeArena(&g_lpKernelHeap[5]);
+    InitializeArenaForKernel(&g_lpKernelHeap[5]);
     /* 1024 B Unit Arena */
     g_lpKernelHeap[6].wszUnit = 1024;
-    InitializeArena(&g_lpKernelHeap[6]);
+    InitializeArenaForKernel(&g_lpKernelHeap[6]);
     /* 2048 B Unit Arena */
     g_lpKernelHeap[7].wszUnit = 2048;
-    InitializeArena(&g_lpKernelHeap[7]);
+    InitializeArenaForKernel(&g_lpKernelHeap[7]);
 }
 
 
 /*
 @brief 初始化进程管理
 */
-void InitializeProcessThread(void)
+static void InitializeProcessThread(void)
 {
     g_lpReadyTCBQueue = InitializeTCBQueue(); /* 创建线程队列 */
     LPTaskStateSegment lpTSS = HeapAllocate(g_lpKernelHeap, 0, sizeof(TaskStateSegment));
@@ -175,6 +174,12 @@ void InitializeProcessThread(void)
     lpTSS->wIOMapBaseAddress = sizeof(TaskStateSegment);
     s_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1 /* LIMIT */, lpTSS /* BASE */, 0b1001 /* TYPE */, 0 /* S */, 0b00 /* DPL */, 1 /* P */, 0 /* AVL */, 0 /* L */, 0 /* DB */, 0 /* G */); /* 任务状态段 */
     __ltr(MAKE_SEGMENT_SELECTOR(0, 0, 5));
+    /* 初始化进程 */
+    g_ProcessTree.dwCR3 = __readcr3();
+    g_ProcessTree.dwProcessId = 0;
+    g_ProcessTree.lpName = "System";
+    g_lpReadyTCBQueue->lpProcess = &g_ProcessTree;
+    InitializeMainThread();
 }
 /*
 @brief 

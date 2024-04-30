@@ -1,2 +1,2 @@
-C_UNITS := InitializeKernelArena HeapAllocate HeapFree
+C_UNITS := InitializeArenaForKernel InitializeArenaForUser HeapAllocate HeapFree
 include $(SOURCE)/include/MakeSubmodule.in.mk

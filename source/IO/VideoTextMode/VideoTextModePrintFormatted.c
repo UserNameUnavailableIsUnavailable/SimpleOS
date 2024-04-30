@@ -1,5 +1,5 @@
 #include <IO/VideoTextMode.h>
-#include <Utility/stdlib.h>
+#include <Utility/CLib.h>
 /*
 @brief 格式化打印
 @param lpcsFmt 格式化字符串

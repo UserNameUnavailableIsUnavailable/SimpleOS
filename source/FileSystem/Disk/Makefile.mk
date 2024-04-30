@@ -1,3 +1,3 @@
-C_UNITS := itoa utoa
-ASM_UNITS :=
+ASM_UNITS := ReadDisk ReadSector
+
 include $(SOURCE)/include/MakeSubmodule.in.mk

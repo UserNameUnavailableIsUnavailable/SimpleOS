@@ -53,9 +53,9 @@ BOCHS_RUN_LOG := $(PROJECT_NAME)-run.log
 # bochsdbg调试日志文件名称
 BOCHS_DEBUG_LOG := $(PROJECT_NAME)-debug.log
 # 操作系统模块
-OS_MODULES :=  IO Kernel Utility IntExcept Memory ProcessThread
+OS_MODULES :=  IO Kernel Utility IntExcept Memory ProcessThread FileSystem
 # 所有模块
-MODULES := Boot $(OS_MODULES)
+MODULES := Boot $(OS_MODULES) Program
 # 操作系统待链接的目标文件
 OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
 VPATH:=$(_CONFIG) $(_BUILD)
@@ -71,7 +71,7 @@ all: $(MODULES)
 
 # 单独构建每个模块，采用部分链接方式分阶段产生 .obj，最后制作镜像时完成最终链接
 $(MODULES):
-	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)"
+	$(MAKE) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)" MODULE=$@
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
 Binary:
 	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
@@ -83,6 +83,10 @@ Image:
 	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+
+	dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=200 conv=notrunc
+
+	
 # 清空构建记录
 clean : | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)

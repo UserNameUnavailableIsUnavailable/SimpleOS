@@ -9,9 +9,8 @@
     当该值小于 `4096` 时，初始化 Arena 描述符的 `wcAvailable` 和 `lpArena` 字段。
     当该值等于 `4096` 时，`wcAvailable` 中需指定堆所需的页面数量。
 */
-DWORD InitializeArena(LPArenaDescriptor lpArenaDescriptor)
+DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
 {
-    /* 根据 Arena 描述符的地址可以判断其属于内核还是进程 */
     KERNEL_ASSERT(lpArenaDescriptor->wszUnit <= 4096 && lpArenaDescriptor->wszUnit % 16 == 0);
     lpArenaDescriptor->lpArena = NULL; /* 描述符中保存的指向 Arena 的指针也要设置 */
     if (lpArenaDescriptor->wszUnit < 4096) /* 非超大堆内存块 */

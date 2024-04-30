@@ -1,3 +1,3 @@
-C_UNITS := strlen
-ASM_UNITS := memset memcpy
+C_UNITS := 
+ASM_UNITS := 
 include $(SOURCE)/include/MakeSubmodule.in.mk

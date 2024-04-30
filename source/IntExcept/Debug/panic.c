@@ -2,7 +2,7 @@
 #include <IntExcept/Debug.h>
 #include <Utility/intrinsic.h>
 #include <IO/VideoTextMode.h>
-#include <Utility/stdlib.h>
+#include <Utility/CLib.h>
 
 void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
 {

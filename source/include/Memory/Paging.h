@@ -39,9 +39,9 @@ typedef PageDirectoryEntry *LPPageDirectoryEntry;
 typedef DWORD PageTableEntry; /* 页表项 */
 typedef PageTableEntry *LPPageTableEntry;
 /* 解析虚拟地址中的页目录索引 */
-#define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
+#define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((SIZE_T)(VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
 /* 解析虚拟地址中的页表索引 */
-#define RESOLVE_PTE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0x3FF000) >> 12)
+#define RESOLVE_PTE_INDEX(VIRTUAL_ADDRESS) (((SIZE_T)(VIRTUAL_ADDRESS) & 0x3FF000) >> 12)
 /* 解析虚拟地址中的页内偏移 */
 #define RESOLVE_INPAGE_OFFSET(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFF))
 /* 由页目录索引、页表索引、页内偏移计算虚拟地址 */
@@ -86,7 +86,8 @@ extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWORD dwaBitmap[]);
 */
 extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, DWORD dwaBitmap[]);
 DWORD AllocatePageForKernel(int ncPages, DWORD dwControlBits, LPVOID* lpSave);
-DWORD AllocateFrame(LPVOID dwVirtualAddress);
+DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave);
+DWORD AllocateFrame(LPPageTableEntry lpVirtualAddress);
 DWORD HandlePageFault(DWORD dwPrivilegeLevel);
 DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame);
 DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount);

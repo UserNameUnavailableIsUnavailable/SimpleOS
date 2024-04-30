@@ -3,6 +3,10 @@
 global RestoreThreadContext
 extern VideoTextModePutString
 RestoreThreadContext:
+    push 7
+    push .string
+    call VideoTextModePutString
+    add esp, 8
     mov esp, [esp + 4] ; 切换栈顶指针
     pop edi
     pop esi
@@ -23,13 +27,11 @@ RestoreThreadContext:
     push dword [esp - 12]
     push dword [esp - 12]
 .return:
-    push 7
-    push .string
-    call VideoTextModePutString
-    add esp, 8
+    push eax
     mov al, 0x20 ; 中断结束命令 EOI （End of Interupt）
     out 0x20, al ; Master Chip
+    pop eax
     sti
     iret
 .string: 
-    db "Thread context switch occurs!", 0x0d, 0x0a
+    db "Thread context switch occurs!", 0x0d, 0x0a, 0x00

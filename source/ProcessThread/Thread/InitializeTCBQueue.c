@@ -26,6 +26,7 @@ LPTCBQUEUE InitializeTCBQueue(void)
     lpQueue->context.dwEBX = 0;
     lpQueue->context.dwESI = 0;
     lpQueue->context.dwEDI = 0;
+    lpQueue->lpKernelStack = (LPVOID)((DWORD)lpQueue + PAGE_SIZE * 2); /* 初始栈顶 */
     lpQueue->context.dwESP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
     lpQueue->context.dwEBP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
     lpQueue->context.dwEFLAGS = __readeflags();

@@ -1,4 +1,4 @@
-#include <Utility/string.h>
+#include <Utility/CLib.h>
 #include <Memory/Heap.h>
 #include <Memory/Paging.h>
 #include <IntExcept/Debug.h>

@@ -1,3 +1,3 @@
 MODULE := ProcessThread
-SUBMODULES := Thread
+SUBMODULES := Thread Process
 include $(SOURCE)/include/MakeModule.in.mk
