@@ -10,3 +10,5 @@ DWORD g_dwMemoryPoolBitmapSearchIndex = PRIMITIVE_MEMORY_BITMAP_SIZE;
 LPArenaDescriptorTable g_lpKernelHeap;
 LPTCBQUEUE g_lpReadyTCBQueue;
 ProcessControlBlock g_ProcessTree;
+#include <IO/VideoTextMode.h>
+int g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO;

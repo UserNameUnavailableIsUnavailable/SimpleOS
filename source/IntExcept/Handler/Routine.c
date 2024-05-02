@@ -20,9 +20,9 @@ void DispatchIntExceptHandler(LPIntExceptContext lpIntExceptContext)
     if (lpIntExceptContext->dwVector == 0xE) /* 缺页中断 */
     {
         DWORD dwStatus = HandlePageFault(0);
-        VideoTextModePrintFormatted("[ERR] #PF. Error Code = %x.\r\n", VIDEO_TEXT_MODE_COLOR_ERR, lpIntExceptContext->dwErrorCode);
+        kerror("[ERR] #PF. Error Code = %x. CR2 = 0x%x.\r\n", lpIntExceptContext->dwErrorCode, __readcr2());
         KERNEL_ASSERT(dwStatus == PAGE_FAULT_SUCCESS);
-        VideoTextModePrintFormatted("[OK] Successfully handles #PF. CR2 = 0x%x.\r\n", VIDEO_TEXT_MODE_COLOR_OK, __readcr2());
+        ksuccess("[OK] Successfully handles #PF.\r\n");
     }
     else if (lpIntExceptContext->dwVector == 0x20)
     {

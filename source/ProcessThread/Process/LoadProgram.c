@@ -12,9 +12,9 @@ LPVOID LoadProgram(LPCSTR lpPath)
     {
         LPVOID lpProgramBits;
         LPVOID lpFileContent;
-        AllocatePageForUser(3, PTE_USER, &lpProgramBits);
-        AllocatePageForUser(3, PTE_USER, &lpFileContent);
-        ReadDisk((LPVOID)lpFileContent, 200, 1);
+        AllocatePageForUser(4, PTE_USER, &lpProgramBits);
+        AllocatePageForUser(4, PTE_USER, &lpFileContent);
+        ReadDisk((LPVOID)lpFileContent, 200, 8);
         return ResolveELF32(lpFileContent);
     }
 }

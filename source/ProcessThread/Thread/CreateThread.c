@@ -33,4 +33,5 @@ LPThreadControlBlock CreateThread
     lpNewThread->lpParameter = lpParameter;
     lpNewThread->lpStartAddress = lpStartAddress;
     /* 将此 TCB 加入线程队列 */
+    AppendTCBToQueue(g_lpReadyTCBQueue, lpNewThread);
 }

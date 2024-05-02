@@ -1,24 +1,24 @@
 #pragma once
 #include "SimpleDef.h"
 
-#define VIDEO_TEXT_MODE_FOREGROUND_BLACK (0)
-#define VIDEO_TEXT_MODE_FOREGROUND_BLUE (1)
-#define VIDEO_TEXT_MODE_FOREGROUND_GREEN (2)
-#define VIDEO_TEXT_MODE_FOREGROUND_CYAN (3)
-#define VIDEO_TEXT_MODE_FOREGROUND_RED (4)
-#define VIDEO_TEXT_MODE_FOREGROUND_MAGENTA (5)
-#define VIDEO_TEXT_MODE_FOREGROUND_BROWN (6)
-#define VIDEO_TEXT_MODE_FOREGROUND_WHITE (7)
-#define VIDEO_TEXT_MODE_FOREGROUND_BRIGHT (8)
-#define VIDEO_TEXT_MODE_BACKGROUND_BLACK (0 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_BLUE (1 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_GREEN (2 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_CYAN (3 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_RED (4 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_MAGENTA (5 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_BROWN (6 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_WHITE (7 << 4)
-#define VIDEO_TEXT_MODE_BACKGROUND_FLASH (1 << 7)
+#define VIDEO_TEXT_MODE_FOREGROUND_BLACK ((0) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_BLUE ((1) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_GREEN ((2) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_CYAN ((3) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_RED ((4) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_MAGENTA ((5) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_BROWN ((6) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_WHITE ((7) << 8)
+#define VIDEO_TEXT_MODE_FOREGROUND_BRIGHT ((8) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_BLACK ((0 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_BLUE ((1 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_GREEN ((2 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_CYAN ((3 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_RED ((4 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_MAGENTA ((5 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_BROWN ((6 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_WHITE ((7 << 4) << 8)
+#define VIDEO_TEXT_MODE_BACKGROUND_FLASH ((1 << 7) << 8)
 
 #define VIDEO_TEXT_MODE_COLOR_INFO (VIDEO_TEXT_MODE_FOREGROUND_WHITE | VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_BRIGHT)
 #define VIDEO_TEXT_MODE_COLOR_OK (VIDEO_TEXT_MODE_FOREGROUND_GREEN | VIDEO_TEXT_MODE_BACKGROUND_BLACK | VIDEO_TEXT_MODE_FOREGROUND_BRIGHT)
@@ -32,15 +32,46 @@
 #define CRT_CONTROLLER_CURSOR_LOCATION_HIGH (0x0E) /* 选项：光标地址高字节 */
 #define CRT_CONTROLLER_CURSOR_LOCATION_LOW (0x0F)
 
+extern int g_VideoTextModeColor;
 
-WORD __cdecl VideoTextModeLocateCursor(void);
-WORD __cdecl VideoTextModeLocateStart(void);
-void __cdecl VideoTextModePositionCursor(WORD wPosition);
-void __cdecl VideoTextModePositionStart(WORD wPosition);
-void __cdecl VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine);
-void __cdecl VideoTextModeClearLine(DWORD dwStart, DWORD dwcLines);
-int __cdecl VideoTextModePutCharWithAttr(int nChar);
-void __cdecl VideoTextModeClearScreen(void);
-int __cdecl VideoTextModePutChar(int nChar, int nColor);
-int __cdecl VideoTextModePutString(LPCSTR pcstr, int nColor);
-int __cdecl VideoTextModePrintFormatted(LPCSTR, int nColor, ...);
+WORD VideoTextModeLocateCursor(void);
+WORD VideoTextModeLocateStart(void);
+void VideoTextModePositionCursor(WORD wPosition);
+void VideoTextModePositionStart(WORD wPosition);
+void  VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine);
+void VideoTextModeClearLine(DWORD dwStart, DWORD dwcLines);
+int VideoTextModePutChar(int nChar);
+void VideoTextModeClearScreen(void);
+int VideoTextModePutString(LPCSTR pcstr);
+void VideoTextModeSetColor(int nColor);
+int VideoTextModeGetColor(void);
+int VideoTextModePrintFormatted(LPCSTR lpFmt, ...);
+#define printk VideoTextModePrintFormatted
+
+#define kerror(...) {\
+    int tmp = g_VideoTextModeColor;\
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_ERR;\
+    printk(__VA_ARGS__);\
+    g_VideoTextModeColor = tmp;\
+}
+
+#define kwarn(...) {\
+    int tmp = g_VideoTextModeColor;\
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_WARN;\
+    printk(__VA_ARGS__);\
+    g_VideoTextModeColor = tmp;\
+}
+
+#define kmessage( ...) {\
+    int tmp = g_VideoTextModeColor;\
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO;\
+    printk(__VA_ARGS__);\
+    g_VideoTextModeColor = tmp;\
+}
+
+#define ksuccess(...) {\
+    int tmp = g_VideoTextModeColor;\
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_OK;\
+    printk(__VA_ARGS__);\
+    g_VideoTextModeColor = tmp;\
+}

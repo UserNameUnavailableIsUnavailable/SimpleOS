@@ -1,5 +1,6 @@
 #pragma once
 #include <SimpleDef.h>
+extern int g_VideoTextModeColor;
 #define NOT_FROM_C_UNITS 
 #include <Memory/Paging.h>
 /* 最小分段机制 */

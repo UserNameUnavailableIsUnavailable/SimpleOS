@@ -8,7 +8,13 @@ void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsConditio
 {
     __asm cli
     DWORD dwEFLAGS = __readeflags();
-    VideoTextModePrintFormatted("[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n", VIDEO_TEXT_MODE_COLOR_ERR, lpsFileName, dwLine, lpcsFunc, lpcsCondition);
+    kerror(
+            "[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n",
+            lpsFileName,
+            dwLine,
+            lpcsFunc,
+            lpcsCondition
+        );
     while (TRUE)
     {
         __asm hlt

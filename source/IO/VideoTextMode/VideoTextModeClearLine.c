@@ -7,7 +7,7 @@
 @param dwcLines 需要清空的行数
 @return void
 */
-void __cdecl VideoTextModeClearLine(DWORD dwStart, DWORD dwcLines)
+void VideoTextModeClearLine(DWORD dwStart, DWORD dwcLines)
 {
     dwStart *= 80; /* 每行 80 字，乘以 80 得到起始的字 */
     DWORD dwEnd = dwStart + dwcLines * 80; /* 结束位置的后一个字符 */

@@ -8,7 +8,7 @@ LLD_FLAGS := --verbose -m elf_i386
 OBJECTS += $(addsuffix .c~, $(C_UNITS)) $(addsuffix .asm~, $(ASM_UNITS))
 VPATH := $(_BUILD)
 all: $(OBJECTS)
-	$(LLD) $(LLD_FLAGS) -o $(BUILD)/$(MODULE)/$(SUBMODULE).exe $(addprefix $(BUILD)/$(MODULE)/, $(OBJECTS))
+	$(LLD) $(LLD_FLAGS) -o $(BUILD)/$(MODULE)/$(SUBMODULE).exe $(addprefix $(BUILD)/$(MODULE)/, $(OBJECTS)) $(BUILD)/Utility.obj
 %.c~: %.c
 	$(CLANG) $(CLANG_C_MACROS) $(CLANG_FLAGS) -o $(BUILD)/$(MODULE)/$@ $(SOURCE)/$(MODULE)/$(SUBMODULE)/$<
 %.asm~: %.asm

@@ -1,5 +1,6 @@
+#include <Utility/CLib.h>
 int main(int argc, char* argv[], char* envp[])
 {
-    while (1);
-    __asm int 0x20
+    printf("Main thread of system process established.\r\n");
+    while (1); /* system 进程的主线程永不退出 */
 }

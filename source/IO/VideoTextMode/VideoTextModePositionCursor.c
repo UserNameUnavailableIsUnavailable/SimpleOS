@@ -5,7 +5,7 @@
 @param wPosition 光标位置
 @note 当光标位置超出 80 * 25 页面范围会自动调整
 */
-void __cdecl VideoTextModePositionCursor(WORD wPosition)
+void VideoTextModePositionCursor(WORD wPosition)
 {
     /* wPosition = wPosition % (VIDEO_TEXT_MODE_LIMIT >> 2); // 光标限制在 VIDEO_TEXT_MODE 段内，多出部分 wrap around */
     WORD wStart = VideoTextModeLocateStart() / 160; /* 页面起始行 */

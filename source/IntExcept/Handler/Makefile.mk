@@ -1,4 +1,4 @@
 C_UNITS := Routine
-ASM_UNITS := Entrypoint
+ASM_UNITS := IntExceptHandlerEntrypoint
 
 include $(SOURCE)/include/MakeSubmodule.in.mk

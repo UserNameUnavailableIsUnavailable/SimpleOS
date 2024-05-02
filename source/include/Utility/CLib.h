@@ -7,3 +7,4 @@ char* strcpy(char* destination, const char* source);
 void* memset(void* destination, int nFill, size_t length);
 void* memcpy(void* destination, const void* source, size_t length);
 int strcmp(const char* p1, const char* p2);
+int printf(LPCSTR lpcsFmt, ...);

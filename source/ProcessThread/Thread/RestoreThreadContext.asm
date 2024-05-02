@@ -3,10 +3,10 @@
 global RestoreThreadContext
 extern VideoTextModePutString
 RestoreThreadContext:
-    push 7
-    push .string
-    call VideoTextModePutString
-    add esp, 8
+    ; push 7
+    ; push .string
+    ; call VideoTextModePutString
+    ; add esp, 8
     mov esp, [esp + 4] ; 切换栈顶指针
     pop edi
     pop esi
