@@ -4,19 +4,16 @@
 #include <IO/VideoTextMode.h>
 #include <Utility/CLib.h>
 
-void panic(LPSTR lpsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
+void panic(LPCSTR lpcsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
 {
-    __asm cli
-    DWORD dwEFLAGS = __readeflags();
-    kerror(
-            "[ERROR] PANIC: KERNEL_ASSERT failed.\r\nFile: %s\r\nLine: %u\r\nFunction: %s\r\nCondition: %s\r\n",
-            lpsFileName,
-            dwLine,
-            lpcsFunc,
-            lpcsCondition
-        );
-    while (TRUE)
+    __asm
     {
-        __asm hlt
+        cli
+    }
+    kerror("[PANIC] %s in %s\r\nfile:%s\r\n:%d", lpcsCondition, lpcsFunc, lpcsFileName, dwLine);
+    while (TRUE) 
+    __asm 
+    {
+        hlt
     }
 }

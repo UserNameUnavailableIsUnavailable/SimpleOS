@@ -6,6 +6,8 @@
 #include <IntExcept/InteruptHardware.h>
 #include <Kernel/GlobalData.h>
 #include <Kernel/syscall.h>
+#include <Utility/intrinsic.h>
+#include <Utility/CLib.h>
 
 static void ReloadGlobalDescriptorTable(void);
 static inline void InitializeInteruptHardware(void);
@@ -28,10 +30,6 @@ int SimpleMain(void)
     InitializePrimitiveMemoryPool(); /* 创建原始内存池 */
     InitializeHeapForKernel(); /* 在内存池的基础上构建内核堆 */
     InitializeProcessThread();
-    __asm sti
-    while (TRUE)
-    {
-    }
 }
 
 
@@ -113,7 +111,7 @@ void InitializePrimitiveMemoryPool(void)
         lpARDS++;
     }
     /* 内存池必须正确初始化，且内存池基址非 NULL */
-    KERNEL_ASSERT(g_dwlpPrimitiveMemoryPool != 0);
+    KERNEL_ASSERT(g_dwlpPrimitiveMemoryPool != 0, "Fails to initialize memory pool.\r\n");
     /* 物理内存池位图初始化，全部置为 1 表示可用 */
     memset(g_bmPrimitiveMemoryPool, 0xFF, sizeof(g_bmPrimitiveMemoryPool));
     /* BootLoader 中曾将页目录 0 号 PDE 指向 768 号页表，进入内核后需要清除 */
@@ -128,31 +126,34 @@ void InitializePrimitiveMemoryPool(void)
 */
 static void InitializeHeapForKernel(void)
 {
-    KERNEL_ASSERT(PAGE_ALLOCATE_SUCCESS == AllocatePageForKernel(1, PTE_WRITEABLE, (LPVOID)&g_lpKernelHeap));
+    KERNEL_ASSERT(
+        PAGE_ALLOCATE_SUCCESS == AllocatePageForKernel(1, PTE_WRITEABLE, (LPVOID)&g_lpKernelHeap), \
+        "Fails to initialize kernel heap." \
+    );
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
     /* 16 B Unit Arena */
-    g_lpKernelHeap[0].wszUnit = 16;
+    g_lpKernelHeap[0].wszGranularity = 16;
     InitializeArenaForKernel(&g_lpKernelHeap[0]);
     /* 32 B Unit Arena */
-    g_lpKernelHeap[1].wszUnit = 32;
+    g_lpKernelHeap[1].wszGranularity = 32;
     InitializeArenaForKernel(&g_lpKernelHeap[1]);
     /* 64 B Unit Arena */
-    g_lpKernelHeap[2].wszUnit = 64;
+    g_lpKernelHeap[2].wszGranularity = 64;
     InitializeArenaForKernel(&g_lpKernelHeap[2]);
     /* 128 B Unit Arena */
-    g_lpKernelHeap[3].wszUnit = 128;
+    g_lpKernelHeap[3].wszGranularity = 128;
     InitializeArenaForKernel(&g_lpKernelHeap[3]);
     /* 256 B Unit Arena */
-    g_lpKernelHeap[4].wszUnit = 256;
+    g_lpKernelHeap[4].wszGranularity = 256;
     InitializeArenaForKernel(&g_lpKernelHeap[4]);
     /* 512 B Unit Arena */
-    g_lpKernelHeap[5].wszUnit = 512;
+    g_lpKernelHeap[5].wszGranularity = 512;
     InitializeArenaForKernel(&g_lpKernelHeap[5]);
     /* 1024 B Unit Arena */
-    g_lpKernelHeap[6].wszUnit = 1024;
+    g_lpKernelHeap[6].wszGranularity = 1024;
     InitializeArenaForKernel(&g_lpKernelHeap[6]);
     /* 2048 B Unit Arena */
-    g_lpKernelHeap[7].wszUnit = 2048;
+    g_lpKernelHeap[7].wszGranularity = 2048;
     InitializeArenaForKernel(&g_lpKernelHeap[7]);
 }
 

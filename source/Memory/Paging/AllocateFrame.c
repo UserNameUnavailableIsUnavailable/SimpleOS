@@ -10,8 +10,8 @@
 */
 DWORD AllocateFrame(LPPageTableEntry lpEntry)
 {
-    KERNEL_ASSERT(((DWORD)lpEntry >> 23) == 0x1FF); /* 高 10 位必须是 1022 或 1023，确保是页表项 */
-    KERNEL_ASSERT((DWORD)lpEntry % 4 == 0); /* 每个页表项占用双字大小，页表项起始地址一定是按双字对齐 */
+    KERNEL_ASSERT(((DWORD)lpEntry >> 23) == 0x1FF, "lpEntry does not points to PTE or PDE.\r\n"); /* 高 10 位必须是 1022 或 1023，确保是页表项 */
+    KERNEL_ASSERT((DWORD)lpEntry % 4 == 0, "lpEntry is not 4 B aligned.\r\n"); /* 每个页表项占用双字大小，页表项起始地址一定是按双字对齐 */
     DWORD dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_bmPrimitiveMemoryPool); /* 从物理内存池中分出一页物理页框 */
     if (dwBitOffset == MEMORY_BITMAP_INVALID_OFFSET) return FRAME_ALLOCATE_INSUFFICIENT; /* 物理内存不足 */
     g_dwMemoryPoolBitmapSearchIndex = (dwBitOffset + 32) / 32; /* 更新查询索引（下次查询向前查找的 DWORD 个数） */

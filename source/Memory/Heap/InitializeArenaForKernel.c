@@ -11,14 +11,14 @@
 */
 DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
 {
-    KERNEL_ASSERT(lpArenaDescriptor->wszUnit <= 4096 && lpArenaDescriptor->wszUnit % 16 == 0);
+    KERNEL_ASSERT(lpArenaDescriptor->wszGranularity <= 4096 && lpArenaDescriptor->wszGranularity % 16 == 0, "Illegal arena granularity.\r\n");
     lpArenaDescriptor->lpArena = NULL; /* 描述符中保存的指向 Arena 的指针也要设置 */
-    if (lpArenaDescriptor->wszUnit < 4096) /* 非超大堆内存块 */
+    if (lpArenaDescriptor->wszGranularity < 4096) /* 非超大堆内存块 */
     {
         DWORD dwStatus = AllocatePageForKernel(1, PTE_WRITEABLE, &lpArenaDescriptor->lpArena);
-        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS); /* 内核请求堆内存必须成功 */
+        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS, "Fails to allocate heap memory for kernel.\r\n"); /* 内核请求堆内存必须成功 */
         LPDWORD lpBitmap = lpArenaDescriptor->lpArena; /* 位图 */
-        switch (lpArenaDescriptor->wszUnit)
+        switch (lpArenaDescriptor->wszGranularity)
         {
         case 16:
             lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA16_BITMAP_SIZE, 16)) / 16;
@@ -58,9 +58,9 @@ DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
     }
     else /* 4096，wcAvailable 指定数量 */
     {
-        KERNEL_ASSERT(lpArenaDescriptor->wcAvailable != 0);
+        KERNEL_ASSERT(lpArenaDescriptor->wcAvailable != 0, "Illegal wcAvailable value for 4096 B arena.\r\n");
         DWORD dwStatus = AllocatePageForKernel(lpArenaDescriptor->wcAvailable, PTE_WRITEABLE, &lpArenaDescriptor->lpArena);
-        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS); /* 内核请求堆内存必须成功 */
+        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS, "Fails to allocate virtual pages for kernel.\r\n"); /* 内核请求堆内存必须成功 */
     }
     return HEAP_INITIALIZE_SUCCESS;
 }

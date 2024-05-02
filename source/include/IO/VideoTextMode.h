@@ -46,32 +46,32 @@ int VideoTextModePutString(LPCSTR pcstr);
 void VideoTextModeSetColor(int nColor);
 int VideoTextModeGetColor(void);
 int VideoTextModePrintFormatted(LPCSTR lpFmt, ...);
-#define printk VideoTextModePrintFormatted
+#define printk(...) VideoTextModePrintFormatted(__VA_ARGS__)
 
-#define kerror(...) {\
-    int tmp = g_VideoTextModeColor;\
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_ERR;\
-    printk(__VA_ARGS__);\
-    g_VideoTextModeColor = tmp;\
+#define kerror(...) { \
+    int tmp = g_VideoTextModeColor; \
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_ERR; \
+    printk(__VA_ARGS__); \
+    g_VideoTextModeColor = tmp; \
 }
 
-#define kwarn(...) {\
-    int tmp = g_VideoTextModeColor;\
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_WARN;\
-    printk(__VA_ARGS__);\
-    g_VideoTextModeColor = tmp;\
+#define kwarn(...) { \
+    int tmp = g_VideoTextModeColor; \
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_WARN; \
+    printk(__VA_ARGS__); \
+    g_VideoTextModeColor = tmp; \
 }
 
-#define kmessage( ...) {\
-    int tmp = g_VideoTextModeColor;\
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO;\
-    printk(__VA_ARGS__);\
-    g_VideoTextModeColor = tmp;\
+#define kmessage(...) { \
+    int tmp = g_VideoTextModeColor; \
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO; \
+    printk(__VA_ARGS__); \
+    g_VideoTextModeColor = tmp; \
 }
 
-#define ksuccess(...) {\
-    int tmp = g_VideoTextModeColor;\
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_OK;\
-    printk(__VA_ARGS__);\
-    g_VideoTextModeColor = tmp;\
+#define ksuccess(...) { \
+    int tmp = g_VideoTextModeColor; \
+    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_OK; \
+    printk(__VA_ARGS__); \
+    g_VideoTextModeColor = tmp; \
 }

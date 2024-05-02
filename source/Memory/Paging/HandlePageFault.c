@@ -31,7 +31,7 @@ DWORD HandlePageFault(DWORD dwPrivilegeLevel)
     {
         LPPageDirectoryEntry lpUserPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, 1023, dwPDEIndex * 4); /* 用户 PDE */
         LPPageDirectoryEntry lpKernelPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, 1022, dwPDEIndex * 4); /* 内核 PDE */
-        KERNEL_ASSERT((*lpKernelPDE >> 12) == (*lpUserPDE >> 12) || (*lpUserPDE & PDE_PRESENT) == 0); /* 若用户 PDE 有效，则其中记录的物理页框号必须和内核 PDE 完全一致 */
+        KERNEL_ASSERT((*lpKernelPDE >> 12) == (*lpUserPDE >> 12) || (*lpUserPDE & PDE_PRESENT) == 0, "User's page directory inconsistent with kernel's page directory.\r\n"); /* 若用户 PDE 有效，则其中记录的物理页框号必须和内核 PDE 完全一致 */
         LPPageTableEntry lpKernelPTE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, dwPDEIndex, dwPTEIndex * 4); /* 根据内核目录找到页表项对应的线性地址 */
         if ((*lpKernelPTE & PTE_PRESENT)) /* 内核页表中该页并未缺失，说明缺页是由于内核目录和用户目录未同步导致的 */
         {
@@ -50,19 +50,19 @@ DWORD HandlePageFault(DWORD dwPrivilegeLevel)
     /* 内核页表发生缺页 */
     else if (dwPDEIndex == 1022)
     {
-        KERNEL_ASSERT(dwPTEIndex >= 768);
+        KERNEL_ASSERT(dwPTEIndex >= 768, "Page table entry does not belong to kernel space.\r\n");
         LPPageTableEntry lpKernelPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, 1022, dwPTEIndex * 4); /* 内核 PDE */
         *lpKernelPDE |= PDE_WRITEABLE;
-        KERNEL_ASSERT(FRAME_ALLOCATE_SUCCESS == AllocateFrame(lpKernelPDE)); /* 分配物理页框，内核分配必须成功 */
+        KERNEL_ASSERT(FRAME_ALLOCATE_SUCCESS == AllocateFrame(lpKernelPDE), "Fails to allocate physical frame for kernel.\r\n"); /* 分配物理页框，内核分配必须成功 */
         memset((LPVOID)(dwCR2 & 0xFFFFF000), 0, PAGE_SIZE); /* 页表必须清零 */
     }
     /* 用户页表发生缺页 */
     else if (dwPDEIndex == 1023)
     {
-        KERNEL_ASSERT(dwPTEIndex < 768);
+        KERNEL_ASSERT(dwPTEIndex < 768, "Page table entry does not belong to user space.\r\n");
         LPPageTableEntry lpUserPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, 1023, dwPTEIndex * 4); /* 用户 PTE */
         *lpUserPDE |= PDE_WRITEABLE | PDE_USER; /* 用户页表的 PDE 需要设置成 PTE_USER，否则会触发异常 */
-        KERNEL_ASSERT(AllocateFrame(lpUserPDE) == FRAME_ALLOCATE_SUCCESS);
+        KERNEL_ASSERT(AllocateFrame(lpUserPDE) == FRAME_ALLOCATE_SUCCESS, "Physical memory pool runs out.\r\n");
         memset((LPVOID)(dwCR2 & 0xFFFFF000), 0, PAGE_SIZE);
     }
     if (dwStatus == FRAME_ALLOCATE_INSUFFICIENT)

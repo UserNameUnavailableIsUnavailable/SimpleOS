@@ -5,21 +5,21 @@
 @brief 初始化用户的 Arena 描述符及 Arena
 @param `lpArenaDescriptor` 指向 Arena 描述符的指针
 @return 状态码
-@note `wszUnit` 存放 Arena 分配单元大小，必须符合 Arena 分配单元规定。
+@note `wszGranularity` 存放 Arena 分配单元大小，必须符合 Arena 分配单元规定。
     当该值小于 `4096` 时，初始化 Arena 描述符的 `wcAvailable` 和 `lpArena` 字段。
     当该值等于 `4096` 时，`wcAvailable` 中需指定堆所需的页面数量。
 */
 DWORD InitializeArenaForUser(LPArenaDescriptor lpArenaDescriptor)
 {
-    if (lpArenaDescriptor->wszUnit > 4096 || lpArenaDescriptor->wszUnit % 16 != 0)
+    if (lpArenaDescriptor->wszGranularity > 4096 || lpArenaDescriptor->wszGranularity % 16 != 0)
         return HEAP_INITIALIZE_INVALID_PARAM;
     lpArenaDescriptor->lpArena = NULL; /* 描述符中保存的指向 Arena 的指针也要设置 */
-    if (lpArenaDescriptor->wszUnit < 4096) /* 非超大堆内存块 */
+    if (lpArenaDescriptor->wszGranularity < 4096) /* 非超大堆内存块 */
     {
         DWORD dwStatus = AllocatePageForUser(1, PTE_WRITEABLE, &lpArenaDescriptor->lpArena); /* 为用户申请一页虚拟页面 */
         if (dwStatus != PAGE_ALLOCATE_SUCCESS) return HEAP_INITIALIZE_FAIL;
         LPDWORD lpBitmap = lpArenaDescriptor->lpArena; /* 位图 */
-        switch (lpArenaDescriptor->wszUnit) /* 初始化 Arena 描述符 */
+        switch (lpArenaDescriptor->wszGranularity) /* 初始化 Arena 描述符 */
         {
         case 16:
             lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA16_BITMAP_SIZE, 16)) / 16;

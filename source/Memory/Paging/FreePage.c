@@ -18,7 +18,7 @@ DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount)
         if ((*lpPTE & PTE_PRESENT) != 0) /* 存在物理页框 */
         {
             DWORD dwStatus = FreeFrame(*lpPTE & 0xFFFFF000); /* 释放物理页框 */
-            KERNEL_ASSERT(dwStatus == FRAME_FREE_SUCCESS)
+            KERNEL_ASSERT(dwStatus == FRAME_FREE_SUCCESS, "Fails to free virtual page.\r\n")
         }
         *lpPTE = 0; /* 页表项清空 */
     }

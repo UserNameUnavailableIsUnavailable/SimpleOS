@@ -20,9 +20,7 @@ void DispatchIntExceptHandler(LPIntExceptContext lpIntExceptContext)
     if (lpIntExceptContext->dwVector == 0xE) /* 缺页中断 */
     {
         DWORD dwStatus = HandlePageFault(0);
-        kerror("[ERR] #PF. Error Code = %x. CR2 = 0x%x.\r\n", lpIntExceptContext->dwErrorCode, __readcr2());
-        KERNEL_ASSERT(dwStatus == PAGE_FAULT_SUCCESS);
-        ksuccess("[OK] Successfully handles #PF.\r\n");
+        KERNEL_ASSERT(dwStatus == PAGE_FAULT_SUCCESS, "Fails to handle #PF. #PF error code = %d. CR2 = 0x%x.\r\n", lpIntExceptContext->dwErrorCode, __readcr2());
     }
     else if (lpIntExceptContext->dwVector == 0x20)
     {

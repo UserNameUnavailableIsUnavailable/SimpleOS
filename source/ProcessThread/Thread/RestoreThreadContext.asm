@@ -31,7 +31,6 @@ RestoreThreadContext:
     mov al, 0x20 ; 中断结束命令 EOI （End of Interupt）
     out 0x20, al ; Master Chip
     pop eax
-    sti
     iret
 .string: 
     db "Thread context switch occurs!", 0x0d, 0x0a, 0x00
