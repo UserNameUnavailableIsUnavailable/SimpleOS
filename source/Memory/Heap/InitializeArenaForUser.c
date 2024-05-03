@@ -6,8 +6,8 @@
 @param `lpArenaDescriptor` 指向 Arena 描述符的指针
 @return 状态码
 @note `wszGranularity` 存放 Arena 分配单元大小，必须符合 Arena 分配单元规定。
-    当该值小于 `4096` 时，初始化 Arena 描述符的 `wcAvailable` 和 `lpArena` 字段。
-    当该值等于 `4096` 时，`wcAvailable` 中需指定堆所需的页面数量。
+    当该值小于 `4096` 时，初始化 Arena 描述符的 `wAvailableUnits` 和 `lpArena` 字段。
+    当该值等于 `4096` 时，`wAvailableUnits` 中需指定堆所需的页面数量。
 */
 DWORD InitializeArenaForUser(LPArenaDescriptor lpArenaDescriptor)
 {
@@ -22,45 +22,45 @@ DWORD InitializeArenaForUser(LPArenaDescriptor lpArenaDescriptor)
         switch (lpArenaDescriptor->wGranularity) /* 初始化 Arena 描述符 */
         {
         case 16:
-            lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA16_BITMAP_SIZE, 16)) / 16;
+            lpArenaDescriptor->wAvailableUnits = (PAGE_SIZE - MAX(ARENA16_BITMAP_SIZE, 16)) / 16;
             lpBitmap[0] = 0xFFFFFFFC;
             for (int i = 1; i < ARENA16_BITMAP_SIZE / sizeof(DWORD); i++)
                 lpBitmap[i] = 0xFFFFFFFF;
             break;
         case 32:
-            lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA32_BITMAP_SIZE, 32)) / 32;
+            lpArenaDescriptor->wAvailableUnits = (PAGE_SIZE - MAX(ARENA32_BITMAP_SIZE, 32)) / 32;
             lpBitmap[0] = 0xFFFFFFFE;
             for (int i = 1; i < ARENA32_BITMAP_SIZE / sizeof(DWORD); i++)
                 lpBitmap[i] = 0xFFFFFFFF;
             break;
         case 64:
-            lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA64_BITMAP_SIZE, 64)) / 64;
+            lpArenaDescriptor->wAvailableUnits = (PAGE_SIZE - MAX(ARENA64_BITMAP_SIZE, 64)) / 64;
             lpBitmap[0] = 0xFFFFFFFE;
             lpBitmap[1] = 0xFFFFFFFF;
             break;
         case 128:
-            lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA128_BITMAP_SIZE, 128)) / 128;
+            lpArenaDescriptor->wAvailableUnits = (PAGE_SIZE - MAX(ARENA128_BITMAP_SIZE, 128)) / 128;
             lpBitmap[0] = 0xFFFFFFFE;
             break;
-        /* unit 大于 256 时位图即 wcAvailable */
+        /* unit 大于 256 时位图即 wAvailableUnits */
         case 256:
-            lpArenaDescriptor->wcAvailable = 0xFFFF; /* 16 bits */
+            lpArenaDescriptor->wAvailableUnits = 0xFFFF; /* 16 bits */
             break;
         case 512:
-            lpArenaDescriptor->wcAvailable = 0xFF; /* 8 bits */
+            lpArenaDescriptor->wAvailableUnits = 0xFF; /* 8 bits */
             break;
         case 1024:
-            lpArenaDescriptor->wcAvailable = 0xF; /* 4 bits */
+            lpArenaDescriptor->wAvailableUnits = 0xF; /* 4 bits */
             break;
         case 2048:
-            lpArenaDescriptor->wcAvailable = 0x3; /* 2 bits */
+            lpArenaDescriptor->wAvailableUnits = 0x3; /* 2 bits */
             break;    
         }
     }
     else /* 4096，wcAvailable 指定数量 */
     {
-        if (lpArenaDescriptor->wcAvailable == 0) return HEAP_INITIALIZE_INVALID_PARAM;
-        DWORD dwStatus = AllocatePageForUser(lpArenaDescriptor->wcAvailable, PTE_WRITEABLE | PTE_USER, &lpArenaDescriptor->lpArena);
+        if (lpArenaDescriptor->wAvailableUnits == 0) return HEAP_INITIALIZE_INVALID_PARAM;
+        DWORD dwStatus = AllocatePageForUser(lpArenaDescriptor->wAvailableUnits, PTE_WRITEABLE | PTE_USER, &lpArenaDescriptor->lpArena);
         if (dwStatus != PAGE_ALLOCATE_SUCCESS) return HEAP_INITIALIZE_FAIL;
     }
     return HEAP_INITIALIZE_SUCCESS;

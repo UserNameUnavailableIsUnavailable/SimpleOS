@@ -33,7 +33,7 @@ DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress)
         {
             wAvailable += __popcnt(((LPDWORD)(lpHeap[nArnDscp].lpArena))[j]);
         }
-        KERNEL_ASSERT(wAvailable == lpHeap[nArnDscp].wcAvailable, "Number of bits available in bitmap inconsistent with wcAvailable in arena descriptor.\r\n");
+        KERNEL_ASSERT(wAvailable == lpHeap[nArnDscp].wAvailableUnits, "Number of bits available in bitmap inconsistent with wAvailableUnits in arena descriptor.\r\n");
         if (lpHeap[nArnDscp].wGranularity == 16)
         {
             KERNEL_ASSERT((*(LPDWORD)(lpHeap[nArnDscp].lpArena) & 0x3) == 0, "First two bits of 16 B arena bitmap non-zero.\r\n"); /* 16 B Arena 位图首 2 位必为 0 */
@@ -48,19 +48,19 @@ DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress)
             KERNEL_ASSERT(dwOffset > 0 && dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n");
             KERNEL_ASSERT(MEMORY_BITMAP_INVALID_OFFSET != ReleaseOccupiedBit(dwOffset, lpHeap[nArnDscp].lpArena), "Attempt to release illegal bit in arena bitmap.\r\n");
         }
-        lpHeap[nArnDscp].wcAvailable++;
+        lpHeap[nArnDscp].wAvailableUnits++;
     }
     else if (lpHeap[nArnDscp].wGranularity < 4096) /* 中型 Arena */
     {
         DWORD dwOffset = ((DWORD_PTR)lpAddress - (DWORD_PTR)lpArena) >> __bsf(lpHeap[nArnDscp].wGranularity); /* 位图中的偏移量 */
-        DWORD dwBitmap = lpHeap[nArnDscp].wcAvailable;
+        DWORD dwBitmap = lpHeap[nArnDscp].wAvailableUnits;
         KERNEL_ASSERT(MEMORY_BITMAP_INVALID_OFFSET != ReleaseOccupiedBit(dwOffset, &dwBitmap), "Attempt to release illegal bit in arena bitmap\r\n");
-        lpHeap[nArnDscp].wcAvailable = (WORD)dwBitmap;
+        lpHeap[nArnDscp].wAvailableUnits = (WORD)dwBitmap;
     }
     else /* 大型 Arena */
     {
         KERNEL_ASSERT(lpAddress == lpHeap[nArnDscp].lpArena, "Attempt to release unknown memory block.\r\n");
-        KERNEL_ASSERT(PAGE_FREE_SUCCESS == FreePage(lpAddress, lpHeap[nArnDscp].wcAvailable), "Error while trying to free virtual page.\r\n"); /* 释放所有页框 */
+        KERNEL_ASSERT(PAGE_FREE_SUCCESS == FreePage(lpAddress, lpHeap[nArnDscp].wAvailableUnits), "Error while trying to free virtual page.\r\n"); /* 释放所有页框 */
         lpHeap[nArnDscp].wGranularity = ARENA_NONE;
     }
     return 0;

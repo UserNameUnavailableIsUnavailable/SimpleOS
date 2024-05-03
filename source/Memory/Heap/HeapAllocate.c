@@ -36,7 +36,7 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
     {
         while (TRUE)
         {
-            if (lpHeap[i].wGranularity == dwBytes && lpHeap[i].wcAvailable != 0) /* 类型匹配、有剩余可用 */
+            if (lpHeap[i].wGranularity == dwBytes && lpHeap[i].wAvailableUnits != 0) /* 类型匹配、有剩余可用 */
             {
                 /* 校验：wcAvailable 必须和位图中的可用位数目一致，否则必定出错 */
                 if (lpHeap[i].wGranularity == 16)
@@ -52,10 +52,10 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
                 {
                     wAvailable += __popcnt(((LPDWORD)(lpHeap[i].lpArena))[j]);
                 }
-                KERNEL_ASSERT(wAvailable == lpHeap[i].wcAvailable, "Inconsistent number of bits available in arena bitmap with wcAvailable field in arena descriptor.\r\n");
+                KERNEL_ASSERT(wAvailable == lpHeap[i].wAvailableUnits, "Inconsistent number of bits available in arena bitmap with wAvailableUnits field in arena descriptor.\r\n");
                 DWORD dwOffset = AquireAvailableBit(ARENA_BITMAP_SIZE_IN_DWORD(dwBytes) ,lpHeap[i].lpArena);
-                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
-                lpHeap[i].wcAvailable--;
+                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wAvailableUnits 必定与位图中可用位的数目一致，否则出错 */
+                lpHeap[i].wAvailableUnits--;
                 lpRet = (LPBYTE)(lpHeap[i].lpArena) + (dwOffset << bPower); /* 此处使用 bPower 提速，防止使用乘法器 */
                 break; /* 分配完毕 */
             }
@@ -64,8 +64,8 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
                 lpHeap[i].wGranularity = dwBytes;
                 InitializeArena(&lpHeap[i]); /* 初始化该描述符，分配页面 */
                 DWORD dwOffset = AquireAvailableBit(ARENA_BITMAP_SIZE_IN_DWORD(dwBytes) ,lpHeap[i].lpArena);
-                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
-                lpHeap[i].wcAvailable--;
+                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wAvailableUnits 必定与位图中可用位的数目一致，否则出错 */
+                lpHeap[i].wAvailableUnits--;
                 lpRet = (LPBYTE)(lpHeap[i].lpArena) + (dwOffset << bPower); /* 此处使用 bPower 提速，防止使用乘法器 */
                 break; /* 分配完毕 */
             }
@@ -83,12 +83,12 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
         while (TRUE)
         {
             
-            if (lpHeap[i].wGranularity == dwBytes && lpHeap[i].wcAvailable != 0) /* 类型匹配、有剩余可用 */
+            if (lpHeap[i].wGranularity == dwBytes && lpHeap[i].wAvailableUnits != 0) /* 类型匹配、有剩余可用 */
             {
-                DWORD dwBitmap = lpHeap[i].wcAvailable; /* AquireAvailableBit 操作的单位为 DWORD */
+                DWORD dwBitmap = lpHeap[i].wAvailableUnits; /* AquireAvailableBit 操作的单位为 DWORD */
                 DWORD dwOffset = AquireAvailableBit(1, &dwBitmap); /* 查询位图中的可用位 */
-                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
-                lpHeap[i].wcAvailable = (WORD)dwBitmap; /* 更新修改后的位图 */
+                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wAvailableUnits 必定与位图中可用位的数目一致，否则出错 */
+                lpHeap[i].wAvailableUnits = (WORD)dwBitmap; /* 更新修改后的位图 */
                 lpRet = (LPBYTE)(lpHeap[i].lpArena) + (dwOffset << bPower); /* 此处使用 bPower 提速，防止使用乘法器 */
                 break; /* 分配完毕 */
             }
@@ -96,10 +96,10 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
             {
                 lpHeap[i].wGranularity = dwBytes;
                 InitializeArena(&lpHeap[i]); /* 初始化 Arena */
-                DWORD dwBitmap = lpHeap[i].wcAvailable; /* 位图大小扩展为 1 个 DWORD */
+                DWORD dwBitmap = lpHeap[i].wAvailableUnits; /* 位图大小扩展为 1 个 DWORD */
                 DWORD dwOffset = AquireAvailableBit(1 ,&dwBitmap); /* 查询位图中的可用位 */
-                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wcAvailable 必定与位图中可用位的数目一致，否则出错 */
-                lpHeap[i].wcAvailable = (WORD)dwBitmap; /* 更新修改后的位图 */
+                KERNEL_ASSERT(dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n"); /* wAvailableUnits 必定与位图中可用位的数目一致，否则出错 */
+                lpHeap[i].wAvailableUnits = (WORD)dwBitmap; /* 更新修改后的位图 */
                 lpRet = (LPBYTE)(lpHeap[i].lpArena) + (dwOffset << bPower); /* 此处使用 bPower 提速，防止使用乘法器 */
                 break; /* 分配完毕 */
             }
@@ -119,7 +119,7 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
             if (lpHeap[i].wGranularity == ARENA_NONE) /* 空 Arena 描述符 */
             {
                 lpHeap[i].wGranularity = 4096;
-                lpHeap[i].wcAvailable = dwBytes / 4096;
+                lpHeap[i].wAvailableUnits = dwBytes / 4096;
                 InitializeArena(&lpHeap[i]); /* 初始化 Arena */
                 lpRet = lpHeap[i].lpArena;
                 break; /* 分配完毕 */
