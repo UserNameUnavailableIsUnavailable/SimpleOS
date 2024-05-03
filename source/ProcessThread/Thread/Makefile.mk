@@ -1,4 +1,4 @@
-C_UNITS := AppendTCBToQueue FetchTCBFromQueue InitializeTCBQueue ScheduleThread CreateThread InitializeMainThread
+C_UNITS := AppendTCBToQueue FetchTCBFromQueue ScheduleThread SimpleCreateThread InitializeMainThread
 ASM_UNITS := RestoreThreadContext
 
 include $(SOURCE)/include/MakeSubmodule.in.mk

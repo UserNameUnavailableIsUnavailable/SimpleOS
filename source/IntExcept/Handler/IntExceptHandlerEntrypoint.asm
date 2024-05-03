@@ -40,10 +40,10 @@ IntExceptEntrypoint%1:
     mov dword [esp + 12], eax
     mov eax, SUP_EFLAGS
     mov dword [esp + 16], eax
-    mov eax, ss
-    mov dword [esp + 20], eax
     mov eax, esp
     add eax, 28
+    mov dword [esp + 20], eax
+    mov eax, ss
     mov dword [esp + 24], eax
     pop eax
 .save_context:

@@ -9,7 +9,9 @@ static inline BOOL IsTCBIdle(LPThreadControlBlock lpTCB);
 */
 void AppendTCBToQueue(LPTCBQUEUE lpTCBQueue, LPThreadControlBlock lpTCB)
 {
-    if (!IsTCBIdle(lpTCB)) return; /* 对傀儡 TCB 不作处理 */
+    KERNEL_ASSERT(lpTCBQueue, "lpTCBQueue is NULL\r\n.");
+    KERNEL_ASSERT(lpTCB , "lpTCB is NULL\r\n");
+    if (IsTCBIdle(lpTCB)) return; /* 对傀儡 TCB 不作处理 */
     LPThreadControlBlock lpPrev = lpTCBQueue->lpPrev;
     lpTCB->lpPrev = lpPrev;
     lpTCB->lpNext = lpTCBQueue;

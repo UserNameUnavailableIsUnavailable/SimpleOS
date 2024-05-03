@@ -132,28 +132,28 @@ static void InitializeHeapForKernel(void)
     );
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
     /* 16 B Unit Arena */
-    g_lpKernelHeap[0].wszGranularity = 16;
+    g_lpKernelHeap[0].wGranularity = 16;
     InitializeArenaForKernel(&g_lpKernelHeap[0]);
     /* 32 B Unit Arena */
-    g_lpKernelHeap[1].wszGranularity = 32;
+    g_lpKernelHeap[1].wGranularity = 32;
     InitializeArenaForKernel(&g_lpKernelHeap[1]);
     /* 64 B Unit Arena */
-    g_lpKernelHeap[2].wszGranularity = 64;
+    g_lpKernelHeap[2].wGranularity = 64;
     InitializeArenaForKernel(&g_lpKernelHeap[2]);
     /* 128 B Unit Arena */
-    g_lpKernelHeap[3].wszGranularity = 128;
+    g_lpKernelHeap[3].wGranularity = 128;
     InitializeArenaForKernel(&g_lpKernelHeap[3]);
     /* 256 B Unit Arena */
-    g_lpKernelHeap[4].wszGranularity = 256;
+    g_lpKernelHeap[4].wGranularity = 256;
     InitializeArenaForKernel(&g_lpKernelHeap[4]);
     /* 512 B Unit Arena */
-    g_lpKernelHeap[5].wszGranularity = 512;
+    g_lpKernelHeap[5].wGranularity = 512;
     InitializeArenaForKernel(&g_lpKernelHeap[5]);
     /* 1024 B Unit Arena */
-    g_lpKernelHeap[6].wszGranularity = 1024;
+    g_lpKernelHeap[6].wGranularity = 1024;
     InitializeArenaForKernel(&g_lpKernelHeap[6]);
     /* 2048 B Unit Arena */
-    g_lpKernelHeap[7].wszGranularity = 2048;
+    g_lpKernelHeap[7].wGranularity = 2048;
     InitializeArenaForKernel(&g_lpKernelHeap[7]);
 }
 
@@ -163,11 +163,42 @@ static void InitializeHeapForKernel(void)
 */
 static void InitializeProcessThread(void)
 {
-    g_lpReadyTCBQueue = InitializeTCBQueue(); /* 创建线程队列 */
+    /* 初始化线程 TCB 就绪队列 */
+    LPTCBQUEUE lpQueue;
+    lpQueue = (LPVOID)(0xFFFFE000 & (DWORD)&lpQueue); /* 在内核堆中分配两个页面用作线程的内核栈，线程的内核栈底存放 TCB */
+    lpQueue->context.dwCS = SELECTOR_KERNEL_CODE;
+    lpQueue->context.dwDS = SELECTOR_KERNEL_DATA;
+    lpQueue->context.dwES = 0;
+    lpQueue->context.dwFS = 0;
+    lpQueue->context.dwGS = 0;
+    lpQueue->context.dwSS = SELECTOR_KERNEL_DATA;
+    lpQueue->context.dwEAX = 0;
+    lpQueue->context.dwECX = 0;
+    lpQueue->context.dwEDX = 0;
+    lpQueue->context.dwEBX = 0;
+    lpQueue->context.dwESI = 0;
+    lpQueue->context.dwEDI = 0;
+    lpQueue->lpKernelStack = (LPVOID)((DWORD)lpQueue + PAGE_SIZE * 2); /* 初始栈顶 */
+    lpQueue->context.dwESP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
+    lpQueue->context.dwEBP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
+    lpQueue->context.dwEFLAGS = __readeflags();
+    // lpQueue->context.dwEIP = (DWORD)InitializeMainThread;
+    lpQueue->bIsIdle = TRUE; /* 创建一个 Idle 线程，也即双向链表的头结点 */
+    lpQueue->dwPriority = 1;
+    lpQueue->nTicks = 1;
+    lpQueue->lpPrev = lpQueue;
+    lpQueue->lpNext = lpQueue;
+    // lpQueue->lpStartAddress = InitializeMainThread;
+    lpQueue->lpParameter = NULL;
+    lpQueue->lpSibling = NULL;
+    lpQueue->dwPriority = 3;
+    lpQueue->dwUserStackSize = 8192;
+    g_lpReadyTCBQueue = lpQueue;
+    /* 初始化 TSS */
     LPTaskStateSegment lpTSS = HeapAllocate(g_lpKernelHeap, 0, sizeof(TaskStateSegment));
     /* 在堆中分配的内存终究要通过栈上的变量或者静态声明周期的变量访问 */
     lpTSS->dwRing0StaskSegment = SELECTOR_KERNEL_DATA; /* 特权级切换时，转入 Ring-0 栈段 */
-    lpTSS->dwRing0ESP = 0xC0100000; /* 特权级切换时，使用此栈 */
+    lpTSS->dwRing0ESP = (DWORD)lpQueue->lpKernelStack; /* 特权级切换时，使用此栈 */
     lpTSS->wIOMapBaseAddress = sizeof(TaskStateSegment);
     s_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1 /* LIMIT */, lpTSS /* BASE */, 0b1001 /* TYPE */, 0 /* S */, 0b00 /* DPL */, 1 /* P */, 0 /* AVL */, 0 /* L */, 0 /* DB */, 0 /* G */); /* 任务状态段 */
     __ltr(MAKE_SEGMENT_SELECTOR(0, 0, 5));
@@ -175,6 +206,7 @@ static void InitializeProcessThread(void)
     g_ProcessTree.dwCR3 = __readcr3();
     g_ProcessTree.dwProcessId = 0;
     g_ProcessTree.lpName = "System";
+    g_ProcessTree.lpThreadList = g_lpReadyTCBQueue;
     g_lpReadyTCBQueue->lpProcess = &g_ProcessTree;
-    InitializeMainThread();
+    InitializeMainThread(); /* 在主线程中完成剩余初始化工作后运行 System 进程的主线程 */
 }

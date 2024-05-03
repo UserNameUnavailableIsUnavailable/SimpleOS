@@ -11,15 +11,15 @@
 */
 DWORD InitializeArenaForUser(LPArenaDescriptor lpArenaDescriptor)
 {
-    if (lpArenaDescriptor->wszGranularity > 4096 || lpArenaDescriptor->wszGranularity % 16 != 0)
+    if (lpArenaDescriptor->wGranularity > 4096 || lpArenaDescriptor->wGranularity % 16 != 0)
         return HEAP_INITIALIZE_INVALID_PARAM;
     lpArenaDescriptor->lpArena = NULL; /* 描述符中保存的指向 Arena 的指针也要设置 */
-    if (lpArenaDescriptor->wszGranularity < 4096) /* 非超大堆内存块 */
+    if (lpArenaDescriptor->wGranularity < 4096) /* 非超大堆内存块 */
     {
         DWORD dwStatus = AllocatePageForUser(1, PTE_WRITEABLE, &lpArenaDescriptor->lpArena); /* 为用户申请一页虚拟页面 */
         if (dwStatus != PAGE_ALLOCATE_SUCCESS) return HEAP_INITIALIZE_FAIL;
         LPDWORD lpBitmap = lpArenaDescriptor->lpArena; /* 位图 */
-        switch (lpArenaDescriptor->wszGranularity) /* 初始化 Arena 描述符 */
+        switch (lpArenaDescriptor->wGranularity) /* 初始化 Arena 描述符 */
         {
         case 16:
             lpArenaDescriptor->wcAvailable = (PAGE_SIZE - MAX(ARENA16_BITMAP_SIZE, 16)) / 16;

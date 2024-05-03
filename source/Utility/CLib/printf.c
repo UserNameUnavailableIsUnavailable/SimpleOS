@@ -22,7 +22,7 @@ int printf(LPCSTR lpcsFmt, ...)
     {
         if (i > 80) /* 超过一行 */
         {
-            ret += __sys_WriteConsole(line) - 1;
+            ret += WriteConsole(line) - 1;
             i = 0;
             line[0] = '\0';
         }
@@ -37,7 +37,7 @@ int printf(LPCSTR lpcsFmt, ...)
                 line[i++] = '\n';
                 line[i] = '\0'; /* 一行结束 */
                 i = 0;
-                ret += __sys_WriteConsole(line) - 1; /* 行缓冲模式 */
+                ret += WriteConsole(line) - 1; /* 行缓冲模式 */
             }
             else
             {
@@ -74,11 +74,11 @@ int printf(LPCSTR lpcsFmt, ...)
             else if (*lpcsFmt == 's') /* 字符串 */
             {
                 line[i] = '\0'; /* 遇到字符串直接清空行缓冲区 */
-                ret += __sys_WriteConsole(line) - 1;
+                ret += WriteConsole(line) - 1;
                 i = 0;
                 line[0] = '\0';
                 LPCSTR lpcs = (LPCSTR)*(lpParamBase + dwIndex); /* 指向字符串的指针 */
-                ret += __sys_WriteConsole(lpcs) - 1; /* 打印字符串 */
+                ret += WriteConsole(lpcs) - 1; /* 打印字符串 */
                 dwIndex++;
             }
             else if (*lpcsFmt == '%') /* 转义 */
@@ -91,7 +91,7 @@ int printf(LPCSTR lpcsFmt, ...)
     if (i > 0)
     {
         line[i] = '\0';
-        ret += __sys_WriteConsole(line) - 1;
+        ret += WriteConsole(line) - 1;
     }
     return ret;
 }

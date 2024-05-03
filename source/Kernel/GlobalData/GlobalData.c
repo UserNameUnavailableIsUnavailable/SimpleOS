@@ -12,3 +12,5 @@ LPTCBQUEUE g_lpReadyTCBQueue;
 ProcessControlBlock g_ProcessTree;
 #include <IO/VideoTextMode.h>
 int g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO;
+#include <Synchronization/SpinLock.h>
+CPUInfo g_CPUInfo[512];

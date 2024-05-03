@@ -10,7 +10,7 @@
 @return 状态码
 @note PTE 第 9 位置为 1，P 位置 0
 */
-DWORD __cdecl AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
+DWORD AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
 {
     *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */

@@ -1,6 +1,9 @@
 #include <Kernel/GlobalData.h>
 #include <IO/VideoTextMode.h>
 #include <Memory/Primitive.h>
+#include <Synchronization/SpinLock.h>
+
+SpinLock screen_lock;
 
 /*
 @brief 打印字符

@@ -1,10 +1,11 @@
 #include <ProcessThread/ProcessThread.h>
 
-LPThreadControlBlock FetchTCBFromQueue(LPTCBQUEUE lpQueue)
+LPThreadControlBlock FetchTCBFromQueue(LPTCBQUEUE lpTCBQueue)
 {
-    LPThreadControlBlock lpRet = lpQueue->lpNext;
+    KERNEL_ASSERT(lpTCBQueue, "lpTCBQueue is NULL\r\n.");
+    LPThreadControlBlock lpRet = lpTCBQueue->lpNext;
     LPThreadControlBlock lpNext = lpRet->lpNext;
-    lpQueue->lpNext = lpNext;
-    lpNext->lpPrev = lpQueue;
+    lpTCBQueue->lpNext = lpNext;
+    lpNext->lpPrev = lpTCBQueue;
     return lpRet;
 }

@@ -1,14 +1,14 @@
 #pragma once
 #include <SimpleDef.h>
-
+#include <Synchronization/SpinLock.h>
 /*
 @brief Arena 描述符，每个 Arena 严格对应于一张虚拟页
-@note 只有 wszGranularity 为大于等于 16 且为 2 的整数次幂时（除非大于 4096），才表示指向有效的 Arena。
-wszGranularity 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容以及指向另一张描述符表。
+@note 只有 wGranularity 为大于等于 16 且为 2 的整数次幂时（除非大于 4096），才表示指向有效的 Arena。
+wGranularity 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容以及指向另一张描述符表。
 */
 typedef struct __ArenaDescriptor
 {
-    WORD wszGranularity; /* 基本分配单元大小，必须大于等于 16 且为 2 的整数次幂 */
+    WORD wGranularity; /* 基本分配单元大小，必须大于等于 16 且为 2 的整数次幂 */
     WORD wcAvailable; /* 对于 Small Arena，指示 Arena 中可用的单元数量；对于 Big Arena，此项存放位图 */
     LPVOID lpArena; /* 指向 Arena 的指针 */
 } ArenaDescriptor, *LPArenaDescriptor, *LPArenaDescriptorTable, *LPHeap;

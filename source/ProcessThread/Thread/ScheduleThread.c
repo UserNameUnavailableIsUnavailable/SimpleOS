@@ -6,7 +6,7 @@
 
 void ScheduleThread(LPIntExceptContext lpIntExceptContext)
 {
-    LPThreadControlBlock lpTCB = (LPThreadControlBlock)((DWORD)(&lpTCB) & 0xFFFFE000); /* 当前处理器上的 TCB */
+    LPThreadControlBlock lpTCB = (LPThreadControlBlock)((DWORD)&lpTCB & 0xFFFFE000); /* 当前处理器上的 TCB */
     
     /* 需要挂起的线程应加入相应的挂起队列 */
     if (lpTCB->dwStatus == THREAD_SUSPENDED)
@@ -25,13 +25,14 @@ void ScheduleThread(LPIntExceptContext lpIntExceptContext)
     }
     memcpy(&lpTCB->context, lpIntExceptContext, sizeof(IntExceptContext)); /* 保存当前线程上下文到线程 A 的 TCB 中 */
     LPThreadControlBlock lpDispatch = FetchTCBFromQueue(g_lpReadyTCBQueue); /* 从就绪队列中取出下个等待执行的线程 thread B */
+    KERNEL_ASSERT(lpDispatch, "lpDispatch is NULL\r\n.");
     /* 恢复线程 B 的运行环境 */
     IntExceptContext context;
     memcpy(&context, &lpDispatch->context, sizeof(IntExceptContext)); /* 在构造的中断栈中填充 thread B 线程上下文 */
     lpDispatch->nTicks = lpDispatch->dwPriority; /* 优先级即线程可运行的时间片 */
     lpDispatch->dwStatus = THREAD_RUNNING;
     /* 恢复 thread B 的页目录 */
-    // if (__readcr3() != lpDispatch->lpProcess->dwCR3) /* 需要进行页表切换，页表切换回清空 TLB，效率起见先进行判断 */
+    if (__readcr3() != lpDispatch->lpProcess->dwCR3) /* 需要进行页表切换，页表切换回清空 TLB，效率起见先进行判断 */
         __writecr3(lpDispatch->lpProcess->dwCR3); /* 由于内核空间在与主控页表同步，因此切换页表不影响对当前栈帧和代码段的访问 */
     WORD wTRIndex = __str() >> 3; /* 获取 TSS 段描述符在 GDT 中的位置 */
     QWORD qwGDTR;

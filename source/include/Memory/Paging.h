@@ -91,3 +91,5 @@ DWORD AllocateFrame(LPPageTableEntry lpVirtualAddress);
 DWORD HandlePageFault(DWORD dwPrivilegeLevel);
 DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame);
 DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount);
+DWORD AllocateStackForUser(int nPages, LPVOID* lpSave);
+DWORD AllocateStackForKernel(LPVOID* lpSave);

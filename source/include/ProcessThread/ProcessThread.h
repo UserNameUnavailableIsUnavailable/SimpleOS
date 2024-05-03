@@ -15,7 +15,6 @@ struct __ThreadControlBlock;
 struct __TaskStateSegment;
 struct __ProcessControlBlock;
 
-
 /* 
 @brief 线程控制块
 */
@@ -30,7 +29,7 @@ typedef struct __ThreadControlBlock
     DWORD dwThreadId; /* 线程 Id */
     LPVOID lpUserStack; /* 线程用户态堆栈 */
     LPVOID lpKernelStack; /* 线程使用的内核态堆栈，其大小固定为 8 KiB */
-    DWORD dwszUserStack; /* 线程堆栈大小 */
+    DWORD dwUserStackSize; /* 线程堆栈大小 */
     LPTHREAD_START_ROUTINE lpStartAddress; /* 线程入口地址 */
     LPVOID lpParameter; /* 线程执行所需的参数 */
     DWORD dwPriority; /* 线程优先级 */
@@ -70,7 +69,7 @@ typedef struct __ProcessControlBlock
     struct __ThreadControlBlock* lpThreadList; /* 进程拥有的诸线程 */
     LPCSTR lpName; /* 进程名 */
     DWORD dwProcessId; /* 进程 Id */
-    LPArenaDescriptor lpHeap; /* 进程的堆，由各进程共享 */
+    LPHeap lpHeap; /* 进程的堆，由各进程共享 */
     LPPageDirectoryEntry lpVirtualPageDirectory; /* 进程的页目录在主控页目录中对应的地址 */
     DWORD dwCR3; /* 进程的页表 */
 } ProcessControlBlock, *LPProcessControlBlock;
@@ -78,10 +77,17 @@ typedef struct __ProcessControlBlock
 #define MAKE_TASK_GATE_DESCRIPTOR(P, DPL, TSS_SELECTOR) MAKE_SEGMENT_DESCRIPTOR()
 
 extern void RestoreThreadContext(DWORD dwESP);
+LPProcessControlBlock SimpleCreateProcess
+(
+    LPCSTR lpApplicationName,
+    LPCSTR lpCommandLine,
+    DWORD dwCreationFlags,
+    LPVOID lpEnvironment
+);
 LPTCBQUEUE InitializeTCBQueue(void);
 void AppendTCBToQueue(LPTCBQUEUE lpTCBQueue, LPThreadControlBlock lpTCB);
 LPThreadControlBlock FetchTCBFromQueue(LPTCBQUEUE lpQueue);
-LPThreadControlBlock CreateThread
+LPThreadControlBlock SimpleCreateThread
 (
     DWORD dwUserStackSize,
     LPTHREAD_START_ROUTINE lpStartAddress,

@@ -13,7 +13,7 @@
 */
 DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
 {
-    dwAttrbuteBits &= PTE_USER;
+    dwAttrbuteBits |= PTE_USER;
     *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */
     /* 分页后，页表在逻辑上是连续的 */
