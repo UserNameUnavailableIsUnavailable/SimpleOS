@@ -1,28 +1,27 @@
-\section{操作系统内核开发---内存管理}
+\section{内存管理}
 
-\subsection{读取内存地址图中存放的内存信息}
+\subsection{物理内存管理}
 
-设计 BootLoader 时，并未直接进入 32 位保护模式。而是先调用 \lstinline{0x15} 号 BIOS 中断获取每段物理内存的地址范围描述符 ARDS，将其存入内存地址图（Address Memory Map）。操作系统内核就是通过该数据结构获知物理内存信息，进而实现内存管理的。因此，在实现内存管理之前，第一步就是从内存地址图中获取可用的内存信息。
+引导加载器在引导处理器进入保护模式之前，通过调用 \lstinline{0x15} 号 BIOS 中断获取每段物理内存的地址范围描述符，操作系统内核就是通过该数据结构获知物理内存信息，对物理内存空间的感知是操作系统实现内存管理的基础。操作系统为可用的物理内存空间建立物理内存池，以物理页框为单位对物理内存进行管理。
 
-地址范围描述符定义为如下的结构体。在结构体之前的宏定义 \lstinline{MEMORY_ADDRESS_MAP_BASE} 中存放的是内存地址图的基址，这是在分页方案中预设好的。由于本项目的操作系统工作于 32 位环境中，因此在实际使用下述结构体时将忽略地址范围描述符中的高 32 位字段。其中，\lstinline{dwType} 字段代表了内存类型，只有 \lstinline{dwType} 值为 1 才代表本段内存可用。
+地址范围描述符定义为如下的结构体。在结构体之前的宏定义 \lstinline{MEMORY_ADDRESS_MAP_BASE} 中存放的是内存地址图的基址，这是在分页方案中预设好的。由于本项目的操作系统工作于 32 位环境中，因此在实际使用下述结构体时将忽略地址范围描述符中的高 32 位字段。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
-#define MEMORY_ADDRESS_MAP_BASE ((LPVOID)0xC0062000)
-typedef struct
+/*
+@brief 地址范围描述符
+*/
+typedef struct __AddressRangeDescriptor
 {
-    DWORD dwBaseAddrLow; // 低 32 位地址
-    DWORD dwBaseAddrHigh; // 高 32 位地址（x64）
-    DWORD dwLengthLow; // 低 32 位长度
-    DWORD dwLengthHigh; // 高 32 位长度（x64）
-    DWORD dwType; // 值为 0 表示可用，否则不可用
-    DWORD dwExtendedAttributes; // 扩展属性字段
+    DWORD_PTR dwlpBaseAddrLow; /* 低 32 位地址 */
+    DWORD_PTR dwlpBaseAddrHigh; /* 高 32 位地址（x64） */
+    DWORD dwLengthLow; /* 低 32 位长度 */
+    DWORD dwLengthHigh; /* 高 32 位长度（x64） */
+    DWORD dwType; /* 值为 0 表示可用，否则不可用 */
+    DWORD dwExtendedAttributes; /* 扩展属性字段 */
 } AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
 \end{minted}
 
-然后，我们可以编写一个简单的函数 \lstinline{QueryMemoryInfo}，在操作系统入口函数 \lstinline{SimpleMain} 中调用它，查看物理内存分配情况。可用内存标记为 Available，以蓝色打印；不可用内存标记为 UnAvailable，以红色打印。
-
-
-编译该模块，将编译后得到的中间文件链接到操作系统内核后重新制作镜像，然后在虚拟机上查看运行结果。
+依据上述结构，解析引导加载器中准备的内存地址图，得到虚拟机提供的的物理内存信息如下。
 
 \begin{figure}[H]
     \caption{查询物理内存信息}
@@ -30,181 +29,37 @@ typedef struct
   \includegraphics[scale=0.8]{Paper/Assets/Section05/QueryMemoryInfo.png}
 \end{figure}
 
-需要指出的是，地址范围描述符中的地址都是实际的物理地址。对照实模式下 1MiB 内存布局不难看出 \lstinline{0x0000'0000} \textasciitilde{} \lstinline{0x0009'FBFF} 刚好对应于 EDBA 之前的那部分内存空间（包含了 IVT、BootLoader、页目录、页表等数据结构及操作系统内核）；\lstinline{0x0009'FC00} \textasciitilde{} \lstinline{0x0009'FFFF} 对应于 RDBA；\lstinline{0x000F'0000} \textasciitilde{} \lstinline{0x000F'FFFF} 则是像 BIOS 等固件的映射区域，这与实模式的内存映射是完全一致的；随后是一大块可用的内存空间 \lstinline{0x0010'0000} \textasciitilde{} \lstinline{0x01FD'FFFF}，其大小为 32,374,784 Bytes，共 7,904 个页面，对于本项目实现的操作系统而言绰绰有余；最后是两片不可用的内存范围。由此可以看出，物理地址并不是连续的，而是若干片离散的连续空间。
+需要指出的是，地址范围描述符中的地址都是实际的物理地址。对照实模式下 1MiB 内存布局， \lstinline{0x0000'0000} \textasciitilde{} \lstinline{0x0009'FBFF} 刚好对应于 EDBA 之前的 RAM 内存空间（包含了 IVT、BootLoader、页目录、页表等数据结构及操作系统内核）；\lstinline{0x0009'FC00} \textascEEitilde{} \lstinline{0x0009'FFFF} 对应于 EDBA；\lstinline{0x000F'0000} \textasciitilde{} \lstinline{0x000F'FFFF} 则是像 BIOS 等固件的映射区域，这与实模式的内存映射是完全一致的；随后是一大块可用的内存空间 \lstinline{0x0010'0000} \textasciitilde{} \lstinline{0x01FD'FFFF}，其大小为 32,374,784 Bytes，共 7,904 个页面，对于本项目实现的操作系统而言以及足够；最后是两片不可用的内存范围。由此可以看出，物理地址并不是连续的，而是若干片离散的连续空间。
 
-\subsection{原始物理内存池的创建}
+\subsubsection{物理内存池的创建}
 
-实模式下的 \MiB{1} 被映射到虚拟地址范围 \lstinline{0xC000'0000} \textasciitilde{} \lstinline{0xC00F'FFFF} 内，这部分页面是固定的，永远不会参与内存页面分配、调度。因此，接下来在实模式 \MiB{1} 内存空间外，开辟出 \MiB{2} 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。接下来需要确定的是采用怎样的方式管理这些页面最为合理。\MiB{2} 内存空间中包含了 512 个页面，数量并不多，因此最优的方案就是使用位图（Bitmap）对这部分物理内存资源进行管理，仅需要 512 个位，也即 16 个 \lstinline{DWORD}。因此，可在内核全局状态创建一个长度为 16 的 \lstinline{DWORD} 数组，编译器、链接器会帮助我们处理好这个数组的选址。另外，还需要一个 \lstinline{LPVOID} 类型的变量记录原始内存池的起始地址（初始化为 \lstinline{NULL}），该变量还可帮助我们确认内存池是否已经完成初始化，只有在内存池初始化完成后操作系统内核才能继续运行。
+实模式下的 \MiB{1} 物理内存空间的虚拟地址映射在引导加载器运行时就已经完全确定并且不再变动。在实模式 \MiB{1} 内存空间外，为本操作系统开辟出 \MiB{16} 可用的原始物理内存空间，在这块内存空间上实现最原始的内存页面分配，每次分配的单位是一个页面的大小。除了处理器自身具备的对栈内存空间的动态管理能力，此时的操作系统尚不具备任何动态内存管理能力，只能使用一种能够在编译时就完全确定的静态数据结构控制这部分物理内存空间。位图（Bitmap）足够简单，并且对于每项资源仅需要 1 位存储空间。\MiB{16} 内存空间中包含了 4096 个页面，数量并不多，以页面为单位使用位图记录这部分资源需要 128 个双字（32 位处理器一次能够处理大小为一个双字的数据）。通过扫描内存地址图，找到一片连续的 \MiB{16} 物理内存空间，然后初始化位图用于管理这片空间。在位图中，用 1 来表示页面可分配，0 表示页面已分配。
 
-首先在头文件中声明如下的变量，其中，数组 \lstinline{g_dwaPrimitiveMemoryPoolBitmap} 声明为 \lstinline{volatile}。这是因为后续的原始内存页面分配算法将汇编实现，以确保分配的效率。
+\subsubsection{物理页面的分配与回收}
 
-\begin{minted}[breaklines, breakautoindent=true]{c}
-#define PRIMITIVE_MEMORY_BITMAP_SIZE (2 * (2 << 20) / (2<< 12) / (sizeof(DWORD) * 8))
-extern LPVOID g_lpPrimitiveMemoryPoolBase; // 内存池基址
-extern volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE]; // 记录 \MiB{2} 原始内存池分配情况，1 表示对应页面可用
-\end{minted}
+Intel 80386 提供了大量能够直接对二进制串进行操作的指令。以 \lstinline{bsr} 指令为例，该指令可自 MSB 开始向 LSB 扫描双字中第一个置位的位，利用该指令可实现物理内存资源的快速分配。
 
-接下来，通过扫描内存地址图，找到一片连续的 \MiB{2} 物理内存空间，然后初始化位图用于管理这片空间。在位图中，用 1 来表示页面可分配，0 表示页面已分配。\lstinline{KERNEL_ASSERT} 断言用于确保原始内存池正确初始化。
+正确初始化内存池后，就可以在需要时申请、分配其中的页面。分配页面时自后向前扫描位图，找到第一个置位的 bit，然后返回该位在整个位图中的偏移量。扫描位图算法也可进一步优化，在操作系统中维护这样一个索引，存放最近一次查询到的空闲位所在的 \lstinline{DWORD}，下一次分配物理页框时直接从该索引指示的 \lstinline{DWORD} 开始向后检索。扫描位图的函数使用纯汇编实现，通过采用 \lstinline{__fastcall} 调用约定，还可以进一步减少函数调用的时间开销。
 
-\begin{minted}[breaklines, breakautoindent=true]{c}
-LPVOID g_lpPrimitiveMemoryPoolBase = NULL;
-volatile DWORD g_dwaPrimitiveMemoryPoolBitmap[PRIMITIVE_MEMORY_BITMAP_SIZE] = { 0 };
-void CreatePrimitiveMemoryPool(LPMemoryAddressMap lpMemoryAddressMap)
-{
-    while (lpMemoryAddressMap->dwType != 0) 
-    {
-        if (lpMemoryAddressMap->dwType == 1 && lpMemoryAddressMap->dwBaseAddrLow >= 0x100000 && lpMemoryAddressMap->dwLengthLow >= 2 * 1024 * 1024) // 找到实模式 1MiB 以外的第一块可用的 2 MiB 连续物理内存
-        {
-            /*
-                在开辟内存块后，修改 ARDS，从中减去 2 MiB 空间，基址后移 2 MiB
-            */
-            g_lpPrimitiveMemoryPoolBase = (LPVOID)lpMemoryAddressMap->dwBaseAddrLow; // 内存池基址
-            lpMemoryAddressMap->dwLengthLow -= 2 * 1024 * 1024; // 长度减去 2 MiB
-            lpMemoryAddressMap->dwBaseAddrLow += 2 * 1024 * 1024; // 该段内存基址后移 2 MiB
-            break;
-        }     
-        lpMemoryAddressMap++;
-    }
-    KERNEL_ASSERT(g_lpPrimitiveMemoryPoolBase) // 必须要能够正确初始化原始内存池
-    for (int i = 0; i < sizeof(g_dwaPrimitiveMemoryPoolBitmap); i++)
-    {
-        g_dwaPrimitiveMemoryPoolBitmap[i] = 0xFFFFFFFF; // 设置为可用
-    }
-    VideoTextModePutString("[OK] Successfully creates primitive memory pool.\r\n", VIDEO_TEXT_MODE_COLOR_OK);
-}
-\end{minted}
+回收物理页面的方式类似，通过 \lstinline{bts} 指令使能待回收的位，并将该位存入 \lstinline{EFLAGS.CF} 中。如果发现 \lstinline{EFLAGS.CF} 为 1（即页面并没有被分配过），则返回错误信息给函数调用方。如果没有问题，则计算出该位在哪个 \lstinline{DWORD} 元素中，并将该值返回,调用方亦可以根据该返回值调整查询索引。
 
-\subsection{物理页面的分配与回收}
+\subsection{虚拟内存管理}
 
-正确初始化内存池后，就可以在需要时申请、分配其中的页面。分配页面时自后向前扫描位图，找到第一个置位的 bit，然后返回该位在整个位图中的偏移量。
-考虑到用 C 语言执行位操作效率较低，因此这部分内容使用纯汇编实现。另外，扫描位图算法也可进一步优化，可在全局设置一个索引，存放最近一次查询到的空闲位所在的 \lstinline{DWORD} 范围，初值为 16，即内存位图的大小。
-扫描位图时，从这个索引号前面一个位置开始向前查找。查找成功后，计算出可用位在整个位图中的偏移量作为返回值；若查找失败，则意味着此时无空闲页面可用，返回 -1（对应补码表示为 \lstinline{0xFFFF'FFFF}）。
-调用方可根据返回值调整查询索引。
-汇编函数在 C 代码中做如下的原型声明。其中，\lstinline{__declspec(naked)} 用于告知编译器在调用该汇编函数时不生成任何的 prolog 和 epilog，保证整个过程尽可能高效。
-\lstinline{cdBitmap} 是位图大小，单位为 \lstinline{DWORD}；\lstinline{dwaBitmap} 是指向位图的指针。
-\lstinline{__fastcall} 是一种调用约定，当使用该调用约定时，前两个整型参数将依次通过 \lstinline{ECX} 和 \lstinline{EDX} 传递。其中 \lstinline{ECX} 寄存器将在汇编函数中用作 \lstinline{loop} 指令的计数器，\lstinline{EDX} 寄存器与 \lstinline{ECX} 结合进行基址变址寻址。
+ 虚拟内存的引入消除了物理内存分布上的不连续性，各个应用程序可访问达到 \GiB{4} 的虚拟地址空间。页目录寄存器 \lstinline{CR3} 的变换，使得进程的虚拟地址空间彼此独立。通过将物理页框映射到不同进程的虚拟地址空间，还可使进程共享同样的物理页框，各个用户进程共享相同的操作系统内核空间就是通过这种方式做到的。
 
-\begin{minted}[breaklines, breakautoindent=true]{c}
-  __declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, volatile DWORD dwaBitmap[]);
-\end{minted}
+\newcommand\vaddr[3]{\lstinline|(#1, |\lstinline|#2, |\lstinline|#3)|}
+ 
+\subsubsection{虚拟页面预分配策略}
 
-以下为位图分配的实现。除了调用方 \lstinline{call} 指令执行一次压栈以及被调用方 \lstinline{ret} 执行的一次出栈，整个过程中不涉及对栈的操作，且第一次访存操作之后，Cache 会缓存附近内存中的内容，实际访存次数很少。
+为进程分配虚拟页面资源时，常采用预分配策略。当进程中的某个线程请求分配虚拟内存空间时，只标记该虚拟内存空间对应的页表项，而暂时不分配物理页框，物理页框的分配推迟到线程访问该虚拟内存空间触发缺页故障时进行。IA-32 体系结构下的页表项在 \lstinline{PTE.PRESENT} 清空时，剩余所有的位均被忽略；在 \lstinline{PTE.PRESENT} 置位时第 9 \textasciitilde 11 位被 MMU 忽略。这些忽略的位可供操作系统使用，为了避免与其他在 \lstinline{PTE.PRESENT} 置位时有定义的属性位冲突，本操作系统只使用 9 \textasciitilde 11 位。当某线程请求虚拟页面资源时，将页表项中的第 9 位（记作\lstinline{PTE.ALLOCATED}）置位。表示该页表项已经被占用，后续分配虚拟页面不应考虑此页表项。
 
-\begin{minted}[breaklines, breakautoindent=true]{nasm}
-bits 32
-; count of dwords in the memory bitmap
-; __declspec(naked) DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, LPDWORD lpdwBitmap)
-; ecx = cdBitmap count of dwords to be checked in the bitmap, mustn't be zero
-; edx = lpdwBitmap pointer to bitmap
-global AquireAvailableBit
-AquireAvailableBit:
-AquireAvailableBit.Try:
-    test ecx, 0xFFFF_FFFF
-    jz AquireAvailableBit.NoAvailableBit ; ecx 为 0 直接失败
-    test dword [edx + ecx * 4 - 4], 0xFFFF_FFFF ; 检测是否有可用的空闲位
-    jnz AquireAvailableBit.HasAvailableBit ; 非零，说明有可用的空闲位
-AquireAvailableBit.Loop:
-    loop AquireAvailableBit.Try ; 尝试下个 DWORD
-    ; mov dword [g_dwMemoryPoolBitmapSearchIndex], 0 ; 索引设置为 0，表示此时无内存可分配
-AquireAvailableBit.NoAvailableBit:
-    mov eax, -1 ; 循环结束，分配失败，返回 -1
-    ret
-AquireAvailableBit.HasAvailableBit:
-    bsr eax, [edx + ecx * 4 - 4] ; 从低位向高位扫描找到第一个空闲 bit 序号
-    btr [edx + ecx * 4 - 4], eax ; 清空该 bit
-    dec ecx
-    shl ecx, 5 ; ecx *= 32
-    add eax, ecx ; 返回分配的位相对于位图基址的偏移
-    ret
-\end{minted}
+假定虚拟地址由三元组 \vaddr{PDE_INDEX}{PTE_INDEX}{OFFSET} 构成，页目录中第 \lstinline{SELF} 项的高 20 为存放页目录自身的物理地址，以实现分页体系的自洽。若需要分配连续的 \lstinline{N} 个虚拟页面，则需要遍历页表，查找满足 \lstinline{PTE.PRESENT} 和 \lstinline{PTE.ALLOCATED} 均清空的页表项。各页表在物理内存中离散存放，但是在虚拟地址上是连续的。例如，当 \lstinline{SELF} 取 \lstinline{1023} 时，页表的范围为 \vaddr{1023}{0}{0} \tilde \vaddr{1023}{1023}{1023} （包含页目录自身），即 \lstinline{0xFFC0'0000} \tilde \lstinline{0xFFFF'FFFF}。遍历页表项时，设置 \lstinline{nBegin} 和 \lstinline{nEnd} 两个标志标记可分配的连续页表项的起始和结束位置，当二者的间隔 \lstinline{nEnd - nBegin} 达到 \lstinline{N} 时，查找成功，将这些页表项中的 \lstinline{PTE.ALLOCATED} 属性位置位，虚拟页面的分配即完成。
 
-回收物理页面的方式类似，被调用方会通过 \lstinline{bts} 指令使能待回收的位，同时将该位的原值存入 \lstinline{EFLAGS.CF} 中。此过程中如果发现 \lstinline{EFLAGS.CF} 为 1（即页面并没有被分配过，也就谈不上回收），则会返回 -1。如果没有问题，则计算出该位在哪个 \lstinline{DWORD} 元素中，并将该值返回。调用方可以根据该返回值调整查询索引。 
+\subsubsection{将物理页框映射到虚拟页面}
 
-\begin{minted}[breaklines, breakautoindent=true]{c}
-__declspec(naked) extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, volatile DWORD dwaBitmap[]);
-\end{minted}
+将物理页框映射到虚拟页面的过程本质上就是处理缺页故障的过程。分页机制下，所有的内存地址都通过 MMU 中的地址变换机构转换成对物理地址的访问。通过前述物理页框分配方案获取到可用的物理页框后，还需要在页表中记录物理页框号及若干属性位。除了一般的缺页故障，还有一类特殊的缺页故障——页表缺失。不论是一般缺页还是页表缺页，缺页故障发生的虚拟地址都被记录在 \lstinline{CR2} 寄存器中，仅从表面上无法确定故障是一般缺页还是页表缺页。
 
-\begin{minted}[breaklines, breakautoindent=true]{nasm}
-bits 32
-; __declspec(naked) DWORD __fastcall ReleaseOccupiedBit(int dwBitOffset, LPDWORD lpdwBitmap)
-; ecx = nBitOffset
-; edx = lpdwBitmap
-global ReleaseOccupiedBit
-ReleaseOccupiedBit:
-    mov eax, ecx
-    shr eax, 5 ; ecx = nBitOffset / 32 第几个 dword
-    and ecx, 0x1F ; eax = nBitOffset % 32 dword 内的第几位
-    bts dword [edx + eax * 4], ecx ; 将 dword 内需要释放的位置位，原值保存在 CF 中
-    jc ReleaseOccupiedBit.AlreadySet ; 原本已经置位
-    ret ; 成功释放指定位，返回指定位的偏移（可用于设置索引）
-ReleaseOccupiedBit.AlreadySet:
-    mov eax, -1 ; 返回 -1 表示错误
-    ret
-\end{minted}
-
-下面，通过编写测试用例验证内存分配模块运行效果。
-测试用例中，使用循环连续分配 514 次页面（物理页面共 512 个）。然后，归还 3 个页面，再次尝试分配 1 个页面。
-
-\begin{minted}[breaklines, breakautoindent=true]{c}
-    DWORD dwBitOffset;
-    for (int i = 0; i < 514; i++)
-    {
-        dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_dwaPrimitiveMemoryPoolBitmap);
-        g_dwMemoryPoolBitmapSearchIndex = (dwBitOffset + 32) / 32;
-        if (dwBitOffset != INVALID_OFFSET)
-            VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
-        else
-            VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
-    }
-    DWORD dwDwordOffset;
-    dwDwordOffset = ReleaseOccupiedBit(500, g_dwaPrimitiveMemoryPoolBitmap);
-    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
-    dwDwordOffset = ReleaseOccupiedBit(510, g_dwaPrimitiveMemoryPoolBitmap);
-    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
-    dwDwordOffset = ReleaseOccupiedBit(400, g_dwaPrimitiveMemoryPoolBitmap);
-    g_dwMemoryPoolBitmapSearchIndex = MAX(dwDwordOffset + 1, g_dwMemoryPoolBitmapSearchIndex);
-    dwBitOffset = AquireAvailableBit(g_dwMemoryPoolBitmapSearchIndex, g_dwaPrimitiveMemoryPoolBitmap); // 尝试分配
-    if (dwBitOffset != INVALID_OFFSET)
-        VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_OK, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
-    else
-        VideoTextModePrintFormatted("bit offset = %d, index = %u\r\n", VIDEO_TEXT_MODE_COLOR_ERR, dwBitOffset, g_dwMemoryPoolBitmapSearchIndex);
-\end{minted}
-
-通过 LLVM-LLDB 调试器条件断点查看内存池耗竭之后内存分配情况。当内存池耗尽（尝试分配第 513 个页面）后，测试程序输出红色错误日志。
-
-\begin{figure}[H]
-  \Centering
-  \caption{LLDB 在内存耗竭之前设置条件断点}
-  \includegraphics[scale=0.75]{Paper/Assets/Section05/Set-LLDB-Conditional-Break.png}
-\end{figure}
-
-连续归还页面后，索引值根据函数返回值相应调整，最后再次尝试分配页面成功。
-
-\begin{figure}[H]
-  \Centering
-  \caption{页面分配测试}
-  \includegraphics[scale=0.75]{Paper/Assets/Section05/Page-Aquire-Release-Test.png}
-\end{figure}
-
-\subsection{将物理页框映射为虚拟页面}
-
-分配物理页框本质上是分配位图中的二进制位。分页机制下，所有的内存地址都通过 MMU 中的地址变换机构转换成对物理地址的访问。获取到可用的物理页框后，还需要在页表中记录物理页框号及若干属性位。另外，还会发生页表缺失的情况，这时需先分配一个物理页框用作页表，在页目录中记录该页表信息，然后再在页表中记录本次分配的物理页框。因此，要将物理页框映射为虚拟页面，需要直接访问页目录及页表。
-
-在引导加载器中，已经通过 \verb|PDE#1023| 实现了分页方案的自洽。在分配并映射物理页面时将首先检查目标虚拟地址索引的 \verb|PDE| 中 \verb|PDE.P| 位是否置位。若未置位，则说明对应的页表缺页，需要先创建页表并在页目录中予以记录。若已置位，则在页表中分配相应的表项记录对该物理页框的虚拟页面映射。若页表中已经存在冲突的表项，则返回错误码用于指示错误信息。
-
-实际上，分配物理页框并映射到虚拟页面的过程就是处理缺页故障的过程。
-
-\subsection{虚拟页面预分配策略}
-
-内存分页机制将物理地址空间和虚拟地址空间隔离开，某一执行流所拥有的虚拟页面资源可以达到 \GiB{3}，而真正分配给该执行流的物理页面资源可以远小于这个数值，要做到这一点，就需要通过虚拟页面预分配策略。某个虚拟页面可预先分配给执行流，而不为其分配实际的物理页框。只有当该执行流访问虚拟页面发生缺页故障时，才物理页框映射到虚拟页面。
-
-从逻辑上看，在采用了先前的分页策略后，1022 张页表（从 0 开始计数，其中第 1023 张页表为页目录）的基址依次为 \lstinline|0xFFC0'0000|、\lstinline|0xFFC0'1000|、\dots、\lstinline|0xFFFF'F000|，即物理上分散甚至缺失的页表在逻辑上是连续的，所有的 PTE（包括不存在的 PTE） 可视为连续的列表。执行流常常需要一次性请求一片连续的虚拟地址空间（如 GNU/Linux 默认的线程堆栈大小占据两个连续虚拟页面），分配连续的虚拟地址空间可据此简化为遍历逻辑上连续的所有页表项，对可用的若干页表项进行标记。
-
-x86 CPU 的 PTE 结构中，有若干被 MMU 忽略的位，操作系统可充分利用这些位实现更高效的内存管理。
-本操作系统中，当执行流请求分配若干个连续虚拟页面时，虚拟页面分配器仅仅标记这些虚拟页面对应的若干 PTE 中的第 9 位（记作 PTE\_ALLOCATED）。
-遍历 PTE 列表的过程中，可能会发生页表缺页故障，缺页中断例程从 \lstinline|CR2| 寄存器中取出发生缺页的地址。
-所有的页表其前 10 位均为 1023，中断例程可据此判定是页表发生了缺页，执行物理页框分配，初始化缺失的页表。
-借助于上述方案，就可在操作系统中实现虚拟页面预分配策略。
+对于由三元组表示的虚拟地址。假定缺页类型是一般缺页，则需要填补页表项 \vaddr{SELF}{PDE_INDEX}{PTE_INDEX * 4}；按照一般缺页的假设访问页表项时，如果还存在页表缺页，则还会再触发一次缺页故障，在页目录中填补缺失页表的页目录项 \vaddr{SELF}{SELF} {PDE_INDEX * 4} 后可正常处理一般缺页。从上述讨论中可发现，页表缺页的特征是缺页地址高 10 位为页目录用于自映射的 PDE 索引号，据此可分情况对一般缺页和页表缺页进行相应处理。
 
 \subsection{内存堆管理}
 
@@ -220,15 +75,15 @@ wszUnit 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容�
 */
 typedef struct __ArenaDescriptor
 {
-    WORD wszGranularity;
+    WORD wGranularity;
     WORD wcAvailable;
     LPVOID lpArena;
 } ArenaDescriptor, *LPArenaDescriptor, *LPArenaDescriptorTable, *LPHeap;
 \end{minted}
 
-\lstinline{wszGranularity} 为该描述符管理的虚拟内存页面的粒度，取值范围为 $2^n(4 \le n \le 12)$。
+\lstinline{wGranularity} 为该描述符管理的虚拟内存页面的粒度，取值范围为 $2^n(4 \le n \le 12)$。
 
-\lstinline{wcsAvailable} 为该描述符管理的虚拟内存页面中可分配的单元数量，其含义根据粒度不同有所差异。
+\lstinline{wcAvailable} 为该描述符管理的虚拟内存页面中可分配的单元数量，其含义根据粒度不同有所差异。
 
 \lstinline{lpArena} 为该描述符管理的虚拟内存页面起始地址。
 
