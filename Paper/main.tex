@@ -21,13 +21,15 @@
 \usepackage{tokcycle}
 \usepackage{siunitx}
 
-\newcommand\bit[1]{\SI{#1}{b}}
-\newcommand\Byte[1]{\SI{#1}{B}}
+\newcommand\bit[1]{\SI{#1}{bit}}
+\newcommand\bits[1]{\SI{#1}{bits}}
+\newcommand\Byte[1]{\SI{#1}{Byte}}
+\newcommand\Bytes[1]{\SI{#1}{Bytes}}
 \newcommand\KiB[1]{\SI{#1}{KiB}}
 \newcommand\MiB[1]{\SI{#1}{MiB}}
 \newcommand\GiB[1]{\SI{#1}{GiB}}
-\newcommand\tilde{\textasciitilde{}}
-
+\newcommand\TO{\textasciitilde{ }}
+\renewcommand\verb[1]{\mintinline{text}{#1}}
 \punctstyle{CCT}
 \lstset
 {
