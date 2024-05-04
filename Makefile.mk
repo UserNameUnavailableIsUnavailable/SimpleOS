@@ -80,6 +80,11 @@ Img:
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 Paper:
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
+	if (Test-Path $(BUILD)/Paper/main.aux) {Remove-Item $(BUILD)/Paper/main.aux}
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
+# 注意，texlive 根目录下 texlive/2023/texmf-dist/web2c/texmf.cnf 文件中 openout_any 必须设置成 a 或 r，不能为 p
+	bibtex $(BUILD)/Paper/main
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
 # 清空构建记录
 clean: | $(_BUILD)
