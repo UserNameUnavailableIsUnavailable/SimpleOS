@@ -1,0 +1,149 @@
+\section{系统调用与 C 标准库}
+
+截止现在，SimpleOS 已具备如下能力：
+
+\begin{itemize}
+    \item 一组内核专用 API，如格式化打印函数
+    \item 处理基本的中断与异常事件
+    \item 基本的内存管理能力
+    \item 管理进程，调度线程
+\end{itemize}
+
+操作系统除了具备上述的事件处理、资源管理和调度能力，还应向运行于操作系统上的用户程序提供一组易用的接口，即\textbf{系统调用（System Call）}。
+运行于用户态下的线程不具备直接操作除通用寄存器、段寄存器和分配给进程使用的内存资源以外的其他计算机硬件的权限。
+用户想要完成非计算型任务必须由操作系统代为完成，即线程必须暂停用户程序的执行，陷入内核态转而执行操作系统内核程序。
+线程从用户态迁移到内核态，执行操作系统内核程序的过程就是发起系统调用的过程。在 x86 体系结构中，发起系统调用的手段有多种，如中断门、陷阱门、调用门、32 位快速系统调用指令 \verb{sysenter} 和 \verb{sysexit}、64 位快速系统调用指令 \verb{syscall} 和 \verb{sysret}。其中兼容性最好的就是通过中断门、陷阱门、调用门发起软中断实现的系统调用，依赖于具体 CPU 模组的专门的系统调用指令则具有更好的执行效率。在 16 位实模式下编写 MBR 即引导加载器时，就曾经大量地发起软中断使用 BIOS 提供的功能函数。进入保护模式后，通过在 IDT 中设置正确的中断门描述符，就可以使当前执行流中断，进而陷入内核态执行内核代码，从而实现系统调用。
+例如，Windows 操作系统下的 32 位程序可使用 \verb{int 0x2E} 软中断发起系统调用，GNU/Linux 下的 32 位程序则可使用 \verb{int 0x80} 软中断发起系统调用。
+
+系统调用的实现依赖于具体的操作系统平台，且系统调用在使用上不够方便。为此，操作系统在提供系统调用的同时，还会将系统调用封装为高级语言库函数，C 语言语法简单且易于扩展，因此各大操作系统平台基于 C 语言提供了丰富的 C 语言库。如 Windows 下的 MSVCRT（Microsoft C Runtime）和 GNU/Linux 下的 glibc （GNU C Library）。将系统调用封装为符合标准库规范的 C 语言库后，就可以在不同体系结构的操作系统间实现程序源代码的移植。
+
+本节中将以 SimpleOS \verb{WriteConsole} 为例讨论系统调用的实现，并将其封装为 C 语言标准库函数 \verb{printf}。
+
+\subsection{实现系统调用}
+
+在第四章中，已经探讨过操作操作内核字符串打印的实现。用户程序要想使用该功能，需要主动陷入内核态。效仿 GNU/Linux，通过在 IDT 中增设 \verb{0x80} 中断门描述符，使其指向正确的中断例程入口就可实现系统调用。系统调用种类繁多，为提供对不同系统调用的支持，GNU/Linux 在内核中维护一张系统调用表（System Call Table），表中存储各个操作系统内核 API 的入口地址。用户在发起系统调用前，在 \verb{EAX} 中保存系统调用号，即系统调用表中某个内核 API 的索引。由于线程在进入内核态时会发生栈切换，故在 GNU/Linux 中用户需将系统调用参数按自左向右的顺序依次存放到 \verb{EBX}、\verb{ECX}、\verb{EDX}、\verb{ESI}、\verb{EDI}、\verb{EBP} 寄存器中，然后通过 \verb{int 0x80} 发起系统调用，SimpleOS 也采用该种做法。
+
+在 \verb{g_SyscallTable} 中，对 \verb{VideoTextModePutString} 予以注册。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+#define __NR_WriteConsole (0) /* 打印字符串 */
+void* g_SyscallTable[] = {
+    /* 0: WriteConsole */ VideoTextModePutString,
+    /* 其他系统调用入口函数 */
+}
+\end{minted}
+
+用户可在 \verb{EAX} 中指定系统调用号 \verb{0} 发起系统调用。为方便用户程序使用，可使用宏进行简单封装，将该系统调用对用户命名为 \verb{WriteConsole}。
+
+\begin{minted}[breaklines, breakautoindent=true]{c}
+#define _syscall1(type, name, type1, param1, type2, param2) \
+static inline type name(type1 param1) \
+static inline type name(type1 param2) \
+{ \
+_Static_assert(sizeof(type1) == 4, "Parameter size must be 4 bytes."); \
+    __asm \
+    {\
+        __asm mov eax, __NR_##name \
+        __asm mov ebx, param1 \
+        __asm int 0x80 \
+    } \
+}
+
+_syscall1(BOOL, WriteConsole, LPCSTR, lpBuffer, LPDWORD, lpNumberOfCharsWritten)
+\end{minted}
+
+上述宏定义展开后，\verb{WriteConsole} 将被定义为具有如下形式内联函数。
+内联汇编中修改的寄存器将由编译器决定是否需要提前压栈保存。
+
+\begin{minted}[breakautoindent=true, breaklines]{c}
+BOOL WriteConsole(LPCSTR lpszBuffer, LPDWORD lpNumberOfCharsWritten)
+{
+    __asm
+    {
+        mov eax, __NR_WriteConsole
+        mov ebx, lpBuffer
+        mov ecx, lpNumberOfCharsWritten
+        int 0x80
+    }
+}
+\end{minted}
+
+\verb{lpxzBuffer} 指明 \verb{'\0'} 结尾的 C-Style 字符串存放的位置，字符串本身位于用户空间，线程陷入内核空间后可通过 \verb{EBX} 保存的指针找到该字符串。
+\verb{lpNumberOfCharsWritten} 用于告知用户打印的字符串长度。
+
+\verb{WriteConsole} 本质上是对系统调用一层轻薄的函数封装。用户调用 \verb{WriteConsole} 后，执行到 \verb{int 0x80} 转而执行中断例程。线程执行流携带保存在寄存器中的参数陷入内核态，\verb{0x80} 中断例程将参数根据 API 的需要存储到内核栈，而后根据 \verb{EAX} 的值派发相应的系统调用函数。系统调用执行完毕返回到 \verb{0x80} 中断例程后，由例程负责将发起系统调用的线程恢复到用户态。
+
+\begin{minted}[breakautoindent=true, breaklines]{c}
+extern g_SyscallTable
+global DispatchSyscall
+; 在栈上依次存放 6 个参数
+DispatchSyscall: dd SyscallEntrypoint
+SyscallEntrypoint:
+    push ds
+    ; 将寄存器参数压入内核栈
+    mov ebx, KERNEL_DATA_SELECTOR ; 用于访问内核数据段
+    mov ds, ebx
+    call [g_SyscallTable + eax * 4]
+    add esp, 6 * 4 ; 跳过栈中的参数
+    pop ds
+    iret
+\end{minted}
+
+由于用户态在发起调用前已经将需要保存的诸寄存器的原值存放于栈中，故中断例程并未将压栈的寄存器值恢复，以此节省系统调用开销，\verb{iret} 将执行流恢复到用户态。
+
+\subsection{将系统调用封装为库函数}
+
+在前述实现的 \verb{WriteConsole} 系统调用，就可以利用该系统调用实现 C 语言标准库中的 \verb{printf}。\verb{printf} 本质上是将格式化字符串解析为实际需要打印的字符串，然后将该字符串交付给系统调用 \verb{WriteConsole}。
+
+\verb{printf} 的逻辑判断部分运行于用户态，只有需要使用非计算型功能，即打印字符串时，才发起系统调用进入内核太。故为避免频繁发起系统调用导致的额外开销，实现 \verb{printf} 时，可将尽可能多的字符存放在用户空间的缓冲区中，等到缓冲区中的字符数量达到一定限制再发起系统调用。本项目采用了“行缓冲”模式，一次缓冲一行文本。
+\verb{printf} 是变参函数，参数的实际数量由格式化字符串 \verb{lpszFmt} 确定。根据 C 调用约定，参数自右向左入栈。传参时不足 \verb{DWORD} 大小的参数依据类型提升规则全部被扩充为 \verb{DWORD} 大小。因此，获取参数时只需要以最后入栈的参数 \verb{lpszFmt} 为基准，每次向上取出 \verb{DWORD} 大小的数据（\verb{QWORD} 类型数据需要取两次）。
+
+\begin{minted}[breakautoindent=true, breaklines]{c}
+/*
+@brief 格式化打印
+@param lpszFmt 格式化字符串
+@nColor 字符颜色
+@... 可变参数
+@return 打印的字符数
+@note 目前支持 %d %u %x %c %s
+@note 由于需要接收可变参数，因此采用 C 调用约定
+*/
+int printf(LPCSTR lpszFmt, ...)
+{
+    int ret = 0;
+    int i = 0 ; /* 缓冲区索引 */
+    char line[128]; /* 行缓冲区 */
+    LPINT lpParamBase = (LPINT)&lpszFmt + 1; /* 首个参数地址 */
+    DWORD dwIndex = 0u; /* 第几个参数 */
+    BOOL bParseFlag = FALSE;
+    while (*lpszFmt)
+    {
+        if (i > 80) /* 超过一行 */
+        {
+            /* 调用 WriteConsole 打印缓冲区字符串 */
+            ret += 缓冲区字符数
+        }
+        if (!bParseFlag) /* 当前字符不解析 */
+        {
+            if (*lpszFmt == '%') /* 遇到转义字符，则下个字符解析 */
+            {
+                bParseFlag = TRUE;
+            }
+            else if (*lpszFmt == '\n') /* 一行结束 */
+            {
+                /* 一行结束，调用 WriteConsole 打印缓冲区字符串 */
+                ret += 缓冲区字符数
+            }
+            else
+            {
+                line[i++] = *lpszFmt;
+            }
+            lpszFmt++; /* 下个字符 */
+        }
+        else
+            /* 解析当前字符到缓冲区 */
+    }
+    /* 检查缓冲区是否还有剩余未打印字符，若有则使用 WriteConsole 打印 */
+    return ret;
+}
+\end{minted}

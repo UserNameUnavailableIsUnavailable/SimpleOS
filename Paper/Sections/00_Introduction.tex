@@ -1,0 +1,46 @@
+\section{绪论}
+
+计算机深刻地改变了人们的生产生活方式。操作系统是应用程序和计算机硬件之间的中间层，管理和协调计算机中所有的软硬件资源，是一切应用程序的基石。操作系统横跨软硬件世界，对操作系统基本原理的理解和把握能够使程序设计人员对程序设计艺术产生更加深刻的理解和认识，从硬件视角理解程序是怎样被转化为一条条最简单的机器指令由底层硬件一步步执行进而完成一项庞大任务的。具体的操作系统实现随着时代的进步和发展不断地改进，但是操作系统基本的概念和设计思想自操作系统诞生以来却未曾产生大的变动。
+
+操作系统通过虚拟化的概念将磁盘等硬件设备抽象为一组用户程序很容易使用的系统调用接口，屏蔽了底层硬件之间细节，解除了用户程序与硬件之间的耦合，这种思想贯穿于现代软件工程的始终。
+
+并发性是操作系统的根本属性，因为只要有操作系统的存在，就必然有与其相对的用户程序。用户程序和操作系统内核程序之间的切换产生出最早的并发概念。操作系统中对并发的控制催生了并行计算，使计算机解决问题的速度获得了质的飞跃。
+
+理解操作系统的运行原理和基本设计思想，不仅需要在宏观角度认识和理解操作系统，更需要立足于操作系统实现细节的基础上进行思想的拔高，才能真正体会到程序设计艺术的奥妙。本设计以实现一个计算机启动到内核装载执行为线索，尝试实现一个简易的操作系统内核，视图从程序设计人员的视角厘清操作系统诸多概念。依据操作系统各模块的功能划分，本设计共分为如下几个模块：
+
+\begin{itemize}
+    \item 操作系统的引导和装载
+    \item 中断和异常管理
+    \item 内存管理
+    \item 线程调度、进程管理
+    \item 文件系统
+    \item 系统调用及 C 语言标准库的封装
+\end{itemize}
+
+此外，本项目中还涉及到对编译、链接及程序调试技术的粗浅探讨。
+
+\subsection{设计目标}
+
+本项目旨在基于 Intel IA-32 体系结构（32 位）处理器\footnote{本文使用 x86 代指 32 位 IA-32 体系结构，x64 代指 64 位 AMD64/IA-32e 体系结构。}实现名为 Simple 的操作系统。
+
+\subsection{开发环境简述}
+
+操作系统开发涉及到汇编语言和高级语言。
+C 语言贴近底层且易于扩展，故常被选作系统开发的高级语言，本项目中主要采用 LLVM（Low Level Virtual Machine）工具链作为 C 语言开发工具。
+本设计实现的操作系统在 x86 模拟器平台上完成调试和验证，Bochs 模拟器（Bochs Emulator）结合 \verb{bochsdbg}（Bochs Debugger）结合使用，完成对操作系统引导程序的调试验证；QEMU（Quick Emulator）与 GNU/GDB（GNU Debugger）及 LLVM-LLDB（Low Level Debugger for LLVM）结合使用，用以完成对操作系统内核的调试验证。
+
+项目中使用的开发工具罗列如下：
+
+\begin{itemize}
+    \item 虚拟平台：Bochs、QEMU
+    \item x86 汇编器：NASM （Netwide Assembler）
+    \item C 语言编译器：LLVM-Clang（C language family frontend for LLVM）
+    \item 链接器：LLVM-LLD（LLVM Linker）
+    \item 调试器：\verb{bochsdbg}、GNU/GDB、LLVM-LLDB
+    \item 构建工具：GNU/Make
+    \item 项目管理工具：GNU/Git
+    \item 脚本语言：Powershell
+    \item 编辑器：VSCode、NeoVim
+    \item 文档排版：\TeX{}~Live
+\end{itemize}
+本设计项目网址：\href{https://git.macrohard.fun/root/simpleos}{SimpleOS}。

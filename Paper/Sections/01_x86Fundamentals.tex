@@ -1,17 +1,6 @@
-\section{导言}
+\section{x86 体系结构概述}
 
-\subsection{设计目标}
-
-本项目旨在基于 Intel IA-32 体系结构（32 位）处理器\footnote{本文使用 x86 代指 32 位 IA-32 体系结构，x64 代指 64 位 AMD64/IA-32e 体系结构。}实现名为 Simple 的操作系统。
-
-\subsection{开发环境简述}
-
-本项目使用 Bochs 模拟器和 QEMU 模拟器作为虚拟平台，NASM （Netwide Assembler）作为 x86 汇编器，LLVM-Clang 作为 C 语言编译器，LLVM-LLD 作为链接器，\lstinline{bochsdbg} 用于操作系统引导程序的调试器，LLVM-LLDB 及 GNU/GDB 用于调试操作系统内核，GNU/Git 用于管理项目源文件，GNU/Make 用于完成项目的构建和发布。鉴于 Powershell 的跨平台能力，项目中使用 Powershell 作为 GNU/Make 的默认 shell。
-
-
-\subsection{x86 体系结构概述}
-
-\subsubsection{x86 处理器约定}
+\subsection{x86 处理器约定}
 
     \begin{itemize}
         \item \textbf{字节、字、双字、四字}：\textbf{字节}是 Intel x86 体系结构下数据存放的基本单位，其大小为 8 位二进制数。Intel 8086 的机器字长为两字节，为保持向下兼容，Intel 系列处理器将两字节的数据大小称作 \textbf{字（WORD）}。引入 32 位处理器后，将四字节的数据大小称作 \textbf{双字（Double WORD，DWORD）}，在 64 位处理器中又将八字节的数据大小称作 \textbf{四字（Quadruple WORD，QWORD）}。x86 支持按字节寻址、按字寻址、按双字寻址三种不同的寻址方式，x64 在 x86 基础上增加了按四字寻址。
@@ -23,7 +12,7 @@
         \item \textbf{平坦模型（Flat Model）}：与分段模型相对，平坦模型下所有的内存单元均位于同一块寻址空间。x86 处理器在保护模式下可使用 \textbf{基本平坦模型（Basic Flat Model）}方案实现平坦模型。
     \end{itemize}
 
-\subsubsection{x86 体系结构发展历史}
+\subsection{x86 体系结构发展历史}
 
 Intel 8086 和 Intel 8088 处理器是 x86 体系结构发展早期的产品。Intel 8086/8088 处理器拥有 16 位的机器字长，提供 20 根地址线，允许按字节（8 位）寻址和按字（16 位）寻址，这意味着 Intel 8086/8088 处理器最多可访问 \MiB{1} 的内存空间。Intel 8086/8088 处理器提供 8 个 16 位的通用寄存器，但由于需要 20 位地址访存，因而 8086/8088 处理器中引入了内存分段的概念。除了通用寄存器，Intel 8086/8088 处理器还提供 5 个段寄存器，访存地址由段地址和段内偏移地址（亦称有效地址）构成。由段寄存器中保存的段地址左移 4 位后与有效地址相加后得到物理内存地址送入地址线访问内存单元。
 

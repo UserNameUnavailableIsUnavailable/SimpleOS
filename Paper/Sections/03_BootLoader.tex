@@ -62,7 +62,7 @@
 与全局描述符和全局描述符表相对的是局部描述符（Local Descriptor）和局部描述符表（Local Descriptor Table），局部描述符用于支持对某个程序的分段。
 现代操作系统多采用平坦内存模型，在 x86 平台上，常将 GDT 中的描述符范围设置成处理器最大寻址空间来实现基本平坦模型。
 
-GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中。x86 提供了专门的指令 \verb{lgdt}，用于设置 \verb{GDTR} 寄存器。GDTR 寄存器保存了 GDT 的基址，由 Limit 字段指出 GDT 中允许的最大偏移量。其中，GDT 的 \verb{0} 号表项用作错误检查，设置 GDT 时不应使用。
+GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中。x86 提供了专门的指令 \verb{lgdt}，用于设置 \verb{GDTR} 寄存器。\verb{GDTR} 寄存器保存了 GDT 的基址，由 \verb{Limit} 字段指出 GDT 中允许的最大偏移量。其中，GDT 的 \verb{0} 号表项用作错误检查，设置 GDT 时不应使用。
 
 \begin{figure}[H]
     \Centering
