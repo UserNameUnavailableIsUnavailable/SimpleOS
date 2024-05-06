@@ -1,6 +1,54 @@
-\section{x86 体系结构概述}
+\section{绪论}
 
-\subsection{x86 处理器约定}
+计算机深刻地改变了人们的生产生活方式。操作系统是应用程序和计算机硬件之间的中间层，管理和协调计算机中所有的软硬件资源，是一切应用程序的基石。操作系统横跨软硬件世界，对操作系统基本原理的理解和把握能够使程序设计人员对程序设计艺术产生更加深刻的理解和认识，从硬件视角理解程序是怎样被转化为一条条最简单的机器指令由底层硬件一步步执行进而完成一项庞大任务的。具体的操作系统实现随着时代的进步和发展不断地改进，但是操作系统基本的概念和设计思想自操作系统诞生以来却未曾产生大的变动。
+
+操作系统通过虚拟化的概念将磁盘等硬件设备抽象为一组用户程序很容易使用的系统调用接口，屏蔽了底层硬件之间细节，解除了用户程序与硬件之间的耦合，这种思想贯穿于现代软件工程的始终。
+
+并发性是操作系统的根本属性，因为只要有操作系统的存在，就必然有与其相对的用户程序。用户程序和操作系统内核程序之间的切换产生出最早的并发概念。操作系统中对并发的控制催生了并行计算，使计算机解决问题的速度获得了质的飞跃。
+
+理解操作系统的运行原理和基本设计思想，不仅需要在宏观角度认识和理解操作系统，更需要立足于操作系统实现细节的基础上进行思想的拔高，才能真正体会到程序设计艺术的奥妙。本设计以实现一个计算机启动到内核装载执行为线索，尝试实现一个简易的操作系统内核，视图从程序设计人员的视角厘清操作系统诸多概念。依据操作系统各模块的功能划分，本设计共分为如下几个模块：
+
+\begin{itemize}
+    \item 操作系统的引导和装载
+    \item 中断和异常管理
+    \item 内存管理
+    \item 线程调度、进程管理
+    \item 文件系统
+    \item 系统调用及 C 语言标准库的封装
+\end{itemize}
+
+此外，本项目中还涉及到对编译、链接及程序调试技术的粗浅探讨。
+
+\subsection{设计目标}
+
+本项目旨在基于 Intel IA-32 体系结构\cite{ia32}\cite{amd64}（32 位）处理器\footnote{本文使用 x86 代指 32 位 IA-32 体系结构，x64 代指 64 位 AMD64/IA-32e 体系结构。}实现名为 Simple 的操作系统。
+
+\subsection{开发环境简述}
+
+操作系统开发涉及到汇编语言和高级语言。
+C 语言贴近底层且易于扩展，故常被选作系统开发的高级语言。
+本项目中主要选用 LLVM（Low Level Virtual Machine）工具链作为 C 语言开发工具。
+本设计实现的操作系统在 x86 模拟器平台上完成调试和验证，Bochs 模拟器（Bochs Emulator）\cite{bochs-doc}与其自带的 \verb{bochsdbg}（Bochs Debugger）结合使用，完成对操作系统引导程序的调试验证；QEMU（Quick Emulator）\cite{qemu-doc}与 GNU/GDB（GNU Debugger）\cite{gdb-doc}及 LLVM-LLDB（Low Level Debugger for LLVM）\cite{lldb-doc}结合使用，用以完成对操作系统内核的调试验证。
+
+项目中使用的开发工具罗列如下：
+
+\begin{itemize}
+    \item 虚拟平台：Bochs、QEMU
+    \item x86 汇编器：NASM （Netwide Assembler）
+    \item C 语言编译器：LLVM-Clang（C language family frontend for LLVM）
+    \item 链接器：LLVM-LLD（LLVM Linker）
+    \item 调试器：\verb{bochsdbg}、GNU/GDB、LLVM-LLDB
+    \item 构建工具：GNU/Make\cite{gnumake-doc}
+    \item 项目管理工具：GNU/Git
+    \item 脚本语言：Powershell\cite{pwsh-doc}
+    \item 编辑器：VSCode、NeoVim
+    \item 文档排版：\TeX{}~Live
+\end{itemize}
+本设计项目网址：\href{https://git.macrohard.fun/root/simpleos}{SimpleOS}。
+
+\subsection{x86 体系结构概述}
+
+\subsubsection{x86 处理器约定}
 
     \begin{itemize}
         \item \textbf{字节、字、双字、四字}：\textbf{字节}是 Intel x86 体系结构下数据存放的基本单位，其大小为 8 位二进制数。Intel 8086 的机器字长为两字节，为保持向下兼容，Intel 系列处理器将两字节的数据大小称作 \textbf{字（WORD）}。引入 32 位处理器后，将四字节的数据大小称作 \textbf{双字（Double WORD，DWORD）}，在 64 位处理器中又将八字节的数据大小称作 \textbf{四字（Quadruple WORD，QWORD）}。x86 支持按字节寻址、按字寻址、按双字寻址三种不同的寻址方式，x64 在 x86 基础上增加了按四字寻址。
@@ -12,7 +60,7 @@
         \item \textbf{平坦模型（Flat Model）}：与分段模型相对，平坦模型下所有的内存单元均位于同一块寻址空间。x86 处理器在保护模式下可使用 \textbf{基本平坦模型（Basic Flat Model）}方案实现平坦模型。
     \end{itemize}
 
-\subsection{x86 体系结构发展历史}
+\subsubsection{x86 体系结构发展历史}
 
 Intel 8086 和 Intel 8088 处理器是 x86 体系结构发展早期的产品。Intel 8086/8088 处理器拥有 16 位的机器字长，提供 20 根地址线，允许按字节（8 位）寻址和按字（16 位）寻址，这意味着 Intel 8086/8088 处理器最多可访问 \MiB{1} 的内存空间。Intel 8086/8088 处理器提供 8 个 16 位的通用寄存器，但由于需要 20 位地址访存，因而 8086/8088 处理器中引入了内存分段的概念。除了通用寄存器，Intel 8086/8088 处理器还提供 5 个段寄存器，访存地址由段地址和段内偏移地址（亦称有效地址）构成。由段寄存器中保存的段地址左移 4 位后与有效地址相加后得到物理内存地址送入地址线访问内存单元。
 
@@ -37,39 +85,3 @@ Intel 80386 进一步发展了虚拟内存管理，引入了分页机制。此�
 由于 Intel 80386 的后续系列 32 位处理器产品均以 Intel 386 为原型，因此这些后续系列的处理器常以 i386 作为代称。
 
 本操作系统设计针对 32 位的 IA-32 架构处理器平台，因此对于从 IA-32 架构扩展而来的 AMD64/IA-32e 不做介绍。
-
-\subsection{x86 计算机启动流程}
-
-x86 计算机启动到操作系统加载运行需要经历三个阶段，这三个阶段分别对应于三条阶段性的跳转指令。设计实现操作系统之前有必要了解这三个阶段的工作流程。
-
-\subsubsection{第一跳——基本输入输出系统}
-
-x86 计算机启动后将首先进入实模式（Real Mode），工作于实模式下的程序中使用的地址就是实际的物理内存地址。
-CPU 的 \lstinline{CS:IP} 两个寄存器被置为 \lstinline{0xF000:0xFFF0}，对应于 20 位的物理地址 \lstinline{0xF'FFF0}。这一物理地址被映射到主板上的一块固件中，该固件中保存了基本输入输出系统（Basic Input/Ouput System，BIOS）的指令，因而被称作 BIOS 固件。
-
-\lstinline{0xF'FFF0} 地址处存放了这样一条指令：\lstinline{jmpf 0xF000:0xE05B}。
-
-跳转目标对应于 BIOS 的入口地址，CPU 随后跳转至 \lstinline{0xF000:0xE05B} 处执行 BIOS 固件中的指令。
-
-BIOS 完成对硬件设备（如 RAM 内存）的检测，在 RAM 内存中建立一张中断向量表（Interupt Vector Table, IVT）用于提供中断服务。字符打印、读写磁盘等有限的功能均由 BIOS 通过中断服务的方式提供。之后的启动流程中，BIOS 中断服务可通过 \lstinline{int} 触发软中断的方式使用。BIOS 中断服务仅限实模式下使用，进入保护模式后，要使用与 BIOS 中断服务类似的功能需自行实现。
-
-\subsubsection{第二跳——主引导记录}
-
-BIOS 执行过程中，会检测硬盘等外部设备，这些外部设备中有一类被称作可引导设备（Bootable Devices）的特殊设备。BIOS 将其检测到的第一个可引导设备中的第一个可引导扇区（占用 512 字节）加载到物理内存地址 \lstinline{0x0000:0x7C00} 处。该扇区亦被称为主引导记录（Master Boot Record，MBR），必须以魔数 \lstinline{0x55 0xAA} 结尾。BIOS 将主引导记录调入内存后，通过一条跳转指令 \lstinline{jmpf 0x0000:0x7C00} 跳转到主引导记录中执行。由于主引导记录仅有 512 字节，因此主引导记录所做的工作很有限，只是将引导加载器（Boot Loader）从磁盘读入内存。
-
-\subsubsection{第三跳——引导加载器}主引导记录将引导加载器调入内存特定位置（由设计者指定）后，执行一条跳转指令跳转到引导加载器中执行。引导加载器为操作系统完成启动前的一系列初始化工作，主要包括：
-
-\begin{enumerate}
-    \item[（1）] 获取物理内存信息，利用 BIOS 中断获取地址范围描述符结构体 （Address Range Descriptor Structure）。
-    \item[（2）] 初始化全局描述符表（Global Descriptor Table），开启保护模式。
-    \item[（3）] 开启分页机制并建立一张初始的页目录（Page Directory）和页表（Page Table）。
-    \item[（4）] 解析操作系统内核文件，将操作系统内核调入虚拟内存空间，获取操作系统内核入口地址。
-\end{enumerate}
-
-以上步骤完成后，引导加载器执行一条跳转指令跳转到操作系统内核中。至此，计算机启动流程结束，操作系统内核完全接管计算机硬件。
-
-\subsection{实模式下的 \MiB{1} 内存布局}
-
-物理内存空间既包含 RAM 内存，也包含 ROM 及 I/O 设备的地址空间。实模式下可访问的最大物理地址范围为 \MiB{1}，这 \MiB{1} 的地址空间具有固定的布局，除了可用的 RAM 内存外，还包含了显存、I/O 设备占用的地址空间。该内存布局将成为主分区记录和引导加载器设计的基础。
-
-\input{Paper/Assets/Section01/Real-Mode-1-MiB-Memory-Layout.tex}
