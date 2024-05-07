@@ -1,9 +1,8 @@
-\section{操作系统内核的引导、装载和运行}
+\section{内核的引导、装载和运行}
 
 本节将以 x86 计算机启动流程为线索，实现对一个最简操作系统内核程序的引导和装载。
 传统 x86 计算机启动到操作系统加载运行需要经历三个阶段：基本输入输出系统、主引导记录程序、引导加载器。
 各个阶段之间通过跳转指令衔接，操作系统内核运行所需的初始环境将在这三个阶段以递进的方式初始化完成。
-
 
 \begin{enumerate}
 
@@ -42,10 +41,9 @@
 
 如图所示，上述准备工作完成后即可着手设计操作系统内核。
 调试是操作系统内核开发至关重要的环节，所耗时间达到内核开发的一半以上，优秀的调试工具结合良好的调试方案能够极大地减轻排查错误的负担。
-本节简要探讨常用的操作系统内核调试技术，给出操作系统内核调试方案。
+本节将为 SimpleOS 定制主引导记录和引导加载器，设计操作系统内核中频繁使用的功能模块，并简要探讨常用的操作系统内核调试技术，给出操作系统内核调试方案。
 
 \end{enumerate}
-
 
 \subsection{实模式下的 \MiB{1} 内存布局}
 
@@ -62,13 +60,15 @@ BIOS 提供了用于读取磁盘的 \verb{0x13} 号中断，该中断服务对�
 
 \verb{0x00} 号子功能可用于重置磁盘，当读写磁盘出现错误时，可在重置磁盘后再次尝试读写操作。
 
-\vspace{2em}
 
+\begin{figure}[H]
+\captionsetup{type=table}
+\caption{BIOS 中断——重置磁盘}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
         \hline
-        \Centering\textbf{BIOS 中断 --- 重置磁盘}\\
+        \Centering\textbf{BIOS 中断——重置磁盘}\\
         \hline
         描述：重置磁盘\\
         中断号：\verb{0x13}\\
@@ -87,17 +87,18 @@ BIOS 提供了用于读取磁盘的 \verb{0x13} 号中断，该中断服务对�
         \hline
     \end{tabular}
 \end{minipage}
-
-\vspace{2em}
+\end{figure}
 
 \verb{0x02} 号子功能可用于读取磁盘（可以是硬盘或软盘）。由于本操作系统采用硬盘作为存储设备，因此在调用 BIOS 读磁盘功能时需要指定设备类型为硬盘。BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇区编址，其中扇区号从 1 开始计数，柱面号和磁头号从 0 开始计数。将磁盘数据读入内存时需要指定数据存放的内存地址，内存地址由段地址（保存在 \verb{ES} 寄存器中）和有效地址（或称偏移地址，保存在 \verb{BX} 寄存器中）两部分组成。
 
-\vspace{2em}
+\begin{figure}[H]
+\captionsetup{type=table}
+\caption{BIOS 中断——读取磁盘}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
         \hline
-        \Centering\textbf{BIOS 中断 --- 读取磁盘}\\
+        \Centering\textbf{BIOS 中断——读取磁盘}\\
         \hline
         描述：读取磁盘\\
         中断号：\verb{0x13}\\ 
@@ -120,7 +121,7 @@ BIOS 提供了用于读取磁盘的 \verb{0x13} 号中断，该中断服务对�
         \hline
     \end{tabular}
 \end{minipage}
-\vspace{2em}
+\end{figure}
 
 虽然 BIOS 磁盘中断读磁盘子功能允许一次连续读入多个扇区，但是如果连续读取过程中某个扇区读取失败，则必须重新从头开始再次尝试读入。
 因此，更为稳妥的做法是每次只读入一个扇区，然后检查进位标志确定当前扇区读取是否成功，如果读取失败，则在重置磁盘后再次尝试。
@@ -149,7 +150,8 @@ db 0x55, 0xaa
 操作系统需要提前获知计算机中可用的内存容量，否则操作系统内存管理无法进行。
 实模式下的 \MiB{1} 内存布局有严格规定约定，这 \MiB{1} 中的可用空间可以全部分配给操作系统内核。
 超过这 \MiB{1} 的内存空间信息只能通过调用 BIOS 中断获取。
-BIOS 工作于 16 位实模式下，而引导加载器的职责之一就是将处理器从 16 位实模式带入 32 位保护模式，而一旦进入 32 位保护模式，BIOS 中断就不再可用。
+BIOS 工作于 16 位实模式下，引导加载器的职责之一就是将处理器从 16 位实模式带入 32 位保护模式。
+一旦进入 32 位保护模式，BIOS 中断就不再可用。
 因此，获取物理内存信息是引导加载器开始执行后的第一项任务。
 
 BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \verb{EAX} 寄存器中）可用于查询内存布局\cite{apic-doc}。
@@ -158,12 +160,14 @@ BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \v
 通过返回的编号可反复调用该子功能迭代查询内存布局情况。
 若干 ARDS 结构体连续存放，形成一张内存地址图（Memory Address Map），操作系统内核可解析并使用此数据结构完成内存分配。
 
-\vspace{2em}
+\begin{figure}[H]
+\captionsetup{type=table}
+\caption{BIOS 中断——获取内存地址范围}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
         \hline
-        \Centering\textbf{BIOS 中断 --- 获取内存地址范围}\\
+        \Centering\textbf{BIOS 中断——获取内存地址范围}\\
         \hline
         中断：\verb{0x15}\\
         功能号：\verb{0xE820}（存放于 \verb{EAX} 寄存器）\\
@@ -188,7 +192,7 @@ BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \v
     \hline
     \end{tabular}
 \end{minipage}
-\vspace{2em}
+\end{figure}
 
 \subsection{开启 \verb{A20} 地址线}
 
@@ -196,7 +200,9 @@ BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \v
 
 打开 \verb{A20} 地址线的方式有多种，较为简便的方法是使用 Fast \verb{A20} 方式：通过 \verb{0x92} 端口的第 1 位控制 \verb{A20} 地址线的开关。
 
-\vspace{2em}
+\begin{figure}[H]
+\captionsetup{type=table}
+\caption{\lstinline{0x92} 端口}
 \begin{minipage}{12cm}
     \Centering
     \begin{tabular}{|p{3cm}|>{\RaggedRight\arraybackslash}p{6cm}|}
@@ -217,7 +223,7 @@ BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \v
         \hline
     \end{tabular}
 \end{minipage}
-\vspace{2em}
+\end{figure}
 
 \begin{minted}{nasm}
 Enable_A20:
@@ -343,37 +349,24 @@ Boot.Loader.EnterProtectedMode:
 访问 32 位虚拟地址 \verb{vaddr} 的流程如下：
 
 \begin{enumerate}
-  \item 根据 \verb{vaddr[31:22]} 在页目录中索引到相应 PDE，根据物理页框号 \verb{PDE[31:22]} 访问页表所在的物理页框。
-  \item 根据 \verb{vaddr[21:12]} 在页表中索引到相应 PTE，根据物理页框号 \verb{PTE[31:22]} 访问实际物理页框。
-  \item 根据 \verb{vaddr[11:0]} 指示的页内偏移在物理页框中访问对应的内存单元。
+  \item[（1）] 根据 \verb{vaddr[31:22]} 在页目录中索引到相应 PDE，根据物理页框号 \verb{PDE[31:22]} 访问页表所在的物理页框。
+  \item[（2）] 根据 \verb{vaddr[21:12]} 在页表中索引到相应 PTE，根据物理页框号 \verb{PTE[31:22]} 访问实际物理页框。
+  \item[（3）] 根据 \verb{vaddr[11:0]} 指示的页内偏移在物理页框中访问对应的内存单元。
 \end{enumerate}
 
 \subsubsection{虚拟地址空间划分方案}
 
-为了便于操作系统管理，需要对 \GiB{4} 的虚拟地址空间进行划分。
-本操作系统借鉴 GNU/Linux 管理方案，将虚拟地址空间高地址部分的 \GiB{1}（\verb{0xC000'0000} \TO \verb{0xFFFF'FFFF}）划分给操作系统内核使用，其余部分（\verb{0x0000'0000} \TO \verb{0xBFFF'FFFF}）给操作系统用户使用。
+为了便于操作系统管理，需要预先对 \GiB{4} 的虚拟地址空间进行划分。
+本操作系统中，虚拟地址空间高地址部分的 \GiB{1}（\verb{0xC000'0000} \TO \verb{0xFFFF'FFFF}）划分给操作系统内核使用，其余部分（\verb{0x0040'0000} \TO \verb{0xBFFF'FFFF}）给操作系统用户使用。
 
 实模式下的 \MiB{1} 地址空间中包含了很多具有特殊用途的内存块，引导加载器和部分操作系统内核也位于这 \MiB{1} 地址空间内。在开启分页之前，需要先将实模式下的 \MiB{1} 物理地址空间映射到虚拟内存空间。
 
 页目录中的每个 PDE 对应的页表可容纳 1024 个 PTE，每个 PTE 对应 4 KiB 物理页框，因此一个 PDE 可视作对应 \MiB{4} 的地址空间。
-按照前述用户与内核虚拟地址空间划分方案，0 \TO 767 号 PDE 划归用户，768 \TO 1023 号 PDE 划归内核。
-实模式 \MiB{1} 的物理地址空间（共计 256 个页面）由于其特殊性，应全部映射到内核虚拟地址空间，其页表项连续存放在通过 768 号 PDE 索引的页表（后文将 $n$ 号 PDE 引用的页表称作 $n$ 号页表）中。
-
-引导加载器调入内存时使用的是物理地址，引导加载器中也涉及到物理地址的使用。
-因此，需要考虑引导加载器物理地址与虚拟地址的兼容问题。
-本项目中引导加载器位于物理地址 \verb{0x0'0000} \TO \verb{0x0'0FFF} 范围内，为保证分页机制启用后此范围内的物理地址仍能够正确访问，就需要确保处于 \verb{0x0000'0000} \TO \verb{0x0000'0FFF} 范围内的虚拟地址（0 号页目录项、0 号页表项、偏移范围 \verb{0x000} \TO \verb{0xFFF}）暂时映射到该物理地址空间，直到操作系统内核调入后，才解除该映射关系。
-
-0 号页表项映射引导加载器所在的物理页框，以确保对物理地址的兼容。其余页面则按照实模式下各个分段的实际含义以连续方式映射。剩余部分用于存放操作系统内核使用的数据结构及操作系统内核本身。
-
-页目录及页表本身也存储在 768 号页表中记录的物理页面中，也应予以记录。下图中，768 号页表的前 256 个表项记录了这 \MiB{1} 物理内存页号与虚拟页号之间的映射关系。
-
-\begin{figure}[H]
-    \Centering
-    \caption{页目录及 768 号页表布局}
-    \includegraphics[scale=0.75]{Paper/Assets/Section02/Make-Paging-Scheme-Self-Consistent.pdf}
-\end{figure}
-
-\subsubsection{分页体系的自洽性}
+按照前述用户与内核虚拟地址空间划分方案，1 \TO 767 号 PDE 划归用户，768 \TO 1023 号 PDE 划归内核。
+本项目中引导加载器位于物理地址 \verb{0x0'0000} \TO \verb{0x0'0FFF} 范围内，为保证分页机制启用后此范围内的物理地址仍能够正确访问，就需要确保处于 \verb{0x0000'0000} \TO \verb{0x0000'0FFF} 范围内的虚拟地址块（0 号页目录项、0 号页表项、偏移范围 \verb{0x000} \TO \verb{0xFFF}）暂时映射到该物理地址空间，操作系统内核调入后，须解除该映射关系。
+除了引导加载器中使用到 0 号页目录，在操作系统内核及用户程序中，0 号页目录均予以保留。
+任何需要通过 0 号页目录对内存的访问操作（如解引用空指针），都被视作异常。
+实模式 \MiB{1} 的物理地址空间（共计 256 个页面）全部映射到内核虚拟地址空间，在通过 768 号 PDE 索引的页表予以记录（后文将 $n$ 号 PDE 引用的页表称作 $n$ 号页表）中。
 
 操作系统中必然涉及到对页目录及页表的直接操作，仅映射普通的物理页面无法在分页开启后访问并修改页目录及页表。因此需要一种方法确保分页方案的自洽性。
 通过之前的设计，可以根据 768 号页表中的记录的页目录、768 号页表自身所在的物理页框访问并直接操作页目录、768 号页表本身，但是要直接访问并操作其他页表仍然存在不小的麻烦。
@@ -384,13 +377,18 @@ Boot.Loader.EnterProtectedMode:
 页目录自身可以视为特殊的页表，因此，的 PDE 可以指向普通的页表，亦可以指向页目录自身。
 当 PDE 指向页目录自身时，中访问的页表仍是页目录自身，PTE 指向的就是各张页表（包括页目录），这样就能够直接操作各张页表（或页目录）。因此，在页目录中设置一个指向页目录自身的 PDE，就可以实现整个内存分页体系的自洽性。
 
+\begin{figure}[H]
+    \Centering
+    \caption{页目录自映射}
+    \includegraphics[scale=0.6]{Paper/Assets/Section02/Make-Paging-Scheme-Self-Consistent.pdf}
+\end{figure}
+
+内核页目录中设置 0 号、768 号、1022 号、1023 号四个 PDE，PDE \#0 和 PDE \#768 都指向 768 号页表，PDE \#1022 和 PDE \#1023 指向页目录自身。
+需要指出，PDE \#1023 在进程设计中将被用于完成进程页目录的自映射。任何进程的页目录中 PDE \#768 \TO PDE \#1022 的内容完全一样，以确保所有的进程共享完全相同的内核地址空间，任何进程中的线程都可以在需要时（如进入内核态运行调度器代码执行线程切换）通过 PDE \#1022 对内核页表进行访问和修改，且修改对于其他进程都是同步的。在设计内存管理和进程、线程模块时将对此进行深入探讨。
+
 经以上讨论，对实模式 \MiB{1} 内存空间分页的详细方案如下。
 
 \LTXtable{\linewidth}{Paper/Assets/Section02/Real-Mode-1-MiB-Paging-Scheme-in-Protected-Mode.tex}
-
-页目录中需要设置 0 号、768 号、1022 号三个 PDE，PDE\#0 和 PDE\#768 都指向 768 号页表，PDE\#1022 指向页目录自身。
-
-操作系统中的诸进程内存空间隔离是通过页目录切换实现的，进程中的某一线程被调度上处理器运行时，需要加载该进程的页目录。进程的内存空间隔离仅针对用户空间而言，而诸进程的内核空间必须映射到同样的物理内存区域以确保内核空间的一致性。在设计实现进程管理和线程调度时，将着重探讨该问题。为此，页目录中的 1023 号表项预留给进程页目录自映射使用。
 
 \subsubsection{重新加载 GDT}
 
@@ -426,40 +424,24 @@ void SimpleMain()
     \includegraphics[scale=0.6]{Paper/Assets/Section02/Compile&Link&Load.pdf}
 \end{figure}
 
-对不同编程语言编写的源程序，编译器将其编译成遵守某一种二进制格式规范的可重定位文件，这样便实现了不同编程语言在二进制层面的兼容。最终由链接器解析可重定位文件中的符号，形成可执行文件。本操作系统设计过程中，经常需要使用上述的方式进行汇编和 C 语言进行混合编程。举例来说，若有一份 NASM 汇编编写的代码文件 SimpleOS-Utilities.asm 、一份 C 语言编写的代码文件 SimpleMain.c、以及库文件 SimpleOS-Library.lib，则可使用 NASM 汇编器和 LLVM-Clang 将其分别先编译成具有 ELF32 格式的中间文件（目标平台为 i386-pc-linux-gnu-elf），然后通过 LLVM-LLD 链接器链接在一起。为便于区分，源代码文件生成的中间文件统一添加波浪线结尾。链接时，为了方便项目管理，常采用多级链接的方式，即每次只把某个功能模块的若干中间文件采用可重定位链接的方式链接在一起，等到各个模块都链接完毕，再使用一条链接的命令完成绝对链接，赋予各个可重定位符号以绝对地址，并指明程序的入口。采用单独编译、多级链接的方式进行项目管理，好处在于只需要对更新的模块进行单独编译、链接，而无需每次都重新编译、链接全部的模块，提高了项目构建速度和开发效率。编译后的操作系统文件映像，可通过 \verb{dd} 工具写入磁盘，由引导加载器负责将其装载到内存中。
-
-\begin{minted}[breaklines, breakautoindent=true]{powershell}
-# Powershell
-# 汇编文件编译成 ELF32 格式的可重定位文件
-nasm SimpleOS-Utilities.asm -o SimpleOS-Utilities.asm~ -f elf32
-# C 代码文件编译成 ELF32 格式的可重定位文件
-# -fasm-block 选项开启后可使用 MSVC-Style 内联汇编语句块
-clang SimpleMain.c -c -o SimpleMain.c~ --target=i386-pc-linux-gnu-elf --no-standard-libraries -fasm-blocks
-# 对模块进行可重定位链接（部分链接）
-ld.lld SimpleOS-Utilities.asm~ SimpleMain.c~ --relocatable -o SimpleMain.obj -m elf_i386
-# 链接其他库文件，仍采用部分链接方式
-ld.lld SimpleMain.obj SimpleOS-Library.lib --relocatable -o SimpleOS.obj -m elf_i386
-# 赋予装载地址形成可执行文件，完成最终链接
-# 操作系统内核被装载到 0xC0065000 处
-# 操作系统内核程序入口为 SimpleMain
-ld.lld SimpleOS.obj -o SimpleOS.out -m --image-base=0xC0065000 --entry=SimpleMain
-\end{minted}
+对不同编程语言编写的源程序，编译器将其编译成遵守某一种二进制格式规范的可重定位文件，这样便实现了不同编程语言在二进制层面的兼容。最终由链接器解析可重定位文件中的符号，形成可执行文件。本操作系统设计过程中，采用单独编译、多次可重定位链接的方式构建项目。等到各个模块都链接完毕，再使用一条链接的命令完成绝对链接，赋予各个可重定位符号以绝对地址，并指明程序的入口。单独编译、多级链接的好处在于只需要对更新的模块进行单独编译后重新链接，而无需每次都重新编译、链接全部的模块，提高了项目构建速度和开发效率。编译后的操作系统文件映像，可通过 \verb{dd} 工具写入磁盘，由引导加载器负责将其装载到内存中。
 
 \subsubsection{将操作系统文件映像从硬盘读入内存}
 
-操作系统内核编译、链接形成可执行文件，以文件映像的形态存在于磁盘中。使用 \verb{dd} 工具将文件映像写入硬盘后后，需要由引导加载器从硬盘读取操作系统内核并装入内存执行。但此时会碰到一个问题：引导加载器此时已经进入 32 位保护模式，无法使用 16 位实模式下的 BIOS 中断功能（16 位指令），此时如何将操作系统内核文件从磁盘读入内存？
+操作系统内核经编译、链接形成可执行文件后，以文件映像的形态存在于磁盘中吗，需要由引导加载器从硬盘读取操作系统内核并装入内存执行。引导加载器此时已经进入 32 位保护模式，无法使用 16 位实模式下的 BIOS 中断功能（16 位指令），因而需要额外编写一个磁盘驱动程序。
 
-BIOS 中断处理程序本质上是对硬件接口功能的封装。进入保护模式后，16 位实模式下的 BIOS 中断处理程序无法继续使用，不过可以直接向硬件发送指令，直接指挥硬件完成某项功能。CPU 通过总线与外围设备连接，IA-32 指令集提供了 \verb{in} 和 \verb{out} 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。硬件从端口接收到的指令、数据存放于硬件内的寄存器中，在接到指令或数据硬件设备后作出相应反馈，完成某项约定的功能。以这样的方式指挥硬件设备工作的程序被称作驱动程序，驱动程序的本质就是向硬件的端口写入指令或数据，指挥、协调硬件，将硬件设备对上层的程序抽象为一组编程接口。ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备的接口规范，根据 ATAPI 编写硬盘驱动程序，便可将操作系统镜像文件读入内存。
+CPU 通过总线与外围设备连接，IA-32 指令集提供了 \verb{in} 和 \verb{out} 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。硬件从端口接收到的指令、数据存放于硬件内的寄存器中，在接到指令或数据硬件设备后作出相应反馈，完成某项约定的功能。以这样的方式指挥硬件设备工作的程序被称作驱动程序，驱动程序的本质就是向硬件的端口写入指令或数据，指挥、协调硬件，将硬件设备对上层的程序抽象为一组编程接口。ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备的接口规范，根据 ATAPI 编写硬盘驱动程序，便可将操作系统镜像文件读入内存。
 
-ATA 兼容（ATA Compliant）设备介入计算机后分为主（Master）硬盘和从（Slave）硬盘 \footnote{二者并没有实际的主从关系，主从仅用于对两块硬盘设备的区分。}，分别接在 CPU 的 Primary Bus 和 Secondary Bus 上，CPU 通过写端口指令对硬盘中的寄存器进行操作，进而控制硬盘设备行为，这种控制硬盘的模型被称作 PIO 模式（Programming I/O Mode）。硬盘对外提供两组寄存器，分为称作 I/O 寄存器和控制寄存器。对于主硬盘，其 I/O 寄存器组的基址 \verb{IO_BASE} 为 \verb{0x1F0}，控制寄存器组的基址 \verb{CTRL_BASE} 为 \verb{0x3F6}，从设备的这两个值分别为 \verb{0x370} 和 \verb{0x376}。根据下表中给定的寄存器地址，就可通过 \verb{in} 或 \verb{out} 控制这些寄存器。有关错误码、指令格式等内容限于篇幅无法全部介绍，具体规范定义在 ATA 手册中。
+ATA 兼容（ATA Compliant）设备介入计算机后分为主（Master）硬盘和从（Slave）硬盘 \footnote{二者并没有实际的主从关系，主从仅用于对两块硬盘设备的区分。}，分别接在 CPU 的 Primary Bus 和 Secondary Bus 上，CPU 通过写端口指令对硬盘中的寄存器进行操作，进而控制硬盘设备行为，这种控制硬盘的模型被称作 PIO 模式（Programming I/O Mode）。硬盘对外提供两组寄存器，分为称作 I/O 寄存器和控制寄存器。对于主硬盘，其 I/O 寄存器组的基址 \verb{IO_BASE} 为 \verb{0x1F0}，控制寄存器组的基址 \verb{CTRL_BASE} 为 \verb{0x3F6}，从设备的这两个值分别为 \verb{0x370} 和 \verb{0x376}。根据下表中给定的寄存器地址，就可通过 \verb{in} 或 \verb{out} 控制这些寄存器。有关错误码、指令格式等内容限于篇幅无法全部介绍，具体规范定义在 ATA 手册中\cite{atapi}。
 
 \begin{figure}[H]
     \Centering
+    \captionsetup{type=table}
     \caption{ATA 磁盘设备 PIO 模式}
     \includegraphics[scale=0.65]{Paper/Assets/Section02/ATA-PIO-Mode.pdf}
 \end{figure}
 
-读写 APA 设备时需要指定磁盘扇区的地址，扇区地址格式用于定位扇区在磁盘中的位置，扇区地址格式共有两种：CHS（Cylinder-Head-Sector）和 LBA（Logical Block Address）。其中，CHS 模式在上一节编写主引导记录时已经提及过，此处不再赘述。CHS 的缺点是很显然的，若不查阅手册或某些特定的命令查询硬盘信息，程序员并不知道一块磁盘有多少柱面、扇区、磁头。其次，CHS 地址还需要额外考虑进位的问题，且扇区号由于规定从 1 开始，编程时还需要额外处理。因此，ATA 中定义了另一种更加易用的扇区地址格式，它将磁盘抽象为一个逻辑上连续的块设备，扇区从 0 开始连续编址。从 LBA 到实际用于访问磁盘的 CHS 地址的转换工作由磁盘设备自身完成。LBA 又可细分为 LBA28 （28位地址）和 LBA48（48 位地址），后者可用于大容量磁盘的扇区寻址。在指定磁盘 LBA 地址后，在数据端口准备好一个字的数据，发出读写命令即可向磁盘写入数据。
+读写 ATA 设备时需要指定磁盘扇区的地址，扇区地址格式用于定位扇区在磁盘中的位置，扇区地址格式共有两种：CHS（Cylinder-Head-Sector）和 LBA（Logical Block Address）。其中，CHS 模式在上一节编写主引导记录时已经提及过，此处不再赘述。CHS 的缺点是显然的，若不查阅手册或某些特定的命令查询硬盘信息，程序员并不知道一块磁盘有多少柱面、扇区、磁头。其次，CHS 地址还需要额外考虑进位的问题，且扇区号由于规定从 1 开始，编程时还需要额外处理。ATA 中定义了另一种更加易用的扇区地址格式，它将磁盘抽象为一个逻辑上连续的块设备，块大小为 \Bytes{512}，逻辑块从 0 开始连续编址。从 LBA 到实际用于访问磁盘的 CHS 地址的转换工作由磁盘设备自身完成。LBA 依据设备容量不同可细分为 LBA28 （28位地址）和 LBA48（48 位地址），后者可用于大容量磁盘的扇区寻址。在指定磁盘 LBA 地址后，在数据端口准备好一个字的数据，发出读写命令即可向磁盘写入数据。
 
 PIO 模式下，CPU 直接控制对磁盘的读写，CPU 一次最只能磁盘的数据寄存器中取出 1 个字，且磁盘的存取速度远远落后于 CPU 几个数量级。因此 ATA 规范中还提供了另一种磁盘存取方式 DMA （Direct Memory Access），在内存和磁盘之间构建一条单独的数据通路，在磁盘数据写入内存时，CPU 可以转而处理其他工作。不过，到目前为止，我们尚处在引导加载器中，连操作系统都不存在。因此，CPU 除了读取磁盘，实在是没有工作可做，故本节中仍基于 PIO 模式实现读取磁盘的简易驱动程序。与上一节相仿，这里仍然采用一次读入一个扇区的方式，先实现读取单个扇区的函数，再通过循环读取连续的几个扇区，这样，在读取某个扇区出错时只需要重试读取当前扇区即可。
 
@@ -467,18 +449,21 @@ PIO 模式下，CPU 直接控制对磁盘的读写，CPU 一次最只能磁盘�
 
 在将 ELF 格式的操作系统文件映像读入内存后，由于操作系统的各个程序段都具有某个固定的地址，因此还需要将操作系统文件映像正确地展开到内存中，这样操作系统才能够在 CPU 上正确运行。
 
-操作系统文件映像具有上文中提到的二进制格式。下面以本项目使用的 ELF 格式\cite{elf-doc}（更确切地说是 ELF32 格式）为例进行简单介绍。
+操作系统文件映像具有上文中提到的二进制格式。下面以本项目使用的 ELF32 格式\cite{elf-doc} 为例进行简单介绍。
 ELF 格式的二进制文件可粗略划分为可重定位文件（尚未完成最终链接）和可执行文件（已完成最终链接，所有符号均已完成重定位）两类，即链接视图和执行视图。链接视图和执行视图都具有固定大小的 ELF 头部。链接视图中，还包若干节构成的节表（Section Table）以及这些节的摘要信息节头（Section Header）构成的节头表（Section Header Table）。在使用汇编语言编写程序时，常常要将程序划分为若干个节，汇编器将汇编程序编译为 ELF 格式的可重定位文件后，这些这些节的指令和数据就存放在节表中，每个节的摘要信息都由节头表中的对应表项描述，编译器正是根据节头表及节表中的内容完成链接工作。链接完成后，若干个节被合并为一个程序段（Program Segment）
 \footnote{在 NASM 等汇编语言中，节（Section）与段（Segment）被视作可互换的等价概念。本文中的 \textbf{程序段}与汇编语言中的段（节的别名）并不是一回事，而是若干个节在链接后的产物。本文在讨论编译与链接过程时严格使用“节”和“程序段”两个名词区分这二者以避免混淆。编译、链接过程中的程序段与 x86 的内存分段机制有一定关联，但程序段与 x86 CPU 的分段仍是两个不同的概念。前者是对程序逻辑功能的划分，后者则是 x86 体系结构下的硬件接口特性。}
 ，原来的节表此时就变成了程序段表（Program Sengment Table），每个程序段的摘要信息都由存放在程序段头（Program Segment Header）\footnote{程序段头在 Linux 内核源码中常被称作程序头（Program Header）。}中，程序段头连续存放，形成程序段头表（Program Segment Header Table）。实际的 ELF 文件中，为了保留尽可能多的信息，链接视图下仍旧保留程序段头表，执行视图下仍旧保留节头表。在执行视图下，节头表并没有什么实际用处，解析可执行文件只需要使用程序段头表。
 
 \vspace{2em}
+\begin{figure}[h]
+    \caption{ELF 格式}
     \begin{center}
         \input{Paper/Assets/Section02/ELF-Format.tex}
     \end{center}
+\end{figure}
 \vspace{2em}
 
-下面结合 \verb{elf.h} 文件（位于 GNU/Linux 操作系统 \verb{/usr/include/} 目录下）中的结构体定义详细分析如何在内存中展开操作系统内核文件。
+下面结合 \verb{elf.h}（位于 GNU/Linux 操作系统 \verb{/usr/include/} 目录下）中的结构体定义详细分析如何在内存中展开操作系统内核文件。
 
 ELF 头部定义为如下的结构体。
 
@@ -603,8 +588,10 @@ typedef struct
 
 \verb{p_align}，程序段在内存映像和文件映像中按多少字节对齐。\verb{0} 或 \verb{1} 表示无对齐要求。
 
-下表是 \textbf{readelf} 获取到的 \textbf{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表在文件内的偏移为 \Bytes{52}，共有 7 个程序段头。程序入口地址 \verb{SimpleMain} （通过链接器 \verb{--entry} 选项指定）为 \verb{0xC006'7940}。
+下图是 \verb{readelf} 获取到的 \verb{SimpleOS.out} 的 ELF 头部信息。可以获知程序段头表在文件内的偏移为 \Bytes{52}，共有 7 个程序段头。程序入口地址 \verb{SimpleMain} （通过链接器 \verb{--entry} 选项指定）为 \verb{0xC006'7940}。
 
+\begin{figure}[H]
+\caption{\lstinline{SimpleOS.out} ELF 头部}
 \begin{verbatim}
 ELF Header:
 Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
@@ -627,14 +614,19 @@ Size of section headers:           40 (bytes)
 Number of section headers:         21
 Section header string table index: 19
 \end{verbatim}
+\end{figure}
 
-下表为使用 \verb{readelf} 工具读取到的操作系统内核文件映像 \verb{SimpleOS.out} 文件的程序段头信息。
-本设计先将 \verb{SimpleOS.out} 文件从磁盘通过前述磁盘驱动读取到内存地址 \verb{0xC00E'8000} 处，要正确装载操作系统内核，需要将文件映像中类型非 \verb{PT_NULL} 的程序段装载到对应的虚拟地址处。
+下图为使用 \lstinline{readelf} 工具读取到的操作系统内核文件映像 \lstinline{SimpleOS.out} 文件的程序段头信息。
+本设计先将 \lstinline{SimpleOS.out} 文件从磁盘通过前述磁盘驱动读取到内存地址 \verb{0xC00E'8000} 处，要正确装载操作系统内核，需要将文件映像中类型非 \verb{PT_NULL} 的程序段装载到对应的虚拟地址处。
 以装载下表中第二个类型为 \verb{PT_LOAD} 的程序段为例，需要从 \verb{0xC00E'8000} \verb{+} \verb{p_offset} \verb{(0x00'0AE0)} 处向 \verb{p_vaddr} \verb{(0xC006'6AE0)} 处连续读取 \verb{p_filesz} \verb{(0x0'1217)} 字节。
 程序段在内存映像中的实际大小（即前文中提到的 \verb{p_memsz}）可能会大于文件映像中的大小（\verb{p_filesz}），但是 \verb{p_vaddr} 总是能保证起始地址的正确性，剩余的内存空间则是未初始化的内存区域，这部分内存空间的正确使用由被装入程序保证。
 对于程序运行中不需要的段，如下表中类型为 \verb{PT_PHDR} 的字段（程序头表本身，对程序实际运行无作用），对应的程序段被装载到 \verb{0xC006'5034} \TO \verb{0xC006'5114} 处，随后装载的第一个类型为 \verb{PT_LOAD}（范围为 \verb{0xC006'5000} \TO \verb{0xC006'5AE0}）会覆盖之前装入内存的 \verb{PT_PHDR} 程序段。
 这样，便可以确保那些程序运行时不需要的的冗余程序段不会真正装入内存。
 
+
+\begin{figure}[h]
+\Centering
+\caption{\lstinline{SimpleOS.out} 程序头表}
 \begin{verbatim}
 Program Headers:
   Type           Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
@@ -646,6 +638,7 @@ Program Headers:
   GNU_RELRO      0x001cf8 0xc0068cf8 0xc0068cf8 0x00008 0x00308 R   0x1
   GNU_STACK      0x000000 0x00000000 0x00000000 0x00000 0x00000 RW  0
 \end{verbatim}
+\end{figure}
 
 根据程序段头表的内容正确装入各个段后，需要找到程序的入口地址。入口地址在 ELF 头的 \verb{e_entry} 字段中指出。在装载完成后，只要通过跳转指令跳转到入口处即可运行操作系统内核程序。至此，引导加载器就将控制权完全交付操作系统了。
 
@@ -777,6 +770,8 @@ VGA 文本模式下，一页屏幕上每行最多可显示 80 个字符，每个
 字符属性用于控制字符的前景色和背景色，具体的配置方式见下表。
 
 \begin{figure}[H]
+    \captionsetup{type=table}
+    \caption{字符属性}
     \Centering
     \includegraphics[scale=0.75]{Paper/Assets/Section02/Char-Attributes.pdf}
 \end{figure}
@@ -795,12 +790,14 @@ BIOS 中断添加了对诸如回车字符（Carriage Return，CR）和换行字�
 BIOS 提供了 \verb{0x10} 号中断，用于控制 VGA 显卡设备。
 其中，\verb{0x09} 号子功能可在文本模式下打印带属性的 ASCII 字符。
 
-\vspace{2em}
+\begin{figure}[H]
+\captionsetup{type=table}
+\caption{BIOS 中断——打印字符}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
         \hline
-        \Centering\textbf{BIOS 中断 --- 打印字符}\\
+        \Centering\textbf{BIOS 中断——打印字符}\\
         \hline
         描述：向显存写入带属性的字符\\
         中断号：\verb{0x10}\\
@@ -818,7 +815,7 @@ BIOS 提供了 \verb{0x10} 号中断，用于控制 VGA 显卡设备。
         \hline
     \end{tabular}
 \end{minipage}
-\vspace{2em}
+\end{figure}
 
 在主引导记录中编写一些日志信息，将主引导记录使用 \verb{dd} 工具写入磁盘，使用 Bochs 运行后可看到如下的效果。
 
@@ -828,85 +825,25 @@ BIOS 提供了 \verb{0x10} 号中断，用于控制 VGA 显卡设备。
   \includegraphics[scale=0.8]{Paper/Assets/Section02/MBR-Print-Logs.png}
 \end{figure}
 
-\subsubsection{在保护模式下使用显示适配器}
+\subsubsection{显示适配器}
 
-进入 32 位保护模式后，引导加载器还需要基础的字符打印功能进行日志打印，直接向显存写入 ASCII 字符就能做到这一点。
-首先需要通过光标寄存器获取光标位置，在光标位置处写入字符。打印完字符后，还需要正确地设置光标寄存器，使其保存打印下个字符的位置。
-另外，显存本身不会处理控制字符，不过由于在引导加载器中只需要简单的字符处理功能，因此当需要进行回车换行操作时，只需要将光标寄存器移动到下一行起始处即可。
-在进行操作系统内核开发时，将使用 C 语言对字符打印功能进行更加细化的实现。
+进入 32 位保护模式后，引导加载器还需要基础的字符打印功能进行日志打印，为使字符显示在屏幕中正确的位置，
+首先需要通过光标寄存器获取光标位置，在光标位置处写入字符。
+打印完字符后，还需要正确地设置光标寄存器，使其保存打印下个字符的位置。
 
-在使用 ATAPI 读取磁盘时已经体会过，控制外围设备从指令角度上来看是通过读写端口完成的。
-VGA 显卡中提供了大量的寄存器，而 CPU 端口的数量很有限。
-为此，VGA 显卡采用了另一种思路让 CPU 控制这些寄存器。VGA 显卡中设置了地址寄存器和数据寄存器。CPU 通过一条写端口指令在地址寄存器中设置需要操作的寄存器地址，再通过一条写端口指令在数据寄存器中写入数据，或者通过一条读端口指令从数据寄存器中读出数据。这样，只需要占用两个 CPU 端口，就可实现对显卡内所有寄存器的访问。
+对显卡等外围设备的控制是通过处理器读写端口完成的，VGA 显卡中提供了大量的寄存器，鉴于处理器端口的数量有限，VGA 显卡采用了另一种思路控制这些寄存器。
+VGA 显卡中设置了地址寄存器和数据寄存器这两个特殊的寄存器，当需要控制某个功能寄存器时，
+处理器通过一条写端口指令在地址寄存器中设置需要操作的寄存器地址，再通过一条写端口指令在数据寄存器中写入数据，或者通过一条读端口指令从数据寄存器中读出数据。
+这样，只需要占用两个处理器端口，就可实现对显卡内所有寄存器的访问。
 
-8025 模式下，一个光标的地址需要占用一个字的大小，这一个字分别存放在两个寄存器中 --- Cursor Location High Register 和 Cursor Location Low Register，分别对应高字节和低字节。
-要获取光标位置，首先需要在地址寄存器中指定其中一个光标寄存器的位置，然后从数据寄存器取出数据，分两次读取后才能得到光标的地址。
-以下函数就实现了获取光标位置的函数 \verb{VideoTextModeLocateCursor}，光标位置存放在 \verb{AX} 寄存器中。
-
-\begin{minted}[breaklines, breakautoindent]{nasm}
-bits 32
-VideoTextModeLocateCursor:
-    push edx
-    xor eax, eax ; 先清空 EAX
-    mov dx, 0x03d4 ; CRT Controller Address Register
-    mov al, 0x0e ; Cursor Location High Register
-    out dx, al ; Enable CRT Controller Address Register -> Cursor Location High Register
-    mov dx, 0x03d5 ; CRT Controller Data Registers
-    in al, dx ; Read High Cursor Location
-    mov ah, al
-
-    mov dx, 0x03d4 ; CRT Controller Address Register
-    mov al, 0x0f ; Cursor Location Low Register
-    out dx, al ; Enable CRT Controller Address Register -> Cursor Location Low Register
-    mov dx, 0x03d5 ; CRT Controller Data Registers
-    in al, dx ; Read Low Cursor Location
-    pop edx
-    ret
-\end{minted}
-
-对于调整光标位置，实现方式类似，分两次先在地址寄存器中指定光标寄存器的地址并写入调整后的值。
-
-\begin{minted}[breaklines, breakautoindent]{nasm}
-bits 32
-VideoTextModePositionCursor:
-    pushad
-    mov ebp, esp
-    mov ebx, dwPosition ; 取出地址，有效数据存放在 bx 中
-
-    mov dx, 0x03D4 ; CRT Controller Address Register
-    mov al, 0x0E ; Cursor Location High Register
-    out dx, al ; select CRT Controller Address Register -> Cursor Location High Register
-    mov dx, 0x03D5 ; CRT Controller Data Register
-    mov al, bh ; High Address
-    out dx, al ; Write High Cursor Location
-
-    mov dx, 0x03D4 ; CRT Controller Address Register
-    mov al, 0x0F ; Cursor Location Low Register
-    out dx, al ; select CRT Controller Address Register -> Cursor Location Low Register
-    mov dx, 0x03D5 ; CRT Controller Data Register
-    mov al, bl ; Low Address
-    out dx, al ; Write Low Cursor Location
-    popad
-    ret
-%undef dwPosition
-\end{minted}
-
-写入字符相较而言十分简单，只需要向显存中写入字符即可。上文中，设置 GDT 时已将 8205 文本模式对应的显存段描述符存放于 GDT 中，且 GS 已经保存了显存段的选择子。
-从光标寄存器中读取到的值是 8025 文本段内光标位置的偏移地址（按字编址）。
-假定光标寄存器值提前存放在 \verb{EBX} 中，则只需要将 \verb{EBX} 左移两位后，将字符写入 \verb{GS:EBX} 指向的显存单元。
-实现单个字符打印后，对一条字符串的打印就可直接使用一个循环实现。
-
-实现保护模式下字符串打印功能后，在程序中设置一些日志信息，将引导加载器使用 \verb{dd} 工具写入磁盘后，在 QEMU 中可看到如下效果。
-
-\begin{figure}[H]
-  \Centering
-  \caption{引导加载器打印日志信息}
-  \includegraphics[scale=0.8]{Paper/Assets/Section02/BootLoader-Print-Logs.png}
-\end{figure}
+8025 模式下，一个光标的地址需要占用一个字的大小，这一个字分两个字节分别存放在两个寄存器中 —— Cursor Location High Register 和 Cursor Location Low Register，分别对应高字节和低字节。
+读取和调整光标位置本质上就是对这两个光标寄存器的读写操作。
 
 \subsubsection{操作系统内核日志模块}
 
-在引导加载器中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \verb{0xC001'A000} \TO \verb{0xC002'1FFF}。文本模式下打印字符本质上就是向显存中写入字符的 ASCII 编码，但这只对可打印的 ASCII 字符成立。对于 ASCII 编码落在 \verb{0x00} \TO \verb{0x1F} 范围内的控制字符，需要由软件层面决定应该如何解释。
+在引导加载器中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \verb{0xC001'A000} \TO \verb{0xC002'1FFF}。
+文本模式下打印字符本质上就是向显存中写入字符的 ASCII 编码，但这只对可打印的 ASCII 字符成立。
+对于 ASCII 编码落在 \verb{0x00} \TO \verb{0x1F} 范围内的控制字符，需要由软件层面决定应该如何解释。
 
 实现引导加载器打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。对于用作打印单个字符的 \verb{VideoTextModePutChar} 函数而言，需要做的额外工作无非是增加对控制字符的判断。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 80 * 25 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \TO 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。获取光标、调整光标位置与引导加载器中实现方式基本一致，此处不再赘述。实现引导加载器打印控制信息的时已经提到过，显存中每个 ASCII 字符由 8 位属性和 8 位的字符编码构成，打印字符只需要将字符属性和字符编码送入显存即可。另外，还需要确定将字符打印在何处，即确定显存中光标的位置，每个字符打印完成后，都需要将光标后移一个位置。如果移动后的光标位置超出了当前 8025 文本屏幕的范围，则采用上卷一行的方式，将当前屏幕的 1 \TO 24 行整体上移（第 0 行被覆盖），随后清空第 24 行留作下次输出使用。
 
@@ -949,8 +886,6 @@ VideoTextModePositionCursor:
     g_VideoTextModeColor = tmp; \
 }
 \end{minted}
-
-
 
 \subsection{调试技术}
 
@@ -1002,14 +937,3 @@ target modules load --file SimpleOS.out --slide 0
 gdb-remote localhost:1234
 breakpoint set --name SimpleMain
 \end{minted}
-
-对于 GNU/GDB 则可采用如下的调试器脚本装载符号文件。
-
-\begin{minted}[breakautoindent=true, breaklines]{text}
-set disassembly-flavor intel
-symbol-file ./build/SimpleOS.out
-target remote localhost:1234
-break SimpleMain
-\end{minted}
-
-本设计中为内核调试编写了 Powershell 脚本，运行后可一键部署远程调试环境，将 LLVM-LLDB 调试器还可与面向 VSCode 提供的 vscode-lldb 插件结合使用还能获得更好的调试体验。
