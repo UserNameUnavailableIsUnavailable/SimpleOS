@@ -98,7 +98,7 @@ typedef struct __ThreadControlBlock
 \begin{figure}[H]
     \Centering
     \caption{线程调度队列（一）}
-    \includegraphics[scale=0.9]{Paper/Assets/Section05/ThreadRelation_00.pdf}
+    \includegraphics[scale=0.9]{Paper/Assets/ProcessThread/ThreadRelation_00.pdf}
 \end{figure}
 
 Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \verb{*g_lpReadyQueue->lpPrev}。
@@ -107,7 +107,7 @@ Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队
 \begin{figure}[H]
     \Centering
     \caption{线程调度队列（二）}
-    \includegraphics[scale=0.9]{Paper/Assets/Section05/ThreadRelation_01.pdf}
+    \includegraphics[scale=0.9]{Paper/Assets/ProcessThread/ThreadRelation_01.pdf}
 \end{figure}
 
 上述调度发生于内核态，中断例程使用 Thread \#5 的内核栈。保存 Thread \#5 中断现场后，调度器在 Thread \#1 的内核栈中恢复 Thread \#1 的中断现场，将 \verb{SS:ESP} 切换至 Thread \#1 内核栈（此前 Thread \#5 内核栈中的内容全部丢弃）而后由 \verb{iret} 指令恢复 Thread \#1 的执行。
@@ -115,7 +115,7 @@ Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队
 \begin{figure}[H]
     \Centering
     \caption{线程切换}
-    \includegraphics[scale=0.75]{Paper/Assets/Section05/ContextSwitch.pdf}
+    \includegraphics[scale=0.75]{Paper/Assets/ProcessThread/ContextSwitch.pdf}
 \end{figure}
 
 调度队列中，存在特殊的空闲线程（Idle Thread），空闲线程实际上就对应于调度队列中的头结点。
@@ -147,7 +147,7 @@ typedef struct __ProcessControlBlock
 \begin{figure}[H]
     \Centering
     \caption{进程、线程的拓扑结构}
-    \includegraphics[scale=0.75]{Paper/Assets/Section05/ProcessThreadRelation.pdf}
+    \includegraphics[scale=0.75]{Paper/Assets/ProcessThread/ProcessThreadRelation.pdf}
 \end{figure}
 
 \subsection{进程、线程的创建}
@@ -183,7 +183,7 @@ typedef struct __ProcessControlBlock
 \begin{figure}[H]
     \Centering
     \caption{创建进程（一）}
-    \includegraphics[scale=0.6]{Paper/Assets/Section05/CreateProcess_00.pdf}
+    \includegraphics[scale=0.6]{Paper/Assets/ProcessThread/CreateProcess_00.pdf}
 \end{figure}
 
 随后，调度器将新线程调度上处理器执行 \verb{InitializeMainThread} 函数，此函数中完成创建新进程的剩余工作：
@@ -198,5 +198,5 @@ typedef struct __ProcessControlBlock
 \begin{figure}[H]
     \Centering
     \caption{创建进程（二）}
-    \includegraphics[scale=0.6]{Paper/Assets/Section05/CreateProcess_01.pdf}
+    \includegraphics[scale=0.6]{Paper/Assets/ProcessThread/CreateProcess_01.pdf}
 \end{figure}

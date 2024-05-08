@@ -1,34 +1,34 @@
 digraph {
     node [shape = ellipse, style = filled]
     rankdir = LP
-    p0 -> p1 [color = purple, label = "lpChildProcess", fontsize = 6, fontname = "Cascadia Mono"]
-    p1 -> p2 [color = purple, label = "lpChildProcess", fontsize = 6, fontname = "Cascadia Mono"] 
+    p0 -> p1 [color = purple, label = "lpChildProcess", fontsize = 8, fontname = "Cascadia Mono"]
+    p1 -> p2 [color = purple, label = "lpChildProcess", fontsize = 8, fontname = "Cascadia Mono"] 
     subgraph p0 {
         p0 [color = lightblue, label = "Process #0 (System)", fontsize = 10]
         {rank = "same"; p0_t0; p0_t1}
         p0_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0 (main)", fontsize = 8]
         p0_t1 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #1", fontsize = 8]
-        p0 -> p0_t0 [color = blue, label = "lpThreadList", fontsize = 6, fontname = "Cascadia Mono"]
-        p0_t0 -> p0_t1 [color = red, label = "lpSiblingThread", fontsize = 6, fontname = "Cascadia Mono"]
+        p0 -> p0_t0 [color = blue, label = "lpThreadList", fontsize = 8, fontname = "Cascadia Mono"]
+        p0_t0 -> p0_t1 [color = red, label = "lpSiblingThread", fontsize = 8, fontname = "Cascadia Mono"]
     }
     subgraph p1 {
         p1 [color = lightblue, label = "Process #1", fontsize = 10];
         p3 [color = lightblue, label = "Process #3", fontsize = 10];
         {rank = "same"; p1; p3};
         style = "dashed";
-        p1 -> p3 [color = orange, label = "lpSiblingProcess", fontsize = 6, fontname = "Cascadia Mono"];
+        p1 -> p3 [color = orange, label = "lpSiblingProcess", fontsize = 8, fontname = "Cascadia Mono"];
         p1_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0 (main)", fontsize=8]
         p3_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0 (main)", fontsize=8]
-        p1 -> p1_t0 [color = blue, label = "lpThreadList", fontsize = 6, fontname = "Cascadia Mono"]
-        p3 -> p3_t0 [color = blue, label = "lpThreadList", fontsize=6, fontname = "Cascadia Mono"]
+        p1 -> p1_t0 [color = blue, label = "lpThreadList", fontsize = 8, fontname = "Cascadia Mono"]
+        p3 -> p3_t0 [color = blue, label = "lpThreadList", fontsize=8, fontname = "Cascadia Mono"]
     }
     subgraph p2 {
         p2 [color = lightblue, label = "Process #2", fontsize = 10]
         p2_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0 (main)", fontsize = 8]
         p2_t1 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #1", fontsize = 8]
         {rank = "same"; p2_t0; p2_t1}
-        p2 -> p2_t0 [color = blue, label = "lpThreadList", fontsize = 6, fontname = "Cascadia Mono"]
-        p2_t0 -> p2_t1 [color = red, label = "lpSiblingThread", fontsize = 6, fontname = "Cascadia Mono"]
+        p2 -> p2_t0 [color = blue, label = "lpThreadList", fontsize = 8, fontname = "Cascadia Mono"]
+        p2_t0 -> p2_t1 [color = red, label = "lpSiblingThread", fontsize = 8, fontname = "Cascadia Mono"]
         
     }
 }   
