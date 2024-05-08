@@ -78,6 +78,8 @@ Img:
 	dd if=$(BUILD)/loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+PaperAssets:
+	cd $(SOURCE)/Paper/Assets && ./MakePDF.ps1
 Paper:
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
 	if (Test-Path $(BUILD)/Paper/main.aux) {Remove-Item $(BUILD)/Paper/main.aux}
