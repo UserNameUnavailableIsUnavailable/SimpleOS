@@ -28,7 +28,7 @@ int VideoTextModePutChar(int nChar)
     {
         wCursor--; /* 光标前移 */
         VideoTextModePositionCursor(wCursor); /* 设定光标新位置 */
-        nChar = ' '; /* 字符替换为空格，颜色属性保留 */
+        nChar = ' ';
         g_VideoTextModeMemory[wCursor] = (WORD)nChar;
     }
     else if (nChar == '\t')
@@ -56,7 +56,7 @@ int VideoTextModePutChar(int nChar)
     }
     else /* 不可打印字符 */
     {
-        VideoTextModePutChar('?'); /* 保留颜色，输出问号 */
+        VideoTextModePutChar('?');
     }
     return nChar;
 }

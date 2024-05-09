@@ -19,7 +19,7 @@ void InitializeProcessThread(void);
 static GlobalDescriptor s_GDT[64];
 static IntGateDescriptor s_IDT[256];
 
-int SimpleMain(void)
+void SimpleMain(void)
 {
 
     kmessage("[INFO] Welcome to SimpleOS! Start initializing the KERNEL.\r\n");

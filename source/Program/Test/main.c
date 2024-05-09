@@ -13,7 +13,11 @@ int main(int argc, char* argv[], char* envp[])
         mov wDS, ds
         mov wSS, ss
     }
-    printf("CS = %x, DS = %x, SS = %x, EFLAGS = %x.\r\n", wCS, wDS, wSS, __readeflags());
+    printf("CS = 0x%x, DS = 0x%x, SS = 0x%x, EFLAGS = 0x%x, CR3 = 0x%x.\r\n", wCS, wDS, wSS, __readeflags(), ReadCR3());
     CreateProcess("Test", "", 0, NULL);
-    while (1); /* system 进程的主线程永不退出 */
+    while (1)
+    {
+        printf("Concurrency Test.\r\n");
+    }
+    ; /* system 进程的主线程永不退出 */
 }
