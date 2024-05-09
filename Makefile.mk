@@ -39,6 +39,9 @@ export _CONFIG := $(_ROOT)/config
 # 构建路径
 export BUILD := $(ROOT)/build
 export _BUILD := $(_ROOT)/build
+# 论文路径
+export PAPER := $(ROOT)/Paper
+export _PAPER := $(ROOT)/Paper
 # 模板路径
 # TEMPLATE := $(ROOT)/template
 # _TEMPLATE := $(_ROOT)/template
@@ -84,13 +87,17 @@ Image:
 	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
-
-	dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
-
-	
+Assets:
+# 构建资源非常耗时，因此单独作为一个目标
+	$(PAPER)/Assets/MakePDF.ps1 $(BUILD)
 Paper:
+	if (Test-Path $(BUILD)/Paper/main.aux) {Remove-Item $(BUILD)/Paper/main.aux}
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
+# 注意，texlive 根目录下 texlive/2023/texmf-dist/web2c/texmf.cnf 文件中 openout_any 必须设置成 a 或 r，不能为 p
+	bibtex $(BUILD)/Paper/main
 	New-Item -Type Directory -Force -Path $(BUILD)/Paper
-	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(ROOT)/Paper/main.tex
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
+	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
 # 清空构建记录
 clean: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)

@@ -1,0 +1,23 @@
+digraph {
+    q [color = pink, style = filled, fillcolor = pink, label = "g_ReadyQueue", fontname = "Cascadia Code", fontsize = 10]
+    t0 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0\n(Idle)", fontsize = 10]
+    t1 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #1\n", fontsize = 10]
+    t2 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #2", fontsize = 10]
+    t3 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #3", fontsize = 10]
+    t4 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #4", fontsize = 10]
+    t5 [fontname = "Cascadia Code", color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #5\n(Running)", fontsize = 10]
+    q -> t0;
+    {rank = "same"; t0; t5}
+    {rank = "same"; t2; t3}
+    {rank = "same"; t1; t4}
+    t0 -> t1 [color = blue, label = "lpNext", fontsize = 8, fontname = "Cascadia Code"];
+    t1 -> t0 [color = blue, label = "lpPrev", fontsize = 8, fontname = "Cascadia Code"];
+    t1 -> t2 [color = blue, label = "lpNext", fontsize = 8, fontname = "Cascadia Code"];
+    t2 -> t1 [color = blue, label = "lpPrev", fontsize = 8, fontname = "Cascadia Code"];
+    t2 -> t3 [color = blue, label = "lpNext", fontsize = 8, fontname = "Cascadia Code"];
+    t3 -> t2 [color = blue, label = "lpPrev", fontsize = 8, fontname = "Cascadia Code"];
+    t3 -> t4 [color = blue, label = "lpNext", fontsize = 8, fontname = "Cascadia Code"];
+    t4 -> t3 [color = blue, label = "lpPrev", fontsize = 8, fontname = "Cascadia Code"];
+    t4 -> t0 [color = blue, label = "lpNext", fontsize = 8, fontname = "Cascadia Code"];
+    t0 -> t4 [color = blue, label = "lpPrev", fontsize = 8, fontname = "Cascadia Code"];
+}

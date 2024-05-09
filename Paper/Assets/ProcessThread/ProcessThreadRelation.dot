@@ -1,0 +1,35 @@
+digraph {
+    node [shape = ellipse, style = filled]
+    p0 -> p1 [color = purple, label = "lpChildProcess", fontsize = 10, fontname = "Cascadia Mono"]
+    p1 -> p3 [color = orange, label = "lpSiblingProcess", fontsize = 10, fontname = "Cascadia Mono"];
+    p1 -> p2 [color = purple, label = "lpChildProcess", fontsize = 10, fontname = "Cascadia Mono"] 
+    subgraph process0 {
+        p0 [color = lightblue, label = "Process #0\n(System)", fontsize = 12]
+        p0_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0\n(main)", fontsize = 10]
+        p0 -> p0_t0 [color = blue, label = "lpThreadList", fontsize = 10, fontname = "Cascadia Mono"]
+    }
+    {rank = same; p1; p3;}
+    subgraph process1 {
+        p1 [color = lightblue, label = "Process #1", fontsize = 12];
+        {rank = same; p1_t0; p1_t1}
+        p1_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0\n(main)", fontsize = 10]
+        p1_t1 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #1", fontsize = 10]
+        p1 -> p1_t0 [color = blue, label = "lpThreadList", fontsize = 10, fontname = "Cascadia Mono"]
+        p1_t0 -> p1_t1 [color = red, label = "lpSiblingThread", fontsize = 10, fontname = "Cascadia Mono"]
+    }
+    subgraph process2 {
+        p2 [color = lightblue, label = "Process #2", fontsize = 12];
+        {rank = "same"; p2_t0; p2_t1; p2_t2}
+        p2_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0\n(main)", fontsize = 10]
+        p2_t1 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #1", fontsize = 10]
+        p2_t2 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #2", fontsize = 10]
+        p2 -> p2_t0 [color = blue, label = "lpThreadList", fontsize = 10, fontname = "Cascadia Mono"]
+        p2_t0 -> p2_t1 [color = red, label = "lpSiblingThread", fontsize = 10, fontname = "Cascadia Mono"]
+        p2_t1 -> p2_t2 [color = red, label = "lpSiblingThread", fontsize = 10, fontname = "Cascadia Mono"]
+    }
+    subgraph process3 {
+        p3 [color = lightblue, label = "Process #3", fontsize = 12];
+        p3_t0 [color = lightgreen, style = filled, fillcolor = lightgreen, label = "Thread #0\n(main)", fontsize = 10]
+        p3 -> p3_t0 [color = blue, label = "lpThreadList", fontsize = 10, fontname = "Cascadia Mono"]
+    }
+}   

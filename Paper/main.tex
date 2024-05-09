@@ -1,8 +1,7 @@
 \documentclass{ctexart}
-\usepackage{amsmath, amsthm, amssymb, graphviz}
+\usepackage{amsmath, amsthm, amssymb}
 \usepackage{array}
 \usepackage[longtable]{multirow}
-\usepackage{longtable}
 \usepackage{ragged2e}
 \usepackage{fancyvrb}
 \usepackage{graphicx}
@@ -21,11 +20,18 @@
 \usepackage{tokcycle}
 \usepackage{siunitx}
 
-\newcommand\bit[1]{\SI{#1}{b}}
-\newcommand\Byte[1]{\SI{#1}{B}}
+\usepackage{gbt7714}
+\bibliographystyle{gbt7714-numerical}
+\usepackage[export]{adjustbox}
+\newcommand\bit[1]{\SI{#1}{bit}}
+\newcommand\bits[1]{\SI{#1}{bits}}
+\newcommand\Byte[1]{\SI{#1}{Byte}}
+\newcommand\Bytes[1]{\SI{#1}{Bytes}}
 \newcommand\KiB[1]{\SI{#1}{KiB}}
 \newcommand\MiB[1]{\SI{#1}{MiB}}
 \newcommand\GiB[1]{\SI{#1}{GiB}}
+\newcommand\TO{\textasciitilde{ }}
+\renewcommand\verb[1]{\mintinline{text}{#1}}
 
 \punctstyle{CCT}
 \lstset
@@ -39,22 +45,26 @@
     numberstyle=\footnotesize % 缩小行号
    %frame=single
 }
-\title{基于 x86 体系结构的 Simple 操作系统}
+\title{基于 x86 体系结构的 Simple 操作系统设计与实现}
 \author{戴政奕}
 
 \begin{document}
 \sloppy{}
 \maketitle
-\input{Paper/Sections/01_x86Fundamentals.tex}
 \clearpage
-\input{Paper/Sections/02_MBR.tex}
+\tableofcontents
 \clearpage
-\input{Paper/Sections/03_BootLoader.tex}
+\input{Paper/Content/Intro.tex}
 \clearpage
-\input{Paper/Sections/04_BasicUtilities.tex}
+\input{Paper/Content/Preparation.tex}
 \clearpage
-\input{Paper/Sections/05_InteruptsAndExceptions.tex}
+\input{Paper/Content/InteruptException.tex}
 \clearpage
-\input{Paper/Sections/06_MemoryManagement.tex}
+\input{Paper/Content/MemoryManagement.tex}
+\clearpage
+\input{Paper/Content/ProcessThread.tex}
+\clearpage
+\nocite{*}
+\bibliography{Paper/main}
 \clearpage
 \end{document}
