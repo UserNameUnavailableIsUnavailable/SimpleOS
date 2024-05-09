@@ -83,9 +83,7 @@ Img:
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
 Assets:
 # 构建资源非常耗时，因此单独作为一个目标
-	cd $(PAPER)/Assets && ./MakePDF.ps1
-CleanAssets:
-	Get-ChildItem $(PAPER)/Assets -Filter "*.pdf" -Recurse | Remove-Item
+	$(PAPER)/Assets/MakePDF.ps1 $(BUILD)
 Paper:
 	if (Test-Path $(BUILD)/Paper/main.aux) {Remove-Item $(BUILD)/Paper/main.aux}
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex

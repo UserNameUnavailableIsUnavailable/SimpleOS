@@ -31,7 +31,7 @@ void SimpleMain()
 \begin{figure}[H]
     \Centering
     \caption{LLVM 工具链编译、链接 C 源代码文件的流程}
-    \includegraphics[scale=0.6, frame]{Paper/Assets/Preparation/Compile&Link&Load.pdf}
+    \includegraphics[scale=0.6, frame]{build/Paper/Assets/Compile&Link&Load.pdf}
 \end{figure}
 
 对不同编程语言编写的源程序，编译器将其编译成遵守某一种二进制格式规范的可重定位文件，这样便实现了不同编程语言在二进制层面的兼容。
@@ -104,7 +104,7 @@ ATA 兼容（ATA Compliant）设备介入计算机后分为主（Master）硬盘
     \Centering
     \captionsetup{type=table}
     \caption{ATA 磁盘设备 PIO 模式}
-    \includegraphics[scale=0.65]{Paper/Assets/Preparation/ATA-PIO-Mode.pdf}
+    \includegraphics[scale=0.65]{build/Paper/Assets/ATA-PIO-Mode.pdf}
 \end{figure}
 
 读写 ATA 设备时需要指定磁盘扇区的地址，扇区地址格式用于定位扇区在磁盘中的位置，扇区地址格式共有两种：CHS（Cylinder-Head-Sector）和 LBA（Logical Block Address）。
@@ -153,7 +153,46 @@ ELF 格式的二进制文件可粗略划分为可重定位文件（尚未完成�
 \begin{figure}[H]
     \caption{ELF 格式}
     \begin{center}
-        \input{Paper/Assets/Preparation/ELF-Format.tex}
+        \newcommand{\multirowcell}[3]
+        {
+          \multirow{#1}{*}{{\begin{tabular}{>{#2}c}#3\end{tabular}}}
+        }
+        \begin{tabularx}{12cm}{|*{4}{>{\Centering\tiny\arraybackslash}X|}}
+          \hline
+          \multicolumn{2}{|c|}{可重定位文件（链接前）} & \multicolumn{2}{c|}{可执行文件（链接后）} \\
+          \hline
+          \multicolumn{2}{|c|}{ELF 头部} & \multicolumn{2}{c|}{ELF 头部}\\*
+          \hline
+
+          \multirowcell{3}{\tiny\bfseries}{程序段头表} & \multirowcell{3}{\tiny}{无实际作用} & \multirowcell{3}{\tiny\bfseries}{程序段头表} & \multirowcell{1}{\tiny}{程序段头 $0$} \\*
+          \cline{4-4}
+          & & & \multirowcell{1}{\tiny}{\vdots} \\*
+          \cline{4-4}
+          & & & \multirowcell{1}{\tiny}{程序段头 $n$}\\
+          \hline
+
+          \multirowcell{5}{\tiny\bfseries}{节表} & \multirowcell{1}{\tiny}{节 $0$} & \multirowcell{5}{\tiny\bfseries}{程序段表} & \multirowcell{2}{\tiny}{程序段 $0$} \\*
+          \cline{2-2}
+
+          & \multirowcell{3}{\tiny}{\vdots} & & \\*
+          \cline{4-4}
+
+          & & & \multirowcell{1}{\tiny}{\vdots} \\*
+          \cline{4-4}
+
+          & & & \multirowcell{2}{\tiny}{程序段 $n$} \\%\multirow{2}{*}{程序段 $n$} \\*
+          \cline{2-2}
+
+          & \multirowcell{1}{\tiny}{节 $m$} & & \\
+          \hline
+
+          \multirowcell{3}{\tiny\bfseries}{节头表} & \multirowcell{1}{\tiny}{节 $0$} & \multirowcell{3}{\tiny\bfseries}{节头表} & \multirowcell{3}{\tiny}{无实际作用} \\*
+          \cline{2-2}
+          & \multirowcell{1}{\tiny}{\vdots} & & \\*
+          \cline{2-2}
+          & \multirowcell{1}{\tiny}{节 $m$} & & \\
+          \hline
+        \end{tabularx}
     \end{center}
 \end{figure}
 \vspace{2em}

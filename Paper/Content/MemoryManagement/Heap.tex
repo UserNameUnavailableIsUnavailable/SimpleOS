@@ -43,7 +43,7 @@ typedef struct __ArenaDescriptor
 \begin{figure}[H]
     \Centering
     \caption{粒度为 \Bytes{16} 的描述符}
-    \includegraphics[scale=0.8, frame]{Paper/Assets/MemoryManagement/Arena16.pdf}
+    \includegraphics[scale=0.8]{build/Paper/Assets/Arena16.pdf}
 \end{figure}
 
 当粒度大小为 $2^n(8 \le n \le 11)$ 时，\verb{lpArena} 指向一个虚拟内存页面，但是虚拟内存页面中不再存放位图，这是因为粒度达到 \Byte{256} 时，存放位图仅需要 \Byte{2}，而 \verb{wAvailableUnits} 字段刚好占用一个字的大小。
@@ -52,7 +52,7 @@ typedef struct __ArenaDescriptor
 \begin{figure}[H]
     \Centering
     \caption{粒度为 \Bytes{256} 的描述符}
-    \includegraphics[scale=0.8, frame]{Paper/Assets/MemoryManagement/Arena256.pdf}
+    \includegraphics[scale=0.8]{build/Paper/Assets/Arena256.pdf}
 \end{figure}
 
 当粒度达到 $2^{12}$ 时，\verb{lpArena} 指向一个或多个连续的虚拟内存页面，\verb{wAvailableUnits} 中记录虚拟内存页面的个数。
@@ -61,7 +61,7 @@ typedef struct __ArenaDescriptor
 \begin{figure}[H]
     \Centering
     \caption{粒度为 \Bytes{4096} 的描述符}
-    \includegraphics[scale=0.8, frame]{Paper/Assets/MemoryManagement/Arena4096.pdf}
+    \includegraphics[scale=0.8]{build/Paper/Assets/Arena4096.pdf}
 \end{figure}
 
 内存堆按照固定的粒度进行分配，申请的内存块大小将被扩大为  $2$ 的整数次幂再行分配。
@@ -92,7 +92,7 @@ GNU/Linux 由于采用不同的内存堆管理方案，对用户的此种行为�
 \begin{figure}[H]
     \Centering
     \caption{堆空间保护}
-    \includegraphics[scale=0.8, frame]{Paper/Assets/MemoryManagement/HeapProtection.pdf}
+    \includegraphics[scale=0.8]{build/Paper/Assets/HeapProtection.pdf}
 \end{figure}
 
 通过此种方式，可对堆内存块进行有限的保护。

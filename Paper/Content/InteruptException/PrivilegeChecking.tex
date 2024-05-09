@@ -64,7 +64,7 @@ CPU 会先根据调用门选择子在 GDT（或 LDT） 中找到相应的调用�
 \begin{figure}[H]
     \Centering
     \caption{调用门}
-    \includegraphics[scale=0.75, frame]{Paper/Assets/InteruptException/CallGate.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/CallGate.pdf}
 \end{figure}
 
 在 x86 体系结构下，从高特权级转移到低特权级只有返回指令一种方式，可细分为调用门所使用的远返回指令 \verb{retf} 和其余三种门使用中断返回指令 \verb{iret}。
@@ -79,7 +79,7 @@ CPU 会先根据调用门选择子在 GDT（或 LDT） 中找到相应的调用�
 \begin{figure}[H]
     \Centering
     \caption{中断门}
-    \includegraphics[scale=0.75, frame]{Paper/Assets/InteruptException/IntGate.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/IntGate.pdf}
 \end{figure}
 
 不同的特权级都拥有独立的栈，以避免不同特权级共用一个栈导致数据污染、栈溢出等诸多问题。
@@ -91,7 +91,7 @@ CPU 在当前栈上保存 \verb{EFLAGS}、\verb{CS}、\verb{EIP} 及错误码（
 \begin{figure}[H]
     \Centering
     \caption{中断发生时无特权级变换}
-    \includegraphics[scale=0.75, frame]{Paper/Assets/InteruptException/IntWithoutStackSwitch.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/IntWithoutStackSwitch.pdf}
 \end{figure}
 
 x86 处理器中有一个特殊的寄存器 \verb{TR}，\verb{TR} 中保存一类特殊的数据结构任务状态段（Task State Segment，TSS）的选择子，TSS 以段描述符的形式在 GDT 中注册。
@@ -103,7 +103,7 @@ TSS 用于描述一项任务，进而在处理器层面实现多任务的管理�
 \begin{figure}[H]
     \Centering
     \caption{TR、GDT、TSS 三者关系}
-    \includegraphics[scale=0.75, frame]{Paper/Assets/InteruptException/TSS.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/TSS.pdf}
 \end{figure}
 
 用户程序在 Ring 3 执行，中断事件发生后，CPU 从 TSS 中取出 \verb{SS0} 用做内核栈的选择子，取出 \verb{ESP0} 作为内核栈的栈顶指针。
@@ -112,7 +112,7 @@ TSS 用于描述一项任务，进而在处理器层面实现多任务的管理�
 \begin{figure}[H]
     \Centering
     \caption{中断发生时有特权级变换}
-    \includegraphics[scale=0.75, frame]{Paper/Assets/InteruptException/IntWithStackSwitch.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/IntWithStackSwitch.pdf}
 \end{figure}
 
 中断返回时，在弹出 \verb{CS} 时也会执行特权级检查，若发现 \verb{CS.CPL = 3}，则还会将 \verb{SS} 和 \verb{ESP} 弹出。
