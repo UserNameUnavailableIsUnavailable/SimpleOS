@@ -7,7 +7,7 @@
 @param void
 @return void
 */
-void __cdecl VideoTextModeClearScreen(void)
+void VideoTextModeClearScreen(void)
 {
     VideoTextModePositionCursor(0);
     for (int _ = 0; _ < KERNEL_VIDEO_TEXT_MODE_SIZE / sizeof(WORD); _ ++)

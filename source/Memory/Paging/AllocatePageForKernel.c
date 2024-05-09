@@ -1,6 +1,6 @@
 #include <Kernel/GlobalData.h>
 #include <Memory/Paging.h>
-#include <Utility/string.h>
+#include <Utility/CLib.h>
 
 /*
 @brief 为内核分配虚拟页面
@@ -10,16 +10,16 @@
 @return 状态码
 @note PTE 第 9 位置为 1，P 位置 0
 */
-DWORD __cdecl AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
+DWORD AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave)
 {
     *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */
     /* 分页后，页表在逻辑上是连续的 */
-    int nBegin = 256; /* 从实模式 1 MiB 映射的虚拟地址空间之后开始查找 */
+    int nBegin = 256 + 1024 * 768; /* 从实模式 1 MiB 映射的虚拟地址空间之后开始查找 */
     int nEnd = nBegin;
     BOOL bSuccess = FALSE;
     /* 遍历页表，此过程中若页表缺失，则会触发 #PF，由中断处理程序补充该页表的定义 */
-    while (nBegin < KERNEL_PAGE_TABLE_ENTRY_COUNT && nEnd < KERNEL_PAGE_TABLE_ENTRY_COUNT) /* 内核页表一共 255 * 1024 个表项 */
+    while (nBegin < 1022 * 1024 && nEnd < 1022 * 1024) /* 内核页表一共 255 * 1024 个表项 */
     {
         
         if (nEnd - nBegin == ncPages)
@@ -29,7 +29,7 @@ DWORD __cdecl AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* l
         }
         else
         {
-            if (0 == (g_KernelPageTable[nEnd] & (PTE_PRESENT | PTE_ALLOCATED))) /* 页面可分配 */
+            if (0 == (g_MasterPageTable[nEnd / 1024][nEnd % 1024] & (PTE_PRESENT | PTE_ALLOCATED))) /* 页面可分配 */
             {
                 nEnd++; /* 下次验证的页面 */
             }
@@ -45,10 +45,10 @@ DWORD __cdecl AllocatePageForKernel(int ncPages, DWORD dwAttrbuteBits, LPVOID* l
         return PAGE_ALLOCATE_CONTIGUOUS_PAGES_NOT_FOUND; /* 找不到连续虚拟页面 */
     }
     /* 找到连续的虚拟页面，预分配 */
-    *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(768 + nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
+    *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
     while (nBegin < nEnd)
     {
-        g_KernelPageTable[nBegin] |= PTE_ALLOCATED | dwAttrbuteBits; /* 分配虚拟页面 */
+        g_MasterPageTable[nBegin / 1024][nBegin % 1024] |= PTE_ALLOCATED | dwAttrbuteBits; /* 分配虚拟页面 */
         nBegin++;
     }
     return PAGE_ALLOCATE_SUCCESS;

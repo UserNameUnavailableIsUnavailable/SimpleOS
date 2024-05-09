@@ -8,7 +8,7 @@
 @param dwSrcLine 被复制的行
 @return void
 */
-void __cdecl VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
+void VideoTextModeCopyLine(DWORD dwDstLine, DWORD dwSrcLine)
 {
     dwDstLine *= 80; /* 每行 80 字节 */
     dwSrcLine *= 80; /* 每行 80 字节 */

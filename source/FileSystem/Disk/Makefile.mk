@@ -1,3 +1,3 @@
-C_UNITS := strlen
-ASM_UNITS := memset memcpy
+ASM_UNITS := ReadDisk ReadSector
+
 include $(SOURCE)/include/MakeSubmodule.in.mk

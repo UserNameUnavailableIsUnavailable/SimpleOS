@@ -5,7 +5,7 @@
 @param void
 @return 光标位置
 */
-WORD __cdecl VideoTextModeLocateCursor(void)
+WORD VideoTextModeLocateCursor(void)
 {
     /*
     * 向地址寄存器传入选项，再从数据寄存器取出数据

@@ -1,7 +1,7 @@
 #include <Kernel/GlobalData.h>
 #include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
-#include <Utility/string.h>
+#include <Utility/CLib.h>
 #include <Utility/intrinsic.h>
 
 /*
@@ -11,35 +11,63 @@
 */
 DWORD HandlePageFault(DWORD dwPrivilegeLevel)
 {
-    DWORD_PTR cr2 = __readcr2();
+    DWORD_PTR dwCR2 = __readcr2();
     DWORD dwStatus;
-    if (RESOLVE_PDE_INDEX(cr2) == 1023) /* 页表缺页，cr2 中高 20 位存放虚拟页号，低 12 位存放缺页故障原因 */
+    DWORD dwPDEIndex = RESOLVE_PDE_INDEX(dwCR2);
+    DWORD dwPTEIndex = RESOLVE_PTE_INDEX(dwCR2);
+    /* 访问内核地址范围缺页发生时，对页目录和页表的操作都是针对主控页目录进行的 */
+    if (dwPDEIndex < 768) /* 用户缺页 */
     {
-        g_PageDirectory[RESOLVE_PTE_INDEX(cr2)] |= PDE_ALLOCATED; /* 允许物理页框分配 */
-        dwStatus = AllocateFrame((LPVOID)cr2); /* 分配物理页框 */
-        if (dwStatus == FRAME_ALLOCATE_SUCCESS)
+        /* 在用户页表中注册缺失的页 */
+        LPPageTableEntry lpPageTableEntry = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, dwPDEIndex, dwPTEIndex * 4); /* 需要填补的页目录项 */
+        if ((*lpPageTableEntry & PTE_ALLOCATED) == 0) /* 该页内存未分配 */
         {
-            memset ((LPVOID)(cr2 & 0xFFFFF000), 0, 4096); /* 页表必须清零 */
-            dwStatus = PAGE_FAULT_SUCCESS;
+            return PAGE_FAULT_UNALLOCATED; /* 虚拟页面必须提前分配 */
         }
-        else if (dwStatus == FRAME_ALLOCATE_INSUFFICIENT)
+        *lpPageTableEntry |= PTE_USER; /* 用户页表项 */
+        dwStatus = AllocateFrame(lpPageTableEntry); /* 为用户分配物理页框 */
+    }
+    else if (dwPDEIndex < 1022) /* 内核空间发生缺页 */
+    {
+        LPPageDirectoryEntry lpUserPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, 1023, dwPDEIndex * 4); /* 用户 PDE */
+        LPPageDirectoryEntry lpKernelPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, 1022, dwPDEIndex * 4); /* 内核 PDE */
+        KERNEL_ASSERT((*lpKernelPDE >> 12) == (*lpUserPDE >> 12) || (*lpUserPDE & PDE_PRESENT) == 0, "User's page directory inconsistent with kernel's page directory.\r\n"); /* 若用户 PDE 有效，则其中记录的物理页框号必须和内核 PDE 完全一致 */
+        LPPageTableEntry lpKernelPTE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, dwPDEIndex, dwPTEIndex * 4); /* 根据内核目录找到页表项对应的线性地址 */
+        if ((*lpKernelPTE & PTE_PRESENT)) /* 内核页表中该页并未缺失，说明缺页是由于内核目录和用户目录未同步导致的 */
         {
-            dwStatus = PAGE_FAULT_INSUFFICIENT;
+            *lpUserPDE = *lpKernelPDE; /* 内核页目录项填补用户页目录项 */
+        }
+        else if ((*lpKernelPTE & PTE_ALLOCATED)) /* 内核页表中页表项缺失，且该项已经分配 */
+        {
+            dwStatus = AllocateFrame(lpKernelPTE); /* 为发生缺页的地址分配物理页框 */
+            *lpUserPDE = *lpKernelPDE; /* 内核页目录项填补用户页目录项 */
+        }
+        else /* 访问的页面未预分配 */
+        {
+            return PAGE_FAULT_UNALLOCATED;
         }
     }
-    else /* 一般缺页，无需初始化 */
+    /* 内核页表发生缺页 */
+    else if (dwPDEIndex == 1022)
     {
-        PageTableEntry* lpPTE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, RESOLVE_PDE_INDEX(cr2), RESOLVE_PTE_INDEX(cr2) * 4); /* 该页所需的 PTE */
-        if ((*lpPTE & PTE_ALLOCATED) == 0) return PAGE_FAULT_UNALLOCATED;
-        dwStatus = AllocateFrame((LPVOID)cr2);
-        if (dwStatus == FRAME_ALLOCATE_SUCCESS)
-        {
-            dwStatus = PAGE_FAULT_SUCCESS; /* 成功处理缺页故障 */
-        }
-        else if (dwStatus == FRAME_ALLOCATE_INSUFFICIENT)
-        {
-            dwStatus = PAGE_FAULT_INSUFFICIENT; /* 物理内存空间不足 */
-        }
+        KERNEL_ASSERT(dwPTEIndex >= 768, "Page table entry does not belong to kernel space.\r\n");
+        LPPageTableEntry lpKernelPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1022, 1022, dwPTEIndex * 4); /* 内核 PDE */
+        *lpKernelPDE |= PDE_WRITEABLE;
+        KERNEL_ASSERT(FRAME_ALLOCATE_SUCCESS == AllocateFrame(lpKernelPDE), "Fails to allocate physical frame for kernel.\r\n"); /* 分配物理页框，内核分配必须成功 */
+        memset((LPVOID)(dwCR2 & 0xFFFFF000), 0, PAGE_SIZE); /* 页表必须清零 */
     }
-    return dwStatus;
+    /* 用户页表发生缺页 */
+    else if (dwPDEIndex == 1023)
+    {
+        KERNEL_ASSERT(dwPTEIndex < 768, "Page table entry does not belong to user space.\r\n");
+        LPPageTableEntry lpUserPDE = (LPVOID)GENERATE_VIRTUAL_ADDRESS(1023, 1023, dwPTEIndex * 4); /* 用户 PTE */
+        *lpUserPDE |= PDE_WRITEABLE | PDE_USER; /* 用户页表的 PDE 需要设置成 PTE_USER，否则会触发异常 */
+        KERNEL_ASSERT(AllocateFrame(lpUserPDE) == FRAME_ALLOCATE_SUCCESS, "Physical memory pool runs out.\r\n");
+        memset((LPVOID)(dwCR2 & 0xFFFFF000), 0, PAGE_SIZE);
+    }
+    if (dwStatus == FRAME_ALLOCATE_INSUFFICIENT)
+    {
+        return PAGE_FAULT_INSUFFICIENT;
+    }
+    return PAGE_FAULT_SUCCESS;
 }

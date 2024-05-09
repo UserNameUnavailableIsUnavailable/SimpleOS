@@ -39,9 +39,9 @@ typedef PageDirectoryEntry *LPPageDirectoryEntry;
 typedef DWORD PageTableEntry; /* 页表项 */
 typedef PageTableEntry *LPPageTableEntry;
 /* 解析虚拟地址中的页目录索引 */
-#define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
+#define RESOLVE_PDE_INDEX(VIRTUAL_ADDRESS) (((SIZE_T)(VIRTUAL_ADDRESS) & 0xFFC00000) >> 22)
 /* 解析虚拟地址中的页表索引 */
-#define RESOLVE_PTE_INDEX(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0x3FF000) >> 12)
+#define RESOLVE_PTE_INDEX(VIRTUAL_ADDRESS) (((SIZE_T)(VIRTUAL_ADDRESS) & 0x3FF000) >> 12)
 /* 解析虚拟地址中的页内偏移 */
 #define RESOLVE_INPAGE_OFFSET(VIRTUAL_ADDRESS) (((VIRTUAL_ADDRESS) & 0xFFF))
 /* 由页目录索引、页表索引、页内偏移计算虚拟地址 */
@@ -76,7 +76,7 @@ void QueryMemoryInfo();
 @param dwaBitmap 位图数组
 @return 可用的位在位图中的相对于位图起始处偏移量（以位为单位）
 */
-__declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWORD dwaBitmap[]);
+extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWORD dwaBitmap[]);
 /*
 @brief 释放位图中被占用的位，将对应位置位
 @param nBitOffset 释放的位在位图中的偏移（以位为单位）
@@ -84,9 +84,12 @@ __declspec(naked) extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWO
 @return 若释放的位已经置位（说明未分配），则返回 PRIMITIVE_MEMORY_BITMAP_INVALID_OFFSET；
         否则，返回被释放的位在位图 DWORD 数组中的索引，即被释放的位在哪个 DWORD 中。
 */
-__declspec(naked) extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, DWORD dwaBitmap[]);
+extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, DWORD dwaBitmap[]);
 DWORD AllocatePageForKernel(int ncPages, DWORD dwControlBits, LPVOID* lpSave);
-DWORD AllocateFrame(LPVOID dwVirtualAddress);
+DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave);
+DWORD AllocateFrame(LPPageTableEntry lpVirtualAddress);
 DWORD HandlePageFault(DWORD dwPrivilegeLevel);
 DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame);
 DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount);
+DWORD AllocateStackForUser(int nPages, LPVOID* lpSave);
+DWORD AllocateStackForKernel(LPVOID* lpSave);

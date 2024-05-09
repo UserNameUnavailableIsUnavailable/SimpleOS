@@ -1,5 +1,6 @@
 #pragma once
 typedef int BOOL;
+typedef BOOL *LPBOOL;
 #define NULL (void*)0
 #define TRUE (1)
 #define FALSE (0)
@@ -84,7 +85,6 @@ typedef SIZE_T size_t;
 typedef DWORD DWORD_PTR;
 
 typedef LPVOID HANDLE;
-
 
 #define MAKEWORD(bLow, bHigh) ( ((WORD)bHigh << 8) | (WORD)bLow )
 #define MAX(a, b) (a > b ? a : b)
