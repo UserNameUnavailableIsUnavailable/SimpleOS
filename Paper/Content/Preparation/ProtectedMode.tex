@@ -14,7 +14,7 @@ GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中。x86 �
 \begin{figure}[H]
     \Centering
     \caption{GDTR 寄存器}
-    \includegraphics[scale=0.8]{Paper/Assets/Preparation/GDTR.pdf}
+    \includegraphics[scale=0.8, frame]{Paper/Assets/Preparation/GDTR.pdf}
 \end{figure}
 
 保护模式下的段寄存器中存放的是\textbf{段选择子（Segment Selector，常简称为选择子）}。
@@ -25,7 +25,7 @@ GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中。x86 �
 \begin{figure}[H]
     \Centering
     \caption{段选择子结构}
-    \includegraphics[scale=0.8]{Paper/Assets/Preparation/Segment-Selector.pdf}
+    \includegraphics[scale=0.8, frame]{Paper/Assets/Preparation/Segment-Selector.pdf}
 \end{figure}
 
 x86 体系结构下的任何访存操作都必须通过分段机制，这意味着访问具有不同功能的段需要频繁地切换寄存器中的段选择子，这会给程序编写和内存管理带来很大麻烦。

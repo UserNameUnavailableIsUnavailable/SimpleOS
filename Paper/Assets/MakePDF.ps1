@@ -8,6 +8,7 @@ try
  
     foreach ($drawing in $visioDrawings)
     {
+        
         $pdfname = [IO.Path]::ChangeExtension($drawing.FullName, '.pdf')
         Write-Host "Converting:" $drawing.FullName "to" $pdfname
         $document = $visio.Documents.Open($drawing.FullName)
@@ -15,12 +16,10 @@ try
         $document.ExportAsFixedFormat(1, $pdfname, 1, 0)
     }
 }
- 
 catch
 {
     Write-Error $_
 }
- 
 finally
 {
     if ($visio) 
@@ -31,7 +30,6 @@ finally
 
 $dotDrawings = Get-ChildItem  -Recurse -Filter "*.dot"
 Write-Host "Converting dot source to PDF."
-
 try
 {
     foreach ($dot in $dotDrawings)
@@ -41,7 +39,6 @@ try
         dot $dot.FullName -Tpdf > $pdfname
     }
 }
-
 catch
 {
     Write-Error $_

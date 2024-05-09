@@ -22,7 +22,7 @@
 
 \usepackage{gbt7714}
 \bibliographystyle{gbt7714-numerical}
-
+\usepackage[export]{adjustbox}
 \newcommand\bit[1]{\SI{#1}{bit}}
 \newcommand\bits[1]{\SI{#1}{bits}}
 \newcommand\Byte[1]{\SI{#1}{Byte}}
@@ -63,8 +63,6 @@
 \input{Paper/Content/MemoryManagement.tex}
 \clearpage
 \input{Paper/Content/ProcessThread.tex}
-\clearpage
-\input{Paper/Content/Syscall.tex}
 \clearpage
 \nocite{*}
 \bibliography{Paper/main}
