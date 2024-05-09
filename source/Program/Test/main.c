@@ -1,6 +1,7 @@
 #include <Utility/CLib.h>
 #include <Utility/intrinsic.h>
 #include <Kernel/syscall.h>
+#include <IO/VideoTextMode.h>
 
 int main(int argc, char* argv[], char* envp[])
 {

@@ -33,7 +33,10 @@ void ScheduleThread(LPIntExceptContext lpIntExceptContext)
     lpDispatch->dwStatus = THREAD_RUNNING;
     /* 恢复 thread B 的页目录 */
     if (__readcr3() != lpDispatch->lpProcess->dwCR3) /* 需要进行页表切换，页表切换回清空 TLB，效率起见先进行判断 */
-        __writecr3(lpDispatch->lpProcess->dwCR3); /* 由于内核空间在与主控页表同步，因此切换页表不影响对当前栈帧和代码段的访问 */
+        {
+            __writecr3(lpDispatch->lpProcess->dwCR3); /* 由于内核空间在与主控页表同步，因此切换页表不影响对当前栈帧和代码段的访问 */
+            ksuccess("CR3 = 0x%x\r\n", __readcr3());
+        }
     WORD wTRIndex = __str() >> 3; /* 获取 TSS 段描述符在 GDT 中的位置 */
     QWORD qwGDTR;
     __sgdt(&qwGDTR);
