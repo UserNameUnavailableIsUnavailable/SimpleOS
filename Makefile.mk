@@ -84,9 +84,8 @@ Image:
 	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
 # kernel 位于磁盘 5 ~ 196 号扇区
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
-
+# Test Program
 	dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
-
 	
 # 清空构建记录
 clean : | $(_BUILD)
