@@ -82,7 +82,7 @@ BOOL WriteConsole(LPCSTR lpszBuffer, LPDWORD lpNumberOfCharsWritten)
 }
 \end{minted}
 
-\verb{lpxzBuffer} 指明 \verb{'\0'} 结尾的 C-Style 字符串存放的位置，字符串本身位于用户空间，线程陷入内核空间后可通过 \verb{EBX} 保存的指针找到该字符串。
+\verb{lpszBuffer} 指明 \verb{'\0'} 结尾的 C-Style 字符串存放的位置，字符串本身位于用户空间，线程陷入内核空间后可通过 \verb{EBX} 保存的指针找到该字符串。
 \verb{lpNumberOfCharsWritten} 用于告知用户打印的字符串长度。
 
 \verb{WriteConsole} 本质上是对系统调用一层轻薄的函数封装。
@@ -167,38 +167,3 @@ int printf(LPCSTR lpszFmt, ...)
     return ret;
 }
 \end{minted}
-
-\subsection{测试：在用户进程中发起系统调用}
-
-采用相同的方法，可以将本节中实现的创建进程函数封装为可供用户使用的 \verb{CreateProcess} 系统调用。
-
-操作系统内核封装第一条内核线程后，将从磁盘中读取下述测试程序，调用 \verb{InitializeMainThread} 创建第一个进程 \verb{System}。
-
-以下为测试使用的 \verb{System.exe} 程序源代码。
-
-\begin{minted}[breaklines, breakautoindent=true]{cpp}
-#include <Utility/CLib.h>
-#include <Utility/intrinsic.h>
-#include <Kernel/syscall.h>
-int main(int argc, char* argv[], char* envp[])
-{
-    printf("Main thread of system process established.\r\n");
-    WORD wCS;
-    WORD wDS;
-    WORD wSS;
-    __asm {
-        mov wCS, cs
-        mov wDS, ds
-        mov wSS, ss
-    }
-    printf("CS = %x, DS = %x, SS = %x, EFLAGS = %x.\r\n", wCS, wDS, wSS, __readeflags());
-    CreateProcess("Test", "", 0, NULL);
-    while (1);
-}
-\end{minted}
-
-该测试用例将导致操作系统一直创建完全相同的 \verb{System} 进程。
-每个进程的主线程（入口为 \verb{main} 函数），都将使用 \verb{printf} 打印信息。
-适当修改线程切换的代码，使得每次发生线程切换时在屏幕上打印 \verb{CR3} 寄存器的值。
-
-在操作系统中运行上述程序，得到如下输出结果。

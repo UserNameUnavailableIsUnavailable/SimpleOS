@@ -1,0 +1,46 @@
+\subsection{测试：在用户进程中发起系统调用}
+
+采用相同的方法，可以将本节中实现的创建进程函数封装为可供用户使用的 \verb{CreateProcess} 系统调用。
+
+操作系统内核封装第一条内核线程后，将从磁盘中读取下述测试程序，调用 \verb{InitializeMainThread} 创建第一个进程 \verb{System}。
+
+以下为测试使用的 \verb{System.exe} 程序源代码。
+
+\begin{minted}[breaklines, breakautoindent=true]{cpp}
+#include <Utility/CLib.h>
+#include <Utility/intrinsic.h>
+#include <Kernel/syscall.h>
+int main(int argc, char* argv[], char* envp[])
+{
+    printf("Main thread of system process established.\r\n");
+    WORD wCS;
+    WORD wDS;
+    WORD wSS;
+    __asm {
+        mov wCS, cs
+        mov wDS, ds
+        mov wSS, ss
+    }
+    printf("CS = 0x%x, DS = 0x%x, SS = 0x%x, EFLAGS = 0x%x, CR3 = 0x%x.\r\n",
+    wCS, wDS, wSS, __readeflags(), ReadCR3());
+    CreateProcess("Test", "", 0, NULL);
+    while (1)
+    {
+        printf("Concurrency Test.\r\n");
+    }
+}
+\end{minted}
+
+该测试用例将导致操作系统一直创建完全相同的 \verb{System} 进程。
+每个进程的主线程（入口为 \verb{main} 函数），都将使用 \verb{printf} 打印信息，打印的信息包括：代码段寄存器、数据段寄存器、栈段寄存器和 \verb{EFLAGS} 寄存器，
+以及通过系统调用 \verb{ReadCR3} 获取到的 \verb{CR3} 寄存器。
+
+构建项目后在操作系统中运行上述程序，得到如下输出结果。
+
+\begin{figure}[H]
+    \Centering
+    \caption{在用户程序中发起系统调用}
+    \includegraphics[scale=0.8]{Paper/Assets/ProcessThread/Test.png}
+\end{figure}
+
+进程创建后主线程打印字符串，线程在时钟中断的驱动下发生切换引起并发，加锁机制确保对临界资源互斥访问，确保测试用例输出结果不会混乱。
