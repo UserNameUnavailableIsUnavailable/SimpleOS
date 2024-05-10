@@ -57,13 +57,14 @@ x86 体系结构下规定，对于非一致性代码段，必须满足 $CPL = DP
 为此，x86 体系结构中引入了调用门。
     
 使用调用门时，转移请求发起方仍通过上述两种转移指令发起转移请求，与一般的远转移操作不同的是，指令操作数中的选择子设置为调用门选择子，段内偏移地址操作数被忽略。
-调用门选择子指向的段类型为调用门。
+调用门选择子指向的段类型为调用门（图 \ref{CALL_GATE}）。
 CPU 会先根据调用门选择子在 GDT（或 LDT） 中找到相应的调用门描述符，调用门描述符中则保存目标段选择子，CPU 根据目标段选择子在 GDT（或 LDT）中找到目标段描述符，根据目标段描述符中指示的目标段基址跳转到目标代码段指行。
 门的特点就在于其要求当前代码段特权级不高于目标代码段特权级，即特权级只能自低向高迁移。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{调用门}
+    \label{CALL_GATE}
     \includegraphics[scale=0.75]{build/Paper/Assets/CallGate.pdf}
 \end{figure}
 
@@ -74,44 +75,48 @@ CPU 会先根据调用门选择子在 GDT（或 LDT） 中找到相应的调用�
 调用门严重依赖于 GDT（或 LDT），且只能由程序主动发起调用请求。
 相比之下，任务门、中断门、陷阱门的描述符则存放于中断描述符表中，中断既可以由程序主动发起（软中断、异常），也可以由外部事件触发（外中断、不可屏蔽中断）。
 前文已经介绍过，每个中断或异常事件都被指派一个固定的中断向量号。
-与调用门类似，中断门要求当前代码段特权级不高于目标代码段特权级，进而允许特权级自低向高迁移。
+与调用门类似，中断门（图 \ref{INT_GATE}）要求当前代码段特权级不高于目标代码段特权级，进而允许特权级自低向高迁移。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{中断门}
+    \label{INT_GATE}
     \includegraphics[scale=0.75]{build/Paper/Assets/IntGate.pdf}
 \end{figure}
 
 不同的特权级都拥有独立的栈，以避免不同特权级共用一个栈导致数据污染、栈溢出等诸多问题。
 当特权级发生迁移时，栈也需要一并切换。
 
-对于中断前执行流特权级与目标特权级相同的情况，中断发生时不发生栈的切换。
+对于中断前执行流特权级与目标特权级相同的情况，中断发生时不发生栈的切换（图 \ref{INT_WITHOUT_STACK_SWITCH}）。
 CPU 在当前栈上保存 \verb{EFLAGS}、\verb{CS}、\verb{EIP} 及错误码（如有的话）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
-    \caption{中断发生时无特权级变换}
+    \caption{中断发生时无栈切换（同特权级）}
+    \label{INT_WITHOUT_STACK_SWITCH}
     \includegraphics[scale=0.75]{build/Paper/Assets/IntWithoutStackSwitch.pdf}
 \end{figure}
 
-x86 处理器中有一个特殊的寄存器 \verb{TR}，\verb{TR} 中保存一类特殊的数据结构任务状态段（Task State Segment，TSS）的选择子，TSS 以段描述符的形式在 GDT 中注册。
+x86 处理器中有一个特殊的寄存器 \verb{TR}，\verb{TR} 中保存一类特殊的数据结构任务状态段（Task State Segment，TSS）的选择子（图 \ref{TSS}），TSS 以段描述符的形式在 GDT 中注册。
 TSS 用于描述一项任务，进而在处理器层面实现多任务的管理。
 当处理器需要进行任务切换时，只需要将 \verb{TR} 修改为下一项任务对应 TSS 的选择子。
 由于这种任务切换方式开销较大，且任务切换方式不够灵活，因此在现代操作系统中并未采用该方案进行任务切换。
 尽管如此，处理器在发生特权级切换时仍然需要使用到 TSS 中的字段。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{TR、GDT、TSS 三者关系}
+    \label{TSS}
     \includegraphics[scale=0.75]{build/Paper/Assets/TSS.pdf}
 \end{figure}
 
-用户程序在 Ring 3 执行，中断事件发生后，CPU 从 TSS 中取出 \verb{SS0} 用做内核栈的选择子，取出 \verb{ESP0} 作为内核栈的栈顶指针。
+见图 \ref{INT_WITH_STACK_SWITCH}，用户程序在 Ring 3 执行，中断事件发生后，CPU 从 TSS 中取出 \verb{SS0} 用做内核栈的选择子，取出 \verb{ESP0} 作为内核栈的栈顶指针。
 随后，CPU 将中断发生前的 \verb{SS} 和 \verb{ESP} 压入内核栈中，然后才将 \verb{EFLAGS}、\verb{CS}、\verb{EIP} 及错误码（如有的话）压栈。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
-    \caption{中断发生时有特权级变换}
+    \caption{中断发生时有栈切换（不同特权级）}
+    \label{INT_WITH_STACK_SWITCH}
     \includegraphics[scale=0.75]{build/Paper/Assets/IntWithStackSwitch.pdf}
 \end{figure}
 

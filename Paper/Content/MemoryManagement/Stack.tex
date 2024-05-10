@@ -13,10 +13,12 @@
 
 \subsubsection{栈空间保护}
 
-使用栈时有可能发生溢出的情况。对可在页表中保留一条页表项，当发生栈溢出时，将访问到该保留页表项对应的虚拟页面触发缺页故障，进而使操作系统获知发生了栈溢出。
+使用栈时有可能发生溢出的情况。
+对可在页表中保留一条页表项，该页表项引用一个缺失的的虚拟页面——保护页（Guard Page），如图 \ref{STACK_PROTECTION}，当发生栈溢出时，将访问到该保留页表项对应的虚拟页面触发缺页故障，进而使操作系统获知发生了栈溢出。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{栈溢出检测——保护页}
+    \label{STACK_PROTECTION}
     \includegraphics[scale=0.75]{build/Paper/Assets/StackProtection.pdf}
 \end{figure}

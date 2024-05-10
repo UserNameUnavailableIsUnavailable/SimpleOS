@@ -19,11 +19,12 @@ typedef struct __AddressRangeDescriptor
 } AddressRangeDescriptor, *LPAddressRangeDescriptor, *LPMemoryAddressMap;
 \end{minted}
 
-依据上述结构，解析引导加载器中准备的内存地址图，得到虚拟机提供的的物理内存信息如下。
+依据上述结构，解析引导加载器中准备的内存地址图，得到虚拟机提供的的物理内存信息如图 \ref{QUERY_MEMORY_INFO}。
 
-\begin{figure}[H]
-    \caption{查询物理内存信息}
+\begin{figure}[h!]
   \Centering
+  \caption{查询物理内存信息}
+  \label{QUERY_MEMORY_INFO}
   \includegraphics[scale=0.8]{build/Paper/Assets/QueryMemoryInfo.png}
 \end{figure}
 

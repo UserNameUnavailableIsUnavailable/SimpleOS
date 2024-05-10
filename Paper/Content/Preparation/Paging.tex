@@ -33,23 +33,24 @@
 从 PDE 及 PTE 的结构上看，页目录和页表并没有太大差别。
 页目录自身可以视为特殊的页表，因此，的 PDE 可以指向普通的页表，亦可以指向页目录自身。
 当 PDE 指向页目录自身时，中访问的页表仍是页目录自身，PTE 指向的就是各张页表（包括页目录），这样就能够直接操作各张页表（或页目录）。
-因此，在页目录中设置一个指向页目录自身的 PDE，就可以实现整个内存分页体系的自洽性。
+因此，在页目录中设置一个指向页目录自身的 PDE，就可以实现整个内存分页体系的自洽性（图 \ref{PAGING_SELF_CONSISTENT}）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{页目录自映射}
-    \includegraphics[scale=0.6, frame]{build/Paper/Assets/Make-Paging-Scheme-Self-Consistent.pdf}
+    \label{PAGING_SELF_CONSISTENT}
+    \includegraphics[scale=0.6]{build/Paper/Assets/Make-Paging-Scheme-Self-Consistent.pdf}
 \end{figure}
 
 内核页目录中设置 0 号、768 号、1022 号、1023 号四个 PDE，PDE \#0 和 PDE \#768 都指向 768 号页表，PDE \#1022 和 PDE \#1023 指向页目录自身。
 需要指出，PDE \#1023 在进程设计中将被用于完成进程页目录的自映射。任何进程的页目录中 PDE \#768 \TO PDE \#1022 的内容完全一样，以确保所有的进程共享完全相同的内核地址空间，任何进程中的线程都可以在需要时（如进入内核态运行调度器代码执行线程切换）通过 PDE \#1022 对内核页表进行访问和修改，且修改对于其他进程都是同步的。在设计内存管理和进程、线程模块时将对此进行深入探讨。
 
-经以上讨论，对实模式 \MiB{1} 内存空间分页的详细方案如下。
+经以上讨论，对实模式 \MiB{1} 内存空间分页的详细方案如图 \ref{REAL_MODE_1MiB_MAPPING}。
 
 % \LTXtable{\linewidth}{build/Paper/Assets/Preparation/Real-Mode-1-MiB-Paging-Scheme-in-Protected-Mode.tex}
 \begin{longtable}[c]{|*{4}{>{\small\arraybackslash}c|}}
   %\label{table:PT_768} \\
-  \caption{实模式 1 MiB 地址空间在保护模式下的映射}\\
+  \caption{实模式 1 MiB 地址空间在保护模式下的映射}\label{REAL_MODE_1MiB_MAPPING}\\
   \cline{1-4}
     \Centering\textbf{页表项} & \Centering\textbf{物理地址} & \Centering\textbf{虚拟地址} & \Centering\textbf{备注} \\
   \hline

@@ -7,15 +7,16 @@ BIOS 工作于 16 位实模式下，引导加载器的职责之一就是将处�
 一旦进入 32 位保护模式，BIOS 中断就不再可用。
 因此，获取物理内存信息是引导加载器开始执行后的第一项任务。
 
-BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \verb{EAX} 寄存器中）可用于查询内存布局\cite{apic-doc}。
+BIOS \verb{0x15} 号中断 \verb{0xE820} 号子功能（子功能号保存在 \verb{EAX} 寄存器中）可用于查询内存布局（表 \ref{BIOS_0xE820}）\cite{apic-doc}。
 该子功能会向指定的内存区域写入一个称作地址范围描述符结构体（Address Range Descriptor Strcture，ARDS）的数据结构，并通过寄存器 \verb{EBX} 返回下一个 ARDS 的编号。
 每个 ARDS 占用 \Bytes{20}，描述了一块具有某种特定属性的内存块。
 通过返回的编号可反复调用该子功能迭代查询内存布局情况。
 若干 ARDS 结构体连续存放，形成一张内存地址图（Memory Address Map），操作系统内核可解析并使用此数据结构完成内存分配。
 
-\begin{figure}[H]
+\begin{figure}[h!]
 \captionsetup{type=table}
 \caption{BIOS 中断——获取内存地址范围}
+\label{BIOS_0xE820}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}

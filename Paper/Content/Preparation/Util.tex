@@ -102,11 +102,12 @@ VGA 显示适配器可工作于三种模式：文本模式、黑白模式、彩�
 文本模式对应于实模式 \MiB{1} 内存布局下的 \verb{0xB'8000} \TO \verb{0xB'FFFF} 地址范围。
 VGA 文本模式下，一页屏幕上每行最多可显示 80 个字符，每个字符由 8 位的字符属性和 8 位的 ASCII 编码构成，一屏共包含 25 个这样的行，故 VGA 文本模式又称 8025 模式。
 8025 模式下共有 32768 字节，一屏显示的字符占 4000 字节，因此，8025 模式专用的显存中可保存 8 页这样的屏幕，编号为 0 \TO 7，也即上表中 \verb{BH} 中存放的显示屏页号。
-字符属性用于控制字符的前景色和背景色，具体的配置方式见下表。
+字符属性用于控制字符的前景色和背景色，具体的配置方式见表 \ref{CHAR_ATTRIBUTES}。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \captionsetup{type=table}
     \caption{字符属性}
+    \label{CHAR_ATTRIBUTES}
     \Centering
     \includegraphics[scale=0.75]{build/Paper/Assets/Char-Attributes.pdf}
 \end{figure}
@@ -120,12 +121,13 @@ BIOS 中断添加了对诸如回车字符（Carriage Return，CR）和换行字�
 在打印一个字符后，BIOS 中断服务程序会将光标寄存器后移一个字符单位，使下次打印的字符能够存放到正确位置。
 在进入保护模式后，BIOS 中断服务程序不再可用，因此需要由开发人员在打印字符前手动获取光标寄存器位置，将字符写入光标所指示的位置后，再将光标后移一个字符的位置。
 
-BIOS 提供了 \verb{0x10} 号中断，该中断服务程序封装了 VGA 显示适配器的功能。
+BIOS 提供了 \verb{0x10} 号中断 （表 \ref{BIOS_PRINT_CHAR}），该中断服务程序封装了 VGA 显示适配器的功能。
 其 \verb{0x09} 号子功能可在文本模式下打印带属性的 ASCII 字符。
 
-\begin{figure}[H]
+\begin{figure}[h!]
 \captionsetup{type=table}
 \caption{BIOS 中断——打印字符}
+\label{BIOS_PRINT_CHAR}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
@@ -150,11 +152,12 @@ BIOS 提供了 \verb{0x10} 号中断，该中断服务程序封装了 VGA 显示
 \end{minipage}
 \end{figure}
 
-在主引导记录中编写一些日志信息，将主引导记录使用 \verb{dd} 工具写入磁盘，使用 Bochs 运行后可看到如下的效果。
+在主引导记录中编写一些日志信息，将主引导记录使用 \verb{dd} 工具写入磁盘，使用 Bochs 运行后效果如图 \ref{MBR_LOG}。
 
-\begin{figure}[H]
+\begin{figure}[h!]
   \Centering
   \caption{主引导记录打印日志信息}
+  \label{MBR_LOG}
   \includegraphics[scale=0.8, frame]{build/Paper/Assets/MBR-Print-Logs.png}
 \end{figure}
 

@@ -1,10 +1,12 @@
 \subsection{实模式下的 \MiB{1} 内存布局}
 
-物理内存空间既包含 RAM 内存，也包含 ROM 及 I/O 设备的地址空间。实模式下可访问的最大物理地址范围为 \MiB{1}，这 \MiB{1} 的地址空间具有固定的布局，除了可用的 RAM 内存外，还包含了显存、I/O 设备占用的地址空间。该内存布局是主引导记录和引导加载器设计的基础。
+物理内存空间既包含 RAM 内存，也包含 ROM 及 I/O 设备的地址空间。
+实模式下可访问的最大物理地址范围为 \MiB{1}，这 \MiB{1} 的地址空间具有固定的布局，除了可用的 RAM 内存外，还包含了显存、I/O 设备占用的地址空间（表 \ref{REAL_MODE_1MiB_LAYOUT}）。
+该内存布局是主引导记录和引导加载器设计的基础。
 
-\begin{table}[H]
+\begin{table}[h!]
     \Centering
-    \caption{实模式 1 MiB 内存布局}
+    \caption{实模式 1 MiB 内存布局}\label{REAL_MODE_1MiB_LAYOUT}
     \begin{tabular}{|>{\RaggedRight\small\arraybackslash}p{5cm}|>{\RaggedRight\small\arraybackslash}p{7.5cm}|}
     \hline
     \Centering\textbf{地址范围} & \Centering\textbf{描述}\\

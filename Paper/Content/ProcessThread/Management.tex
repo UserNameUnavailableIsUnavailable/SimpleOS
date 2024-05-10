@@ -56,28 +56,33 @@ typedef struct __ThreadControlBlock
 
 线程控制块存放于线程内核栈栈底，在调度队列中，采用带头结点的双向链表结构维护线程控制块。
 \verb{lpPrev} 和 \verb{lpNext} 用于在调度队列中标识一对相邻的线程。
-调度器采用时间片轮转法（Round Robin，RR）每次从调度队列中取出线程 \verb{*g_lpReadyQueue}\verb{->lpNext} 并调度其上处理器运行（下图中的 Thread \#1）。
+调度器采用时间片轮转法（Round Robin，RR）每次从调度队列中取出线程 \verb{*g_lpReadyQueue}\verb{->lpNext} 并调度其上处理器运行（图 \ref{SCHEDULER_QUEUE_0} 中的 Thread \#1）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{线程调度队列（一）}
+    \label{SCHEDULER_QUEUE_0}
     \includegraphics[scale=0.9, frame]{build/Paper/Assets/ThreadRelation_00.pdf}
 \end{figure}
 
-Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \verb{*g_lpReadyQueue->lpPrev}。
-随后，将 Thread \#1 移出调度队列，恢复 Thread \#1 上下文，使得 Thread \#1 恢复执行。
+Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \verb{*g_lpReadyQueue}\verb{->lpPrev}。
+随后，将 Thread \#1 移出调度队列，恢复 Thread \#1 上下文，使得 Thread \#1 恢复执行（图 \ref{SCHEDULER_QUEUE_1}）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{线程调度队列（二）}
+    \label{SCHEDULER_QUEUE_1}
     \includegraphics[scale=0.9, frame]{build/Paper/Assets/ThreadRelation_01.pdf}
 \end{figure}
 
-上述调度发生于内核态，中断例程使用 Thread \#5 的内核栈。保存 Thread \#5 中断现场后，调度器在 Thread \#1 的内核栈中恢复 Thread \#1 的中断现场，将 \verb{SS:ESP} 切换至 Thread \#1 内核栈（此前 Thread \#5 内核栈中的内容全部丢弃）而后由 \verb{iret} 指令恢复 Thread \#1 的执行。
+上述调度发生于内核态，中断例程使用 Thread \#5 的内核栈。
+保存 Thread \#5 中断现场后，调度器在 Thread \#1 的内核栈中恢复 Thread \#1 的中断现场，将 \verb{SS:ESP} 切换至 Thread \#1 内核栈（此前 Thread \#5 内核栈中的内容全部丢弃）
+而后由 \verb{iret} 指令恢复 Thread \#1 的执行（图 \ref{THREAD_SWITCH}）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{线程切换}
+    \label{THREAD_SWITCH}
     \includegraphics[scale=0.75, frame]{build/Paper/Assets/ContextSwitch.pdf}
 \end{figure}
 
@@ -105,10 +110,14 @@ typedef struct __ProcessControlBlock
 } ProcessControlBlock, *LPProcessControlBlock;
 \end{minted}
 
-线程通过一条单向链表 \verb{lpThreadList} 管理其拥有的所有线程。进程与进程之间还存在父子关系，当进程 Process \#0 中的某一线程调用 \verb{CreateProcess} 创建新进程 Process \#1 时，Process \#1 就成为 Process \#0 的子进程。进程之间的这种关系可用树来描述，鉴于父子进程之间的一对多关系，采用兄弟描述法来刻画这样的多叉树。进而，进程与线程、进程与进程之间就形成了如下的拓扑结构。
+线程通过一条单向链表 \verb{lpThreadList} 管理其拥有的所有线程。
+进程与进程之间还存在父子关系，当进程 Process \#0 中的某一线程调用 \verb{CreateProcess} 创建新进程 Process \#1 时，Process \#1 就成为 Process \#0 的子进程。
+进程之间的这种关系可用树来描述，鉴于父子进程之间的一对多关系，采用兄弟描述法来刻画这样的多叉树。
+进而，进程与线程、进程与进程之间就形成了如图 \ref{PROCESS_THREAD_TOPO} 的拓扑结构。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{进程、线程的拓扑结构}
+    \label{PROCESS_THREAD_TOPO}
     \includegraphics[scale=0.75, frame]{build/Paper/Assets/ProcessThreadRelation.pdf}
 \end{figure}

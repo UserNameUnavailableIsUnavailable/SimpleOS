@@ -10,13 +10,11 @@
 每个 Arena 描述符管理一个或多个连续的、按照固定粒度划分的内存页面。
 其声明如下：
 
-\begin{minted}[breakautoindent=true, breaklines]{c}
+\begin{minted}[breakautoindent=true, breaklines]{cpp}
 /*
 @brief Arena 描述符，每个 Arena 严格对应于一张虚拟页
 @note 只有 wUnit 为大于等于 16 且为 2 的整数次幂时（除非大于 4096），才表示指向有效的 Arena。
-
 wUnit 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容以及指向另一张描述符表。
-
 */
 typedef struct __ArenaDescriptor
 {
@@ -35,32 +33,35 @@ typedef struct __ArenaDescriptor
 \verb{lpArena} 为该描述符管理的虚拟内存页面起始地址。
 
 
-当粒度大小为 $2^n(4 \le n \le 7)$ 时，\verb{lpArena} 指向一个虚拟内存页面，即当前描述符管理一个虚拟内存页面，该虚拟内存页面中的低地址部分存放管理各个可分配单元的位图，位图中 \verb{0} 表示已占用，\verb{1} 表示可分配。
+当粒度大小为 $2^n(4 \le n \le 7)$ 时（图 \ref{ARENA16}），\verb{lpArena} 指向一个虚拟内存页面，即当前描述符管理一个虚拟内存页面，该虚拟内存页面中的低地址部分存放管理各个可分配单元的位图，位图中 \verb{0} 表示已占用，\verb{1} 表示可分配。
 位图实际占用的大小按照粒度大小对齐，例如，粒度为 \Byte{64} 时，一个页面可被划分为 64 个内存块，需要大小为 \Byte{8} 的位图，而实际的位图按照 \Byte{64} 大小存放，多余的 \Byte{56} 空间忽略。
 位图自身在位图中也有相应的位标识，例如，粒度为 \Byte{16} 时，存放位图需要 \Byte{32}，即占用两个内存块，因此位图中第 0 位 和第 1 位置为 \verb{0}。
 \verb{wAvailableUnits} 字段记录该描述符中可用的内存块数目。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{粒度为 \Bytes{16} 的描述符}
+    \label{ARENA16}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena16.pdf}
 \end{figure}
 
-当粒度大小为 $2^n(8 \le n \le 11)$ 时，\verb{lpArena} 指向一个虚拟内存页面，但是虚拟内存页面中不再存放位图，这是因为粒度达到 \Byte{256} 时，存放位图仅需要 \Byte{2}，而 \verb{wAvailableUnits} 字段刚好占用一个字的大小。
+当粒度大小为 $2^n(8 \le n \le 11)$ 时（图 \ref{ARENA256}），\verb{lpArena} 指向一个虚拟内存页面，但是虚拟内存页面中不再存放位图，这是因为粒度达到 \Byte{256} 时，存放位图仅需要 \Byte{2}，而 \verb{wAvailableUnits} 字段刚好占用一个字的大小。
 因此对于这种粒度的描述符，位图直接存放在 \verb{wAvailableUnits} 字段中。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{粒度为 \Bytes{256} 的描述符}
+    \label{ARENA256}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena256.pdf}
 \end{figure}
 
-当粒度达到 $2^{12}$ 时，\verb{lpArena} 指向一个或多个连续的虚拟内存页面，\verb{wAvailableUnits} 中记录虚拟内存页面的个数。
+当粒度达到 $2^{12}$ 时（图 \ref{ARENA4096}），\verb{lpArena} 指向一个或多个连续的虚拟内存页面，\verb{wAvailableUnits} 中记录虚拟内存页面的个数。
 虚拟内存页面中没有额外的信息，全部可供使用。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{粒度为 \Bytes{4096} 的描述符}
+    \label{ARENA4096}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena4096.pdf}
 \end{figure}
 
@@ -85,13 +86,14 @@ Windows 操作系统就采用了延迟检测的方案，用户在堆中申请一
 GNU/Linux 由于采用不同的内存堆管理方案，对用户的此种行为并没严格的限制，操作系统只确保分配给用户进程的堆内存所占页面能够正确回收。
 
 
-本操作系统中，用户程序运行时的非法写入操作可能会污染粒度较小的 Arena 描述符对应的位图，故而在内存堆分配及回收时进行检测。
+见图 \ref{HEAP_PROTECTION}，本设计中，用户程序运行时的非法写入操作可能会污染粒度较小的 Arena 描述符对应的位图，故而在内存堆分配及回收时进行检测。
 分配小粒度的堆内存空间时，需要遍历虚拟页面中存放的位图，由于位图所占空间很少，因此可以以较小的代价统计位图中记录的可用块数量，该数量必须总是与 \verb{wAvailableUnits} 字段中记录的值保持一致。
 另外，位图自身对应的位图中的位必须始终为 \verb{0}，否则说明内存堆描述符已经被非法的内存访问污染。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{堆空间保护}
+    \label{HEAP_PROTECTION}
     \includegraphics[scale=0.8]{build/Paper/Assets/HeapProtection.pdf}
 \end{figure}
 

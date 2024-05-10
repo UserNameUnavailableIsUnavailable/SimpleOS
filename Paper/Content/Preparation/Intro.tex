@@ -1,9 +1,15 @@
-本节将以 x86 计算机启动流程为线索，实现对一个最简操作系统内核程序的引导和装载。
+本节将以 x86 计算机启动流程（图 \ref{BOOT_PROCEDURE}）为线索，实现对一个最简操作系统内核程序的引导和装载。
 传统 x86 计算机启动到操作系统加载运行需要经历三个阶段：基本输入输出系统、主引导记录程序、引导加载器。
 各个阶段之间通过跳转指令衔接，操作系统内核运行所需的初始环境将在这三个阶段以递进的方式初始化完成。
 
-\begin{enumerate}
+\begin{figure}[h!]
+    \Centering
+    \caption{计算机启动流程}
+    \label{BOOT_PROCEDURE}
+    \includegraphics[scale=0.75]{build/Paper/Assets/Boot-Procedure.pdf}
+\end{figure}
 
+\begin{enumerate}
     \item[（1）] \textbf{基本输入输出系统}：
     x86 计算机启动后将首先进入实模式（Real Mode），工作于实模式下的程序中使用的地址就是实际的物理内存地址。
     CPU 的 \lstinline{CS:IP} 寄存器在启动时被置为 \lstinline{0xF000:0xFFF0}，对应于 20 位的物理地址 \lstinline{0xF'FFF0}。
@@ -24,18 +30,11 @@
         \item[（b）] 初始化全局描述符表（Global Descriptor Table），开启保护模式。
         \item[（c）] 开启分页机制并建立一张初始的页目录（Page Directory）和页表（Page Table）。
         \item[（d）] 加载操作系统内核文件映像到内存，并装载到正确位置。
-\end{enumerate}
+    \end{enumerate}
 
 以上步骤完成后，引导加载器执行一条跳转指令跳转到操作系统内核入口地址，至此，计算机引导流程结束，操作系统内核完全接管计算机硬件。
-    
-\begin{figure}[H]
-    \Centering
-    \caption{计算机启动流程}
-    \includegraphics[scale=0.75]{build/Paper/Assets/Boot-Procedure.pdf}
-\end{figure}
-
-如图所示，上述准备工作完成后即可着手设计操作系统内核。
-调试是操作系统内核开发至关重要的环节，所耗时间达到内核开发的一半以上，优秀的调试工具结合良好的调试方案能够极大地减轻排查错误的负担。
-本节将为 SimpleOS 定制主引导记录和引导加载器，设计操作系统内核中频繁使用的功能模块，并简要探讨常用的操作系统内核调试技术，给出操作系统内核调试方案。
 
 \end{enumerate}
+
+调试是操作系统内核开发至关重要的环节，所耗时间达到内核开发的一半以上，优秀的调试工具结合良好的调试方案能够极大地减轻排查错误的负担。
+本节将为 SimpleOS 定制主引导记录和引导加载器，设计操作系统内核中频繁使用的功能模块，并简要探讨常用的操作系统内核调试技术，给出操作系统内核调试方案。

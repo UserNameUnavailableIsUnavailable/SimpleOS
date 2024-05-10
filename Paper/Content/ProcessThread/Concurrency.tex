@@ -29,17 +29,19 @@ x86 中为部分指令提供了 \verb{lock} 前缀，当 CPU 执行到具有 \ve
 该流程对应于 \verb{EFLAGS.IF} 的压栈和出栈操作。
 
 某一线程在执行过程中可能连续执行多次取锁操作，对应于多次 \verb{EFLAGS.IF} 压栈。对应地，还锁时需要进行相反顺序的出栈。
-在第一次取锁关闭中断后，此后压栈的 \verb{EFLAGS.IF} 均为 0，因而该过程可进一步简化为保存第一次取锁时的 \verb{EFLAGS.IF}，随后的若干次取锁过程中累计取锁次数。
-在还锁过程中，每还一把锁，将取锁次数减一，直到取锁次数减少为 0 时，将保存的 \verb{EFLAGS.IF} 恢复为取锁前的初始状态。
+在第一次取锁关闭中断后，此后压栈的 \verb{EFLAGS.IF} 均为 0，因而该过程可进一步简化为保存第一次取锁时的 \verb{EFLAGS.IF}，随后的若干次取锁过程中累计取锁次数（图 \ref{AQUIRE_LOCK}）。
+在还锁过程中，每还一把锁，将取锁次数减一，直到取锁次数减少为 0 时，将保存的 \verb{EFLAGS.IF} 恢复为取锁前的初始状态（图 \ref{RELEASE_LOCK}）。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{取锁操作}
+    \label{AQUIRE_LOCK}
     \includegraphics[scale=0.8]{build/Paper/Assets/AquireLock.pdf}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{还锁操作}
+    \label{RELEASE_LOCK}
     \includegraphics[scale=0.8]{build/Paper/Assets/ReleaseLock.pdf}
 \end{figure}

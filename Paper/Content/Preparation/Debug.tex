@@ -60,7 +60,7 @@ void panic(LPCSTR lpszFileName, DWORD dwLine, LPCSTR lpszFunc, LPCSTR lpszCondit
 
 其中，\verb{panic} 函数实现如下，它使用了之前实现的格式化字符串打印函数，断言宏函数就是使用 \verb{panic} 打印出错信息的。当断言出错时，由 \verb{panic} 打印出错信息，然后使 CPU 处于停机状态，避免继续运行造成更严重的错误。
 
-\begin{minted}[breaklines, breakautoindent=true]{c}
+\begin{minted}[breaklines, breakautoindent=true]{cpp}
 void panic(LPCSTR lpszFileName, DWORD dwLine, LPCSTR lpszFunc, LPCSTR lpszCondition)
 {
     __asm cli

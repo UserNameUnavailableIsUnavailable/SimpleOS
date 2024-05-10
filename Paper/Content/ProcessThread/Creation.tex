@@ -17,7 +17,7 @@
 此外，还需要为进程创建独立的内存空间，分配内存堆，将进程的可执行文件从磁盘调入内存。
 创建独立的内存空间本质上即为进程创建页目录，页目录的内核空间与内核页目录保持一致，用户空间则根据创建进程的实际要求确定。
 鉴于对进程用户空间的操作需要在进程空间中完成，这意味着页目录寄存器需引用新进程的页目录，这会给当前线程的执行带来影响。
-为此，SimpleOS 将创建进程的过程分为两步，在当前线程和由当前线程创建的新进程的主线程中完成：
+为此，SimpleOS 将创建进程的过程分为两步，在当前线程（图 \ref{CREATE_PROCESS_0}）和由当前线程创建的新进程的主线程（图 \ref{CREATE_PROCESS_1}）中完成：
 
 在当前线程中，完成如下的步骤：
 
@@ -28,9 +28,10 @@
     \item[（3）] 将新进程的主线程添加到线程调度队列。
 \end{enumerate}
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{创建进程（一）}
+    \label{CREATE_PROCESS_0}
     \includegraphics[scale=0.6, frame]{build/Paper/Assets/CreateProcess_00.pdf}
 \end{figure}
 
@@ -43,8 +44,9 @@
     \item[（4）] 初始化用户程序运行环境，构造中断现场并转入用户态执行用户程序。
 \end{enumerate}
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
-    \caption{创建进程（二）}
+    \caption{创建进程（二}
+    \label{CREATE_PROCESS_1}
     \includegraphics[scale=0.8, frame]{build/Paper/Assets/CreateProcess_01.pdf}
 \end{figure}

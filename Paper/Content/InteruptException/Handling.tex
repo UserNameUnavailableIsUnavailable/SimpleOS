@@ -15,11 +15,12 @@ CPU 在指令周期末尾会检测是否有需要处理外部中断，内中断�
 需要保存的寄存器和寄存器保存到的栈根据中断发生前的处理器特权级而定，在讨论特权级检查时介绍。
 中断例程执行结束后，一般会执行 \verb{iret} 指令从栈中依次弹出先前压入的若干寄存器（不含错误码，错误码需在程序中单独处理）。
 
-下图展示了外中断的处理流程，中断事件源位于 CPU 外部。
-内中断和异常的事件源位于 CPU 内，由 CPU 直接受理且不受 \verb{EFLAGS.IF} 影响，故无需经过下述中断受理流程。
+图 \ref{EXTERNAL_INT_HANDLING} 展示了外中断的处理流程，中断事件源位于 CPU 外部。
+内中断和异常的事件源位于 CPU 内，由 CPU 直接受理且不受 \verb{EFLAGS.IF} 影响，故无需经过外中断受理流程。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \caption{外中断处理}
+    \label{EXTERNAL_INT_HANDLING}
     \Centering
     \includegraphics[scale=0.6]{build/Paper/Assets/InteruptHandling.pdf}
 \end{figure}

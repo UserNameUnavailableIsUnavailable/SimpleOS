@@ -35,12 +35,13 @@ int main(int argc, char* argv[], char* envp[])
 每个进程的主线程（入口为 \verb{main} 函数），都将使用 \verb{printf} 打印信息，打印的信息包括：代码段寄存器、数据段寄存器、栈段寄存器和 \verb{EFLAGS} 寄存器，
 以及通过系统调用 \verb{ReadCR3} 获取到的 \verb{CR3} 寄存器。
 
-构建项目后在操作系统中运行上述程序，得到如下输出结果。
+构建项目后在操作系统中运行上述程序，运行结果如图 \ref{SYSCALL_IN_USER_PROGRAM}。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{在用户程序中发起系统调用}
+    \label{SYSCALL_IN_USER_PROGRAM}
     \includegraphics[scale=0.8]{build/Paper/Assets/Test.png}
 \end{figure}
 
-进程创建后主线程打印字符串，线程在时钟中断的驱动下发生切换引起并发，加锁机制确保对临界资源互斥访问，确保测试用例输出结果不会混乱。
+

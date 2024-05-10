@@ -8,24 +8,28 @@
 与全局描述符和全局描述符表相对的是局部描述符（Local Descriptor）和局部描述符表（Local Descriptor Table），局部描述符用于支持对某个程序的分段。
 现代操作系统多采用平坦内存模型，在 x86 平台上，常将 GDT 中的描述符范围设置成处理器最大寻址空间来实现基本平坦模型。
 
-GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中。x86 提供了专门的指令 \verb{lgdt}，用于设置 \verb{GDTR} 寄存器。
-\verb{GDTR} 寄存器保存了 GDT 的基址，由 \verb{Limit} 字段指出 GDT 中允许的最大偏移量。其中，GDT 的 \verb{0} 号表项用作错误检查，设置 GDT 时不应使用，任何尝试访问 0 号段的指令都会触发一般保护异常。
+GDT 的地址及大小信息保存在专门的 \verb{GDTR} 寄存器中（图 \ref{GDTR}）。
+x86 提供了专门的指令 \verb{lgdt}，用于设置 \verb{GDTR} 寄存器。
+\verb{GDTR} 寄存器保存了 GDT 的基址，由 \verb{Limit} 字段指出 GDT 中允许的最大偏移量。
+其中，GDT 的 \verb{0} 号表项用作错误检查，设置 GDT 时不应使用，任何尝试访问 0 号段的指令都会触发一般保护异常。
 
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{GDTR 寄存器}
-    \includegraphics[scale=0.8, frame]{build/Paper/Assets/GDTR.pdf}
+    \label{GDTR}
+    \includegraphics[scale=0.8]{build/Paper/Assets/GDTR.pdf}
 \end{figure}
 
 保护模式下的段寄存器中存放的是\textbf{段选择子（Segment Selector，常简称为选择子）}。
-选择子中存放了描述符的编号、类型（全局描述符或局部描述符）、请求特权级。当需要访问某个内存地址时，首先要指定段选择子。
+选择子中存放了描述符的编号、类型（全局描述符或局部描述符）、请求特权级（图 \ref{SEGMENT_SELECTOR}）。
+当需要访问某个内存地址时，首先要指定段选择子。
 当前指令所在的段选择子保存在 \verb{CS} 寄存器中，指令从内存中获取数据时时，默认的数据段选择子保存在 \verb{DS} 寄存器中。
 
-
-\begin{figure}[H]
+\begin{figure}[h!]
     \Centering
     \caption{段选择子结构}
-    \includegraphics[scale=0.8, frame]{build/Paper/Assets/Segment-Selector.pdf}
+    \label{SEGMENT_SELECTOR}
+    \includegraphics[scale=0.8]{build/Paper/Assets/Segment-Selector.pdf}
 \end{figure}
 
 x86 体系结构下的任何访存操作都必须通过分段机制，这意味着访问具有不同功能的段需要频繁地切换寄存器中的段选择子，这会给程序编写和内存管理带来很大麻烦。
