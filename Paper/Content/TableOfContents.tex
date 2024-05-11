@@ -1,0 +1,13 @@
+\phantomsection
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftdot}{$\cdot$}
+\renewcommand{\cftdotsep}{1.5}
+\renewcommand\cftsecfont{\bfseries\songti\zihao{4}}
+\renewcommand\cftsubsecfont{\songti\zihao{-4}}
+\renewcommand\cftsubsubsecfont{\songti\zihao{-4}}
+\setlength\cftparskip{7pt}
+\renewcommand{\contentsname}{目~~~~录}
+\addcontentsline{toc}{section}{\contentsname}
+\renewcommand{\cfttoctitlefont}{\hspace*{\fill}\zihao{2}\heiti} %\hspace*{\fill} 跨段生效
+\renewcommand{\cftaftertoctitle}{\hspace*{\fill}}
+\tableofcontents
