@@ -1,6 +1,6 @@
 \subsection{操作系统内核}
 
-对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者运行时所处的特权级不同，因而操作系统内核能够使用像 \verb{sti} 这样的特权指令。
+对于 CPU 而言，操作系统内核与一般的应用程序唯一的区别就在于二者运行时所处的特权级不同，因而操作系统内核能够使用像 \lstinline{sti} 这样的特权指令。
 最简单的操作系统内核就是一个不断执行的循环体。
 在本节中，引导加载器将实现对这个最简单的操作系统内核的装载，在随后的章节会逐步地完善操作系统内核。
 
@@ -21,8 +21,8 @@ void SimpleMain()
 本项目将使用 LLVM-Clang 作为 C 语言编译器，LLVM-LLD 作为中间文件的链接器，当需要单独编写汇编文件时，使用 NASM 作为汇编语言的编译器。
 
 
-对于一份 C 源代码文件 \verb{example.c}，LLVM-Clang 编译器前端会将源程序编译为 LLVM IR（LLVM Intermediate Representation，LLVM 中间表示）\verb{example.ir} ，编译器后端将 LLVM IR 翻译成 x86-32 的指令，生成具有特定二进制格式的可重定位文件 \verb{example.obj}。
-\verb{example.obj} 文件中缺少某些声明符号的定义，在随后的若干次部分链接（Partial Linking，或称可重定位链接，Relocatable Linking）过程中，这些符号的定义会在链入的可重定位文件（如库文件）中找到。
+对于一份 C 源代码文件 \lstinline{example.c}，LLVM-Clang 编译器前端会将源程序编译为 LLVM IR（LLVM Intermediate Representation，LLVM 中间表示）\lstinline{example.ir} ，编译器后端将 LLVM IR 翻译成 x86-32 的指令，生成具有特定二进制格式的可重定位文件 \lstinline{example.obj}。
+\lstinline{example.obj} 文件中缺少某些声明符号的定义，在随后的若干次部分链接（Partial Linking，或称可重定位链接，Relocatable Linking）过程中，这些符号的定义会在链入的可重定位文件（如库文件）中找到。
 当可重定位符号的定义全部补全后，由链接器赋予这些符号一个最终的装载地址（也可手动指定），形成可执行文件（图 \ref{COMPILE_LINK_LOAD}）。
 根据该装载地址可将可执行文件装入内存，由 CPU 解释执行。
 上述过程中涉及到的可重定位文件和可执行文件都遵守固定的二进制格式规范，如：PE 格式、ELF 格式、Mach-O 格式。
@@ -40,7 +40,7 @@ void SimpleMain()
 本操作系统设计过程中，采用单独编译、多次可重定位链接的方式构建项目。
 等到各个模块都链接完毕，再使用一条链接的命令完成绝对链接，赋予各个可重定位符号以绝对地址，并指明程序的入口。
 单独编译、多级链接的好处在于只需要对更新的模块进行单独编译后重新链接，而无需每次都重新编译、链接全部的模块，提高了项目构建速度和开发效率。
-编译后的操作系统文件映像，可通过 \verb{dd} 工具写入磁盘，由引导加载器负责将其装载到内存中。
+编译后的操作系统文件映像，可通过 \lstinline{dd} 工具写入磁盘，由引导加载器负责将其装载到内存中。
 
 在操作系统内核被装载启动后，操作系统内核并非一无所有。
 
@@ -62,7 +62,7 @@ void SimpleMain()
 extern AddressRangeDescriptor g_MemoryAddressMap[64]; /* 内存地址图 */
 \end{minted}
 
-而后，创建一个链接脚本文件专门用于指定这些符号的绝对地址，其中，为 \verb{g_MemoryAddressMap} 符号做如下的记录：
+而后，创建一个链接脚本文件专门用于指定这些符号的绝对地址，其中，为 \lstinline{g_MemoryAddressMap} 符号做如下的记录：
 
 \begin{minted}[breakautoindent=true, breaklines]{cpp}
 SECTIONS
@@ -78,7 +78,7 @@ SECTIONS
 
 链接脚本可与一般的目标文件一同传递给链接器作为输入。
 
-链接完成后，C 语言程序中对符号 \verb{g_MemoryAddressMap} 的引用均被正确解析到绝对地址 \verb{0xC006'2000}。
+链接完成后，C 语言程序中对符号 \lstinline{g_MemoryAddressMap} 的引用均被正确解析到绝对地址 \lstinline{0xC006'2000}。
 
 
 \subsubsection{加载操作系统文件映像}
@@ -87,7 +87,7 @@ SECTIONS
 引导加载器此时已经进入 32 位保护模式，无法使用 16 位实模式下的 BIOS 中断功能（16 位指令），因而需要额外编写一个磁盘驱动程序。
 
 
-CPU 通过总线与外围设备连接，IA-32 指令集提供了 \verb{in} 和 \verb{out} 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。
+CPU 通过总线与外围设备连接，IA-32 指令集提供了 \lstinline{in} 和 \lstinline{out} 两条指令，用于向连接在总线上的外围设备端口传送指令或数据。
 硬件从端口接收到的指令、数据存放于硬件内的寄存器中，在接到指令或数据硬件设备后作出相应反馈，完成某项约定的功能。
 以这样的方式指挥硬件设备工作的程序被称作驱动程序，驱动程序的本质就是向硬件的端口写入指令或数据，指挥、协调硬件，将硬件设备对上层的程序抽象为一组编程接口。
 ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备的接口规范，根据 ATAPI 编写硬盘驱动程序，便可将操作系统镜像文件读入内存。
@@ -96,8 +96,8 @@ ATAPI （Advanced Technology Attachment Packet Interface）定义了硬盘设备
 ATA 兼容（ATA Compliant）设备介入计算机后分为主（Master）硬盘和从（Slave）硬盘 \footnote{二者并没有实际的主从关系，主从仅用于对两块硬盘设备的区分。
 }，分别接在 CPU 的 Primary Bus 和 Secondary Bus 上，CPU 通过写端口指令对硬盘中的寄存器进行操作，进而控制硬盘设备行为，这种控制硬盘的模型被称作 PIO 模式（Programming I/O Mode）。
 硬盘对外提供两组寄存器，分为称作 I/O 寄存器和控制寄存器（表 \ref{ATA_PIO}）。
-对于主硬盘，其 I/O 寄存器组的基址 \verb{IO_BASE} 为 \verb{0x1F0}，控制寄存器组的基址 \verb{CTRL_BASE} 为 \verb{0x3F6}，从设备的这两个值分别为 \verb{0x370} 和 \verb{0x376}。
-根据下表中给定的寄存器地址，就可通过 \verb{in} 或 \verb{out} 控制这些寄存器。
+对于主硬盘，其 I/O 寄存器组的基址 \lstinline{IO_BASE} 为 \lstinline{0x1F0}，控制寄存器组的基址 \lstinline{CTRL_BASE} 为 \lstinline{0x3F6}，从设备的这两个值分别为 \lstinline{0x370} 和 \lstinline{0x376}。
+根据下表中给定的寄存器地址，就可通过 \lstinline{in} 或 \lstinline{out} 控制这些寄存器。
 有关错误码、指令格式等内容限于篇幅无法全部介绍，具体规范定义在 ATA 手册中\cite{atapi}。
 
 \begin{figure}[h!]
@@ -199,7 +199,7 @@ ELF 格式的二进制文件可粗略划分为可重定位文件（尚未完成�
 \end{figure}
 \vspace{2em}
 
-下面结合 \verb{elf.h}（位于 GNU/Linux 操作系统 \verb{/usr/include/} 目录下）中的结构体定义详细分析如何在内存中展开操作系统内核文件。
+下面结合 \lstinline{elf.h}（位于 GNU/Linux 操作系统 \lstinline{/usr/include/} 目录下）中的结构体定义详细分析如何在内存中展开操作系统内核文件。
 
 ELF 头部定义为如下的结构体。
 
@@ -223,49 +223,49 @@ typedef struct
 } Elf32_Ehdr;
 \end{minted}
 
-\verb{e_ident}，魔数，必须为“ELF”字符串对应的 ASCII 编码。
+\lstinline{e_ident}，魔数，必须为“ELF”字符串对应的 ASCII 编码。
 
 
-\verb{e_type}，指明了目标文件的类型，如 \verb{ET_REL} 表示可重定位文件，\verb{ET_EXEC} 表示可执行文件。
+\lstinline{e_type}，指明了目标文件的类型，如 \lstinline{ET_REL} 表示可重定位文件，\lstinline{ET_EXEC} 表示可执行文件。
 
 
-\verb{e_machine}，指明目标文件体系结构，如 \verb{EM_386} 对应 Intel 80386 体系结构，\verb{EM_X86_64} 对应 AMD x86\_64 体系结构。
+\lstinline{e_machine}，指明目标文件体系结构，如 \lstinline{EM_386} 对应 Intel 80386 体系结构，\lstinline{EM_X86_64} 对应 AMD x86\_64 体系结构。
 
 
-\verb{e_version}，目标文件版本。
+\lstinline{e_version}，目标文件版本。
 
 
-\verb{e_entry}，程序入口的虚拟地址（分页后的虚拟地址），对于上文例子中输出的 SimpleOS.out 可执行文件，也即入口函数 SimpleMain 的地址。
+\lstinline{e_entry}，程序入口的虚拟地址（分页后的虚拟地址），对于上文例子中输出的 SimpleOS.out 可执行文件，也即入口函数 SimpleMain 的地址。
 
 
-\verb{e_phoff}，目标文件中程序段头表的偏移地址。
+\lstinline{e_phoff}，目标文件中程序段头表的偏移地址。
 
 
-\verb{e_shoff}，目标文件中程序节头表的偏移地址。
+\lstinline{e_shoff}，目标文件中程序节头表的偏移地址。
 
 
-\verb{e_flags}，处理器标志位。
+\lstinline{e_flags}，处理器标志位。
 
 
-\verb{e_ehsize}，ELF 头部的大小，对于 ELF32 而言一般固定为 52 Bytes。
+\lstinline{e_ehsize}，ELF 头部的大小，对于 ELF32 而言一般固定为 52 Bytes。
 
 
-\verb{e_phentsize}，程序段头表每个表项的大小。
+\lstinline{e_phentsize}，程序段头表每个表项的大小。
 
 
-\verb{e_phnum}，程序段头表的表项数目。
+\lstinline{e_phnum}，程序段头表的表项数目。
 
 
-\verb{e_shentsize}，程序节头表每个表项的大小。
+\lstinline{e_shentsize}，程序节头表每个表项的大小。
 
 
-\verb{e_shnum}，程序节头表表项数。
+\lstinline{e_shnum}，程序节头表表项数。
 
 
-\verb{e_shstrndx}，节名称字符串表索引号。
+\lstinline{e_shstrndx}，节名称字符串表索引号。
 程序员在编写汇编代码时，需要为节指定名称（对于高级语言则由编译器管理）。
-这些节的名称会单独保存为一张字符串表，字符串表保存在单独的节（这样的节具有特殊类型 \verb{STRTAB}）中，该索引号就对应是该节在节头表中的序号。
-通过访问节头表的 \verb{e_shstrndx} 号表项，可找到字符串表所在节的信息，访问这个节，就可获取程序中所有节的名称。
+这些节的名称会单独保存为一张字符串表，字符串表保存在单独的节（这样的节具有特殊类型 \lstinline{STRTAB}）中，该索引号就对应是该节在节头表中的序号。
+通过访问节头表的 \lstinline{e_shstrndx} 号表项，可找到字符串表所在节的信息，访问这个节，就可获取程序中所有节的名称。
 
 
 节头（节头表中的表项）定义为如下的结构体。
@@ -287,38 +287,38 @@ typedef struct
 } Elf32_Shdr;
 \end{minted}
 
-\verb{sh_name}，节名在字符串表中的索引号，结合 ELF 头部中的 \verb{e_shstrndx} 字段可读取到字符串名称。
+\lstinline{sh_name}，节名在字符串表中的索引号，结合 ELF 头部中的 \lstinline{e_shstrndx} 字段可读取到字符串名称。
 
 
-\verb{sh_type}，节的类型。
+\lstinline{sh_type}，节的类型。
 如：
-\verb{SHT_PROGBITS} 表示存放程序指令及数据的段（如 \verb{.text} 节）；
-\verb{SHT_SYMTAB} 表示符号表；
-\verb{SHT_STRTAB} 表示字符串表；\verb{SHT_NOBITS} 表示没有数据的程序段，即 \verb{.bss} 节。
+\lstinline{SHT_PROGBITS} 表示存放程序指令及数据的段（如 \lstinline{.text} 节）；
+\lstinline{SHT_SYMTAB} 表示符号表；
+\lstinline{SHT_STRTAB} 表示字符串表；\lstinline{SHT_NOBITS} 表示没有数据的程序段，即 \lstinline{.bss} 节。
 
 
-\verb{sh_flags}，节的标志位，描述了诸如 \verb{SHF_WRITE}（可写）、\verb{SHF_EXECINSTR}（可执行）等属性。
+\lstinline{sh_flags}，节的标志位，描述了诸如 \lstinline{SHF_WRITE}（可写）、\lstinline{SHF_EXECINSTR}（可执行）等属性。
 
 
-\verb{sh_addr}，节执行时的虚拟地址。
+\lstinline{sh_addr}，节执行时的虚拟地址。
 
 
-\verb{sh_offset}，节在目标文件中的偏移量。
+\lstinline{sh_offset}，节在目标文件中的偏移量。
 
 
-\verb{sh_size}，节的大小。
+\lstinline{sh_size}，节的大小。
 
 
-\verb{sh_link}，对另一个节的链接。
+\lstinline{sh_link}，对另一个节的链接。
 
 
-\verb{sh_info}，关于节的额外信息。
+\lstinline{sh_info}，关于节的额外信息。
 
 
-\verb{sh_addralign}，节按多少字节对齐。
+\lstinline{sh_addralign}，节按多少字节对齐。
 
 
-\verb{sh_entsize}，如果节中保存的是表，则用于指出每个表项的大小。
+\lstinline{sh_entsize}，如果节中保存的是表，则用于指出每个表项的大小。
 
 
 程序段头（程序段头表中的表项）定义为如下结构体。
@@ -338,41 +338,41 @@ typedef struct
 } Elf32_Phdr;    
 \end{minted}
 
-\verb{p_type}，程序段的类型，如 \verb{PT_LOAD} 表示可装载的程序段。
+\lstinline{p_type}，程序段的类型，如 \lstinline{PT_LOAD} 表示可装载的程序段。
 
 
-\verb{p_offset}，程序段在文件映像中的偏移量。
+\lstinline{p_offset}，程序段在文件映像中的偏移量。
 
 
-\verb{p_vaddr}，程序段的虚拟地址。
+\lstinline{p_vaddr}，程序段的虚拟地址。
 
 
-\verb{p_paddr}，程序段的物理地址，x86 CPU 开启分页后，所有的内存地址都采用虚拟地址，因此 x86 体系结构下的 ELF 目标文件中该项无意义，一般与 \verb{p_vaddr} 的值保持一致。
+\lstinline{p_paddr}，程序段的物理地址，x86 CPU 开启分页后，所有的内存地址都采用虚拟地址，因此 x86 体系结构下的 ELF 目标文件中该项无意义，一般与 \lstinline{p_vaddr} 的值保持一致。
 
 
-\verb{p_filesz}，程序段在文件映像中的大小，即在存储 ELF 目标文件时，程序段实际占用的存储空间。
+\lstinline{p_filesz}，程序段在文件映像中的大小，即在存储 ELF 目标文件时，程序段实际占用的存储空间。
 
 
-\verb{p_memsz}，程序段装入内存实际需要占用的内存大小。
+\lstinline{p_memsz}，程序段装入内存实际需要占用的内存大小。
 
 
-\verb{p_flags}，程序段的属性，如：\verb{PF_X} 表示可执行；\verb{PF_W} 表示可写。
+\lstinline{p_flags}，程序段的属性，如：\lstinline{PF_X} 表示可执行；\lstinline{PF_W} 表示可写。
 
 
-\verb{p_align}，程序段在内存映像和文件映像中按多少字节对齐。
-\verb{0} 或 \verb{1} 表示无对齐要求。
+\lstinline{p_align}，程序段在内存映像和文件映像中按多少字节对齐。
+\lstinline{0} 或 \lstinline{1} 表示无对齐要求。
 
 
-图 \ref{SimpleOS.out_ELF_HEADER} 是 \verb{readelf} 获取到的 \verb{SimpleOS.out} 的 ELF 头部信息。
+图 \ref{SimpleOS.out_ELF_HEADER} 是 \lstinline{readelf} 获取到的 \lstinline{SimpleOS.out} 的 ELF 头部信息。
 可以获知程序段头表在文件内的偏移为 \Bytes{52}，共有 7 个程序段头。
-程序入口地址 \verb{SimpleMain} （通过链接器 \verb{--entry} 选项指定）为 \verb{0xC006'7940}。
+程序入口地址 \lstinline{SimpleMain} （通过链接器 \lstinline{--entry} 选项指定）为 \lstinline{0xC006'7940}。
 
 
 \begin{figure}[h!]
 \Centering
 \caption{\lstinline{SimpleOS.out} ELF 头部}
 \label{SimpleOS.out_ELF_HEADER}
-\begin{verbatim}
+\begin{lstlisting}
 ELF Header:
 Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
 Class:                             ELF32
@@ -393,16 +393,16 @@ Number of program headers:         7
 Size of section headers:           40 (bytes)
 Number of section headers:         21
 Section header string table index: 19
-\end{verbatim}
+\end{lstlisting}
 \end{figure}
 
-图 \ref{SimpleOS.out_PROGRAM_HEADER} 为文件从磁盘通过前述磁盘驱动读取到内存地址 \verb{0xC00E'8000} 处，要正确装载操作系统内核，需要将文件映像中类型非 \verb{PT_NULL} 的程序段装载到对应的虚拟地址处。
+图 \ref{SimpleOS.out_PROGRAM_HEADER} 为文件从磁盘通过前述磁盘驱动读取到内存地址 \lstinline{0xC00E'8000} 处，要正确装载操作系统内核，需要将文件映像中类型非 \lstinline{PT_NULL} 的程序段装载到对应的虚拟地址处。
 
-以装载下表中第二个类型为 \verb{PT_LOAD} 的程序段为例，需要从 \verb{0xC00E'8000} \verb{+} \verb{p_offset} \verb{(0x00'0AE0)} 处向 \verb{p_vaddr} \verb{(0xC006'6AE0)} 处连续读取 \verb{p_filesz} \verb{(0x0'1217)} 字节。
+以装载下表中第二个类型为 \lstinline{PT_LOAD} 的程序段为例，需要从 \lstinline{0xC00E'8000} \lstinline{+} \lstinline{p_offset} \lstinline{(0x00'0AE0)} 处向 \lstinline{p_vaddr} \lstinline{(0xC006'6AE0)} 处连续读取 \lstinline{p_filesz} \lstinline{(0x0'1217)} 字节。
 
-程序段在内存映像中的实际大小（即前文中提到的 \verb{p_memsz}）可能会大于文件映像中的大小（\verb{p_filesz}），但是 \verb{p_vaddr} 总是能保证起始地址的正确性，剩余的内存空间则是未初始化的内存区域，这部分内存空间的正确使用由被装入程序保证。
+程序段在内存映像中的实际大小（即前文中提到的 \lstinline{p_memsz}）可能会大于文件映像中的大小（\lstinline{p_filesz}），但是 \lstinline{p_vaddr} 总是能保证起始地址的正确性，剩余的内存空间则是未初始化的内存区域，这部分内存空间的正确使用由被装入程序保证。
 
-对于程序运行中不需要的段，如下表中类型为 \verb{PT_PHDR} 的字段（程序头表本身，对程序实际运行无作用），对应的程序段被装载到 \verb{0xC006'5034} \TO \verb{0xC006'5114} 处，随后装载的第一个类型为 \verb{PT_LOAD}（范围为 \verb{0xC006'5000} \TO \verb{0xC006'5AE0}）会覆盖之前装入内存的 \verb{PT_PHDR} 程序段。
+对于程序运行中不需要的段，如下表中类型为 \lstinline{PT_PHDR} 的字段（程序头表本身，对程序实际运行无作用），对应的程序段被装载到 \lstinline{0xC006'5034} \TO \lstinline{0xC006'5114} 处，随后装载的第一个类型为 \lstinline{PT_LOAD}（范围为 \lstinline{0xC006'5000} \TO \lstinline{0xC006'5AE0}）会覆盖之前装入内存的 \lstinline{PT_PHDR} 程序段。
 
 这样，便可以确保那些程序运行时不需要的的冗余程序段不会真正装入内存。
 
@@ -412,7 +412,7 @@ Section header string table index: 19
 \Centering
 \caption{\lstinline{SimpleOS.out} 程序头表}
 \label{SimpleOS.out_PROGRAM_HEADER}
-\begin{verbatim}
+\begin{lstlisting}
 Program Headers:
   Type           Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
   PHDR           0x000034 0xc0065034 0xc0065034 0x000e0 0x000e0 R   0x4
@@ -422,10 +422,10 @@ Program Headers:
   LOAD           0x001d00 0xc0069d00 0xc0069d00 0x0000c 0x00810 RW  0x1000
   GNU_RELRO      0x001cf8 0xc0068cf8 0xc0068cf8 0x00008 0x00308 R   0x1
   GNU_STACK      0x000000 0x00000000 0x00000000 0x00000 0x00000 RW  0
-\end{verbatim}
+\end{lstlisting}
 \end{figure}
 
 根据程序段头表的内容正确装入各个段后，需要找到程序的入口地址。
-入口地址在 ELF 头的 \verb{e_entry} 字段中指出。
+入口地址在 ELF 头的 \lstinline{e_entry} 字段中指出。
 在装载完成后，只要通过跳转指令跳转到入口处即可运行操作系统内核程序。
 至此，引导加载器就将控制权完全交付操作系统了。

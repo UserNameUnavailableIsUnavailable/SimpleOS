@@ -1,11 +1,11 @@
 \subsection{进程、线程的创建}
 
-\subsubsection{\verb{System} 进程与其主线程}
+\subsubsection{\lstinline{System} 进程与其主线程}
 
 线（进）程创建的过程本质上是创建线（进）程控制块的过程，该过程由一个已经存在的执行流完成，也即需要在一个已经存在的线程中创建新的线（进）程，初始的操作系统内核中并不存在线程。
 不过，操作系统内核启动后，CPU 上执行的内核代码就是初始的执行流，但这条执行流并没有相应的线程控制块。
 线程的本质是执行流，将这条执行流进行封装，使其成为内核中的第一条线程。由这条线程可创建出新的进程和线程。
-根据进程与线程之间的关系划分，第一条线程应作为主线程存在于一个进程中，SimpleOS 将该进程称作 \verb{System} 进程。
+根据进程与线程之间的关系划分，第一条线程应作为主线程存在于一个进程中，SimpleOS 将该进程称作 \lstinline{System} 进程。
 
 \subsubsection{创建线程}
 
@@ -24,7 +24,7 @@
 \begin{enumerate}
     \item[（1）] 为新进程创建进程控制块，调整进程树的逻辑关系。
     \item[（2）] 为新进程创建页目录，页目录物理地址保存到新进程控制块中。
-    \item[（2）] 为新进程创建主线程，并分配内核栈（用户栈不分配），入口地址统一为 \verb{InitializeMainThread}。
+    \item[（2）] 为新进程创建主线程，并分配内核栈（用户栈不分配），入口地址统一为 \lstinline{InitializeMainThread}。
     \item[（3）] 将新进程的主线程添加到线程调度队列。
 \end{enumerate}
 
@@ -35,7 +35,7 @@
     \includegraphics[scale=0.6, frame]{build/Paper/Assets/CreateProcess_00.pdf}
 \end{figure}
 
-随后，调度器将新线程调度上处理器执行 \verb{InitializeMainThread} 函数，此函数中完成创建新进程的剩余工作：
+随后，调度器将新线程调度上处理器执行 \lstinline{InitializeMainThread} 函数，此函数中完成创建新进程的剩余工作：
 
 \begin{enumerate}
     \item[（1）] 将进程的可执行文件映像从磁盘读入内存并解析。

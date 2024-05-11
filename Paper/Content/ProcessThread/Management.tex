@@ -12,7 +12,7 @@
 线程的本质是执行流，在执行用户程序的过程中一般处于用户特权级。
 外部中断、用户程序异常、系统调用等事件都会导致当前执行流从用户态转入内核态。
 在中断及异常处理一章中已经提及，x86 体系结构中当上述中断事件发生时，除了进行特权级切换，还将执行流被中断前的若干重要寄存器保存在栈中。
-如果中断本就发生于内核态，则不进行栈的切换；若发生于用户态，除需要保存的寄存器有所不同，CPU 还会进行栈帧的切换，CPU 此时会从任务状态段（Task State Segment）中取出 \verb{SS0} 和 \verb{ESP0} 作为新的栈顶指针，而后将需要保存的寄存器存放于该栈中。
+如果中断本就发生于内核态，则不进行栈的切换；若发生于用户态，除需要保存的寄存器有所不同，CPU 还会进行栈帧的切换，CPU 此时会从任务状态段（Task State Segment）中取出 \lstinline{SS0} 和 \lstinline{ESP0} 作为新的栈顶指针，而后将需要保存的寄存器存放于该栈中。
 
 
 鉴于 x86 的此种特性，基于 x86 的操作系统一般为线程设置两个栈，分为位于用户空间和内核空间。
@@ -23,9 +23,9 @@
 内存中的数据由于尚未读入寄存器，因而对于 CPU 还只是无意义的字节序列。
 这就导致 CPU 在执行一段指令时，并不知道这段指令究竟归属于哪个线程。
 当需要进行线程切换时，首先需要明确的就是当前正在运行哪个线程。
-GNU/Linux 的做法是将 \verb{task_struct} 信息存放于栈底\footnote{GNU/Linux 引入更高效的内存分配器 buddy 分配器（页面分配）和 slab 分配器（内存块分配）后，改为将指向 \protect\verb{task_struct} 的指针 \verb{thread_info}存放于栈底。
+GNU/Linux 的做法是将 \lstinline{task_struct} 信息存放于栈底\footnote{GNU/Linux 引入更高效的内存分配器 buddy 分配器（页面分配）和 slab 分配器（内存块分配）后，改为将指向 \protect\lstinline{task_struct} 的指针 \lstinline{thread_info}存放于栈底。
 }。
-以固定占用两个页面的内核栈为例，从用户态转入内核态后，只需要将当前栈指针指向的地址与 \verb{0xFFFF'E000} 做与运算，将低 13 位的栈内偏移地址零，即可得到位于栈底的 TCB，进而确定当前运行的线程。
+以固定占用两个页面的内核栈为例，从用户态转入内核态后，只需要将当前栈指针指向的地址与 \lstinline{0xFFFF'E000} 做与运算，将低 13 位的栈内偏移地址零，即可得到位于栈底的 TCB，进而确定当前运行的线程。
 
 根据上述设计思想，SimpleOS 为线程设计了如下的线程控制块。
 
@@ -55,8 +55,8 @@ typedef struct __ThreadControlBlock
 \end{minted}
 
 线程控制块存放于线程内核栈栈底，在调度队列中，采用带头结点的双向链表结构维护线程控制块。
-\verb{lpPrev} 和 \verb{lpNext} 用于在调度队列中标识一对相邻的线程。
-调度器采用时间片轮转法（Round Robin，RR）每次从调度队列中取出线程 \verb{*g_lpReadyQueue}\verb{->lpNext} 并调度其上处理器运行（图 \ref{SCHEDULER_QUEUE_0} 中的 Thread \#1）。
+\lstinline{lpPrev} 和 \lstinline{lpNext} 用于在调度队列中标识一对相邻的线程。
+调度器采用时间片轮转法（Round Robin，RR）每次从调度队列中取出线程 \lstinline{*g_lpReadyQueue}\lstinline{->lpNext} 并调度其上处理器运行（图 \ref{SCHEDULER_QUEUE_0} 中的 Thread \#1）。
 
 \begin{figure}[h!]
     \Centering
@@ -65,7 +65,7 @@ typedef struct __ThreadControlBlock
     \includegraphics[scale=0.9, frame]{build/Paper/Assets/ThreadRelation_00.pdf}
 \end{figure}
 
-Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \verb{*g_lpReadyQueue}\verb{->lpPrev}。
+Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \lstinline{*g_lpReadyQueue}\lstinline{->lpPrev}。
 随后，将 Thread \#1 移出调度队列，恢复 Thread \#1 上下文，使得 Thread \#1 恢复执行（图 \ref{SCHEDULER_QUEUE_1}）。
 
 \begin{figure}[h!]
@@ -76,8 +76,8 @@ Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队
 \end{figure}
 
 上述调度发生于内核态，中断例程使用 Thread \#5 的内核栈。
-保存 Thread \#5 中断现场后，调度器在 Thread \#1 的内核栈中恢复 Thread \#1 的中断现场，将 \verb{SS:ESP} 切换至 Thread \#1 内核栈（此前 Thread \#5 内核栈中的内容全部丢弃）
-而后由 \verb{iret} 指令恢复 Thread \#1 的执行（图 \ref{THREAD_SWITCH}）。
+保存 Thread \#5 中断现场后，调度器在 Thread \#1 的内核栈中恢复 Thread \#1 的中断现场，将 \lstinline{SS:ESP} 切换至 Thread \#1 内核栈（此前 Thread \#5 内核栈中的内容全部丢弃）
+而后由 \lstinline{iret} 指令恢复 Thread \#1 的执行（图 \ref{THREAD_SWITCH}）。
 
 \begin{figure}[h!]
     \Centering
@@ -110,8 +110,8 @@ typedef struct __ProcessControlBlock
 } ProcessControlBlock, *LPProcessControlBlock;
 \end{minted}
 
-线程通过一条单向链表 \verb{lpThreadList} 管理其拥有的所有线程。
-进程与进程之间还存在父子关系，当进程 Process \#0 中的某一线程调用 \verb{CreateProcess} 创建新进程 Process \#1 时，Process \#1 就成为 Process \#0 的子进程。
+线程通过一条单向链表 \lstinline{lpThreadList} 管理其拥有的所有线程。
+进程与进程之间还存在父子关系，当进程 Process \#0 中的某一线程调用 \lstinline{CreateProcess} 创建新进程 Process \#1 时，Process \#1 就成为 Process \#0 的子进程。
 进程之间的这种关系可用树来描述，鉴于父子进程之间的一对多关系，采用兄弟描述法来刻画这样的多叉树。
 进而，进程与线程、进程与进程之间就形成了如图 \ref{PROCESS_THREAD_TOPO} 的拓扑结构。
 

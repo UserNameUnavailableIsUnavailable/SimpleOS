@@ -24,19 +24,19 @@ typedef struct __ArenaDescriptor
 } ArenaDescriptor, *LPArenaDescriptor, *LPArenaDescriptorTable, *LPHeap;
 \end{minted}
 
-\verb{wGranularity} 为该描述符管理的虚拟内存页面的粒度，取值范围为 $2^n(4 \le n \le 12)$。
+\lstinline{wGranularity} 为该描述符管理的虚拟内存页面的粒度，取值范围为 $2^n(4 \le n \le 12)$。
 
 
-\verb{wAvailableUnits} 为该描述符管理的虚拟内存页面中可分配的单元数量，其含义根据粒度不同有所差异。
+\lstinline{wAvailableUnits} 为该描述符管理的虚拟内存页面中可分配的单元数量，其含义根据粒度不同有所差异。
 
 
-\verb{lpArena} 为该描述符管理的虚拟内存页面起始地址。
+\lstinline{lpArena} 为该描述符管理的虚拟内存页面起始地址。
 
 
-当粒度大小为 $2^n(4 \le n \le 7)$ 时（图 \ref{ARENA16}），\verb{lpArena} 指向一个虚拟内存页面，即当前描述符管理一个虚拟内存页面，该虚拟内存页面中的低地址部分存放管理各个可分配单元的位图，位图中 \verb{0} 表示已占用，\verb{1} 表示可分配。
+当粒度大小为 $2^n(4 \le n \le 7)$ 时（图 \ref{ARENA16}），\lstinline{lpArena} 指向一个虚拟内存页面，即当前描述符管理一个虚拟内存页面，该虚拟内存页面中的低地址部分存放管理各个可分配单元的位图，位图中 \lstinline{0} 表示已占用，\lstinline{1} 表示可分配。
 位图实际占用的大小按照粒度大小对齐，例如，粒度为 \Byte{64} 时，一个页面可被划分为 64 个内存块，需要大小为 \Byte{8} 的位图，而实际的位图按照 \Byte{64} 大小存放，多余的 \Byte{56} 空间忽略。
-位图自身在位图中也有相应的位标识，例如，粒度为 \Byte{16} 时，存放位图需要 \Byte{32}，即占用两个内存块，因此位图中第 0 位 和第 1 位置为 \verb{0}。
-\verb{wAvailableUnits} 字段记录该描述符中可用的内存块数目。
+位图自身在位图中也有相应的位标识，例如，粒度为 \Byte{16} 时，存放位图需要 \Byte{32}，即占用两个内存块，因此位图中第 0 位 和第 1 位置为 \lstinline{0}。
+\lstinline{wAvailableUnits} 字段记录该描述符中可用的内存块数目。
 
 \begin{figure}[h!]
     \Centering
@@ -45,8 +45,8 @@ typedef struct __ArenaDescriptor
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena16.pdf}
 \end{figure}
 
-当粒度大小为 $2^n(8 \le n \le 11)$ 时（图 \ref{ARENA256}），\verb{lpArena} 指向一个虚拟内存页面，但是虚拟内存页面中不再存放位图，这是因为粒度达到 \Byte{256} 时，存放位图仅需要 \Byte{2}，而 \verb{wAvailableUnits} 字段刚好占用一个字的大小。
-因此对于这种粒度的描述符，位图直接存放在 \verb{wAvailableUnits} 字段中。
+当粒度大小为 $2^n(8 \le n \le 11)$ 时（图 \ref{ARENA256}），\lstinline{lpArena} 指向一个虚拟内存页面，但是虚拟内存页面中不再存放位图，这是因为粒度达到 \Byte{256} 时，存放位图仅需要 \Byte{2}，而 \lstinline{wAvailableUnits} 字段刚好占用一个字的大小。
+因此对于这种粒度的描述符，位图直接存放在 \lstinline{wAvailableUnits} 字段中。
 
 \begin{figure}[h!]
     \Centering
@@ -55,7 +55,7 @@ typedef struct __ArenaDescriptor
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena256.pdf}
 \end{figure}
 
-当粒度达到 $2^{12}$ 时（图 \ref{ARENA4096}），\verb{lpArena} 指向一个或多个连续的虚拟内存页面，\verb{wAvailableUnits} 中记录虚拟内存页面的个数。
+当粒度达到 $2^{12}$ 时（图 \ref{ARENA4096}），\lstinline{lpArena} 指向一个或多个连续的虚拟内存页面，\lstinline{wAvailableUnits} 中记录虚拟内存页面的个数。
 虚拟内存页面中没有额外的信息，全部可供使用。
 
 \begin{figure}[h!]
@@ -67,7 +67,7 @@ typedef struct __ArenaDescriptor
 
 内存堆按照固定的粒度进行分配，申请的内存块大小将被扩大为  $2$ 的整数次幂再行分配。
 内存堆是由 Arena 描述符构成的表描述的，分配内存块时遍历堆描述符表，寻找合适粒度的描述符，从 Arena 描述符所管理的页面中分配内存块。
-Arena 描述符中的 \verb{wGranularity} 取非法值 \verb{0} 时，表示该描述符为空描述符，取非法值 1 时，表示此 Arena 描述符级联到下一层 Arena 描述符表，可据此对内存堆进行扩展。
+Arena 描述符中的 \lstinline{wGranularity} 取非法值 \lstinline{0} 时，表示该描述符为空描述符，取非法值 1 时，表示此 Arena 描述符级联到下一层 Arena 描述符表，可据此对内存堆进行扩展。
 
 \subsubsection{堆空间保护}
 
@@ -87,8 +87,8 @@ GNU/Linux 由于采用不同的内存堆管理方案，对用户的此种行为�
 
 
 见图 \ref{HEAP_PROTECTION}，本设计中，用户程序运行时的非法写入操作可能会污染粒度较小的 Arena 描述符对应的位图，故而在内存堆分配及回收时进行检测。
-分配小粒度的堆内存空间时，需要遍历虚拟页面中存放的位图，由于位图所占空间很少，因此可以以较小的代价统计位图中记录的可用块数量，该数量必须总是与 \verb{wAvailableUnits} 字段中记录的值保持一致。
-另外，位图自身对应的位图中的位必须始终为 \verb{0}，否则说明内存堆描述符已经被非法的内存访问污染。
+分配小粒度的堆内存空间时，需要遍历虚拟页面中存放的位图，由于位图所占空间很少，因此可以以较小的代价统计位图中记录的可用块数量，该数量必须总是与 \lstinline{wAvailableUnits} 字段中记录的值保持一致。
+另外，位图自身对应的位图中的位必须始终为 \lstinline{0}，否则说明内存堆描述符已经被非法的内存访问污染。
 
 \begin{figure}[h!]
     \Centering

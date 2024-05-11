@@ -1,11 +1,11 @@
 \subsection{装载引导加载器}
 
-本设计中，引导加载器需要被装载到内存 \verb{0:0x600} \TO \verb{0:0xDFF} 位置。
+本设计中，引导加载器需要被装载到内存 \lstinline{0:0x600} \TO \lstinline{0:0xDFF} 位置。
 主引导记录需要通过读取磁盘，将磁盘中的引导加载器装载到该内存空间。
-BIOS 提供了用于读取磁盘的 \verb{0x13} 号中断（表 \ref{BIOS_RESET_DISK}），该中断服务对磁盘设备接口进行了简易封装，并提供了重置、读磁盘、写磁盘等子功能。
+BIOS 提供了用于读取磁盘的 \lstinline{0x13} 号中断（表 \ref{BIOS_RESET_DISK}），该中断服务对磁盘设备接口进行了简易封装，并提供了重置、读磁盘、写磁盘等子功能。
 主引导记录读取磁盘可通过调用 BIOS 中断实现。
 
-\verb{0x00} 号子功能可用于重置磁盘，当读写磁盘出现错误时，可在重置磁盘后再次尝试读写操作。
+\lstinline{0x00} 号子功能可用于重置磁盘，当读写磁盘出现错误时，可在重置磁盘后再次尝试读写操作。
 
 \begin{figure}[h!]
 \captionsetup{type=table}
@@ -36,10 +36,10 @@ BIOS 提供了用于读取磁盘的 \verb{0x13} 号中断（表 \ref{BIOS_RESET_
 \end{minipage}
 \end{figure}
 
-\verb{0x02} 号子功能可用于读取磁盘（表 \ref{BIOS_READ_DISK}）。
+\lstinline{0x02} 号子功能可用于读取磁盘（表 \ref{BIOS_READ_DISK}）。
 由于本操作系统采用硬盘作为存储设备，因此在调用 BIOS 读磁盘功能时需要指定设备类型为硬盘。
 BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇区编址，其中扇区号从 1 开始计数，柱面号和磁头号从 0 开始计数。
-将磁盘数据读入内存时需要指定数据存放的内存地址，内存地址由段地址（保存在 \verb{ES} 寄存器中）和有效地址（或称偏移地址，保存在 \verb{BX} 寄存器中）两部分组成。
+将磁盘数据读入内存时需要指定数据存放的内存地址，内存地址由段地址（保存在 \lstinline{ES} 寄存器中）和有效地址（或称偏移地址，保存在 \lstinline{BX} 寄存器中）两部分组成。
 
 \begin{figure}[h!]
 \captionsetup{type=table}
@@ -85,8 +85,8 @@ BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇�
 \end{figure}
 
 实际的引导加载器一般不会占用太多的扇区数量，因此可据引导加载器预估大小确定主引导记录最终需要读入多少扇区。
-用于引导本操作系统的引导加载器整体大小不超过 2048 Bytes，即不超过 4 个扇区，加载到物理地址 \verb{0x600 ~ 0xDFF} 范围内。
-有效的主引导记录分区必须以魔数 \verb{0x55 0xAA} 结尾。
+用于引导本操作系统的引导加载器整体大小不超过 2048 Bytes，即不超过 4 个扇区，加载到物理地址 \lstinline{0x600 ~ 0xDFF} 范围内。
+有效的主引导记录分区必须以魔数 \lstinline{0x55 0xAA} 结尾。
 主引导记录将引导加载器调入内存后，通过一条跳转指令跳转至引导加载器起始地址执行。
 
 \begin{minted}[breaklines, breakautoindent=true]{nasm}
