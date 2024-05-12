@@ -65,9 +65,9 @@ typedef struct __ArenaDescriptor
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena4096.pdf}
 \end{figure}
 
-内存堆按照固定的粒度进行分配，申请的内存块大小将被扩大为  $2$ 的整数次幂再行分配。
+内存堆按照固定的粒度进行分配，申请的内存块大小将被扩大为 $2$ 的整数次幂再行分配。
 内存堆是由 Arena 描述符构成的表描述的，分配内存块时遍历堆描述符表，寻找合适粒度的描述符，从 Arena 描述符所管理的页面中分配内存块。
-Arena 描述符中的 \lstinline{wGranularity} 取非法值 \lstinline{0} 时，表示该描述符为空描述符，取非法值 1 时，表示此 Arena 描述符级联到下一层 Arena 描述符表，可据此对内存堆进行扩展。
+Arena 描述符中的 \lstinline{wGranularity} 取非法值 \lstinline{0} 时，表示该描述符为空描述符，取非法值 \lstinline{1} 时，表示此 Arena 描述符级联到下一层 Arena 描述符表，可据此对内存堆进行扩展。
 
 \subsubsection{堆空间保护}
 

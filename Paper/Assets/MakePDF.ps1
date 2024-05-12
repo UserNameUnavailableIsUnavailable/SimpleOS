@@ -55,7 +55,6 @@ catch
 
 Write-Host "Creating links for ordinary assets."
 $pictures = Get-ChildItem -Recurse -Filter "*.png"
-$pictures += Get-ChildItem -Recurse -Filter "*.jpg"
 try 
 {
     foreach ($picture in $pictures)

@@ -1,4 +1,4 @@
-\documentclass{ctexart}
+\documentclass[a4paper, twoside]{ctexart}
 \usepackage{amsmath, amsthm, amssymb}
 \usepackage{array}
 \usepackage[longtable]{multirow}
@@ -8,7 +8,12 @@
 \usepackage{geometry}
 \usepackage{fancyhdr}
 \usepackage{float}
+% for inline verbatim %
 \usepackage{listings}
+\lstset {
+    basicstyle = \bfseries\zihao{-5}\ttfamily\linespread{1.5}
+}
+
 \usepackage{longtable}
 \usepackage{ltxtable}
 \usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=blue]{hyperref}
@@ -35,8 +40,8 @@
 \newcommand\GiB[1]{\SI{#1}{GiB}}
 \newcommand\TO{\textasciitilde{ }}
 \newcommand\blankline[2]{\underline{\makebox[#1][c]{#2}}}
-\setCJKfamilyfont{zhsong}[AutoFakeBold = {2.17}]{SimSun}
-\renewcommand*{\songti}{\CJKfamily{zhsong}}
+%\setCJKfamilyfont{zhsong}[AutoFakeBold = {2.17}]{SimSun}
+%\renewcommand*{\songti}{\CJKfamily{zhsong}}
 \renewcommand\verb[1]{\mintinline{text}{#1}}
 \numberwithin{figure}{section}
 \numberwithin{equation}{section}
@@ -44,7 +49,7 @@
 
 \title{基于 x86 体系结构的 Simple 操作系统设计与实现}
 \author{戴政奕}
-\singlespacing
+\linespread{1.5}
 \begin{document}
 
 \sloppy{}
