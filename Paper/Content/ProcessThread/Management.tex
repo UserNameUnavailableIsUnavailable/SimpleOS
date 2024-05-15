@@ -62,7 +62,7 @@ typedef struct __ThreadControlBlock
     \Centering
     \caption{线程调度队列（一）}
     \label{SCHEDULER_QUEUE_0}
-    \includegraphics[scale=0.9, frame]{build/Paper/Assets/ThreadRelation_00.pdf}
+    \includegraphics[scale=0.9]{build/Paper/Assets/ThreadRelation_00.pdf}
 \end{figure}
 
 Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队尾 \lstinline{*g_lpReadyQueue}\lstinline{->lpPrev}。
@@ -72,7 +72,7 @@ Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队
     \Centering
     \caption{线程调度队列（二）}
     \label{SCHEDULER_QUEUE_1}
-    \includegraphics[scale=0.9, frame]{build/Paper/Assets/ThreadRelation_01.pdf}
+    \includegraphics[scale=0.9]{build/Paper/Assets/ThreadRelation_01.pdf}
 \end{figure}
 
 上述调度发生于内核态，中断例程使用 Thread \#5 的内核栈。
@@ -83,7 +83,7 @@ Thread \#5 从处理器上换下，保存上下文后，链接到调度队列队
     \Centering
     \caption{线程切换}
     \label{THREAD_SWITCH}
-    \includegraphics[scale=0.75, frame]{build/Paper/Assets/ContextSwitch.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/ContextSwitch.pdf}
 \end{figure}
 
 调度队列中，存在特殊的空闲线程（Idle Thread），空闲线程实际上就对应于调度队列中的头结点。
@@ -119,5 +119,5 @@ typedef struct __ProcessControlBlock
     \Centering
     \caption{进程、线程的拓扑结构}
     \label{PROCESS_THREAD_TOPO}
-    \includegraphics[scale=0.75, frame]{build/Paper/Assets/ProcessThreadRelation.pdf}
+    \includegraphics[scale=0.75]{build/Paper/Assets/ProcessThreadRelation.pdf}
 \end{figure}
