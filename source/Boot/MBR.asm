@@ -2,34 +2,39 @@
 %include "Boot/BootProperty.S"
 %include "Boot/DiskProperty.S"
 ; loader 在磁盘中的起始扇区
-%define  LOADER_BEGIN_SECTOR (0x02) 
+%define  LOADER_BEGIN_SECTOR (0x03) 
 ; 读磁盘操作允许重试5次
 %define MAX_IO_FAILURE_TIMES (0x05) 
 org MBR_BASE                      ; 用于定位到MBR
 ;; FAT文件系统引导扇区（512B）
-jmp MBR.ReadBootloaderFromDisk                ; 与0x90共同构成BS_jmpBoot字段（JMP即0xeb），跳转到boostrap以进一步启动bootloader
-;     db 0x90                       ; BS_jmpBoot字段      offset=0，3字节，根据微软文档描述，对应于x86的跳转指令JMP，后跟一个8位立即数
-;     db "SIMPLEOS"                 ; BS_OEMName字段      offset=3，8字节，一般记录格式化改卷的操作系统名称（SIMPLEOS）
-;     dw DISK_SECTOR_SIZE           ; BPB_BytsPerSec字段  offset=11，2字节（WORD），每个扇区（sector）大小，设置为512字节
-;     db 1                          ; BPB_SecPerClus字段  offset=13，1字节，每个簇的大小（单位为扇区），设置为1个扇区
-;     dw 1                          ; BPB_RsvdSecCnt字段  offset=14，1字，保留用于对齐的扇区数量，一般与簇的大小相同
-;     db 2                          ; BPB_NumFATs字段     offset=16，1字节，卷中的文件分区表数量，一般取2
-;     dw 224                        ; BPB_RootEntCnt字段  offset=17，2字节，详见文档
-;     dw 2880                       ; BPB_TotSec16字段    offset=19，2字节，磁盘扇区数目（总扇区数目不超过0x1'0000）
-;     db 0xf0                       ; BPB_Media字段       offset=21，1字节，标识存储介质类型，0xf0标识可拔插介质
-;     dw 9                          ; BPB_FatSz16字段     offset=22，2字节，一张FAT占用的扇区数目
-;     dw 18                         ; BPB_SecPerTrk字段   offset=24，2字节，一条磁道包含的扇区数，用于0x13异常发生时屏蔽坏道
-;     dw 2                          ; BPB_NumHeads字段    offset=26，2字节，磁头数
-;     dd 0                          ; BPB_HiddSec字段     offset=28，4字节，FAT之前的隐藏分区数，由于不使用分区，故置0
-;     dd 0                          ; BPB_TotSec32字段    offset=32，4字节，扇区数，置为0（详见规范）
-; ;; FAT12/16卷扩展BPB结构
-;     db 0x80                       ; BPB_DrvNum，0x13中断驱动号，只能是0x80或0x00
-;     db 0x00                       ; BS_Reserved1，保留
-;     db 0x29                       ; BS_BootSig
-;     dd 0x12270143                 ; BS_VolID 卷的序列号，将当前日期和时间拼接得到（仅作标识用）
-;     db "Simple-OS  "              ; BS_VolLab 卷标，必须占11字节
-;     db "FAT12   "                 ; BS_FilSysType 文件系统类型，必须填满8字节
-;     times 18 db 0
+jmp near MBR.ReadBootloaderFromDisk   ; BS_jmpBoot, 0 ~ 2
+    db "SimpleOS"                     ; BS_OEMName, 3 ~ 10
+    dw 512                            ; BPB_BytsPerSec, 11 ~ 12
+    db 8                              ; BPB_SecPerClus, 13
+    dw 8                              ; BPB_RsvdSecCnt
+    db 2                              ; BPB_NumFATs
+    dw 0                              ; BPB_RootEntCnt
+    dw 0                              ; BPB_TotSec16
+    db 0xf0                           ; BPB_Media
+    dw 0                              ; BPB_FatSz16
+    dw 18                             ; BPB_SecPerTrk
+    dw 0                              ; BPB_NumHeads
+    dd 0                              ; BPB_HiddSec
+    dd (1 << 30) / (1 << 9)           ; BPB_TotSec32
+;; FAT32 扩展 BPB 结构
+    dd (1 << 11)                      ; BPB_FATSz32
+    dw 0x00                           ; BPB_ExtFlags
+    dw 0x00                           ; BPB_FSVer
+    dd 2                              ; BPB_RootClus
+    dw 1                              ; BPB_FSInfo
+    dw 6                              ; BPB_BkBootSec
+    times 12 db 0                     ; BPB_Reserved
+    db 0x80                           ; BS_DrvNum
+    db 0                              ; BS_Reserved1
+    db 0x29                           ; BS_BootSig
+    dd 05141632                       ; BS_VolID
+    db "SimpleOS   "                  ; BS_VolLab
+    db "FAT32   "                     ; BS_FilSysType
 ; 从磁盘中加载 bootloader 到内存中
 %include "Boot/RealModeUtility/Print.asm"
 bits 16
@@ -65,7 +70,7 @@ MBR.ReadBootloaderFromDisk.NextSector:
     mov ax, es
     add ax, SECTOR_SIZE >> 4
     mov es, ax ; 段后移512字节
-    cmp cl, 8 ; 读取 2 ~ 5 扇区（CHS）
+    cmp cl, 7 ; 读取 3 ~ 6 扇区（CHS）
 ; MBR.ReadBootloaderFromDisk.NextSurface:
 ;     cmp cl, SECTORS_PER_TRACK ; 检查是否已经读完一张盘面
 ;     jbe MBR.ReadBootloaderFromDisk.ReadSector ; 继续读取当前盘面的扇区
@@ -100,4 +105,13 @@ MBR.ReadBootloaderFromDisk.OK:
 MBR.ReadBootloaderFromDisk.OK_MSG:
     db "[OK] Successfully read bootloader from disk.", 0x0d, 0x0a, 0x00
 times (SECTOR_SIZE - ($ - $$) - 2)  db 0   ; ($ - $$)表示当前段已经写入的字节数，末尾两个字节固定
-db 0x55, 0xaa
+db 0x55, 0xaa ; Signature_word
+
+; FSInfo
+dd 0x41615252 ; FSI_LeadSig
+times 480  db 0 ; FSI_Reserved1
+dd 0x61417272 ; FSI_StructSig
+dd 0xFFFFFFFF ; FSI_Free_Count
+dd 0xFFFFFFFF ; FSI_NxtFree
+times 12 db 0 ; FSI_Reserved2
+dd 0XAA550000 ; FSI_TrailSig

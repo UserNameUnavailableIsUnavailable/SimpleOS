@@ -6,7 +6,7 @@
     "C_Cpp.default.cppStandard": "c++11",
     "C_Cpp.default.cStandard": "c11",
     "C_Cpp.formatting": "vcFormat",
-    "C_Cpp.default.intelliSenseMode": "msvc-x86",
+    "C_Cpp.default.intelliSenseMode": "windows-msvc-x86",
     "C_Cpp.default.includePath": 
     [
         "${workspaceFolder}/source/include"

@@ -233,9 +233,9 @@ Boot.Loader.PagingEnable.OK:
 ; 加载内核到临时位置，对应 768 号页表 PDT 232 ~ 255，虚拟地址，共计 24 * 4 KiB
 bits 32
 Boot.Loader.LoadKernel:
-    push dword 5 ; dwLBA， Kernel 在磁盘中自第五个扇区开始存放
+    push dword 4112 ; dwLBA， Kernel 在磁盘中自第 12 个扇区开始存放
     push dword KERNEL_FILE_BASE; lpDstAddr，内核临时加载到 (768, 232, 0) ~ (768, 255, 0)
-    push dword 192 ; 192 个扇区待加载
+    push dword 192 ; 待加载扇区
     call Boot.ProtectedModeUtility.ReadDisk
     add esp, 12
     jc Boot.ProtectedModeUtility.Halt ; 出现错误
