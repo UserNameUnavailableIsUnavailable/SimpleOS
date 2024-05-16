@@ -1,12 +1,8 @@
 \subsection{基本功能函数库}
 
 操作系统内核主要以 C 语言编写，为了提高操作系统内核模块的重用性，需要将频繁使用的功能模块抽离出来单独实现，并作为通用的函数库供内核调用。
-
-这些通用的函数库可参考 C 标准库中提供的库函数进行设计，如 \lstinline{itoa}、\lstinline{putchar}、\lstinline{memset}、\lstinline{strlen}、\lstinline{strcmp} 等。
-
-其实现并不复杂，只是从执行效率的角度而言，类似于 \lstinline{memset} 这样的函数用纯汇编实现更为合适。
-
-由于这些基本函数的实现并不复杂，本文不作过多展开。
+这些通用的函数库可参考 C 标准库中提供的库函数进行设计，如 \lstinline{itoa}、\lstinline{putchar}、\lstinline{memset}、\lstinline{strlen}、\lstinline{strcmp} 等，
+本节主要探讨实现这些基本功能函数采用的若干技术细节。
 
 \subsubsection{内联汇编}
 
@@ -53,8 +49,7 @@ x86 体系结构下，使用较多的是标准调用约定（或称 C 调用约�
 
 本项目开发的操作系统工作于 32 位环境下，采用 4 字节边界对齐的方式。
 上述代码中，\lstinline{Caller} 通过 \lstinline{call} 发起函数调用时，需要确保 \lstinline{esp} 按照 4 字节边界对齐，即 \lstinline{esp} $mod 4 = 0$，这样可确保 \lstinline{Callee} 从栈中一次性读出的 4 字节包含了一条完整的数据（除非是 \lstinline{QWORD} 这样占用 8 字节空间的参数，需要两次访存才能取得完整数据）。
-边界对齐还有额外的好处，由于栈中的每个参数都是 4 字节的整数倍，因此可以利用这一特性实现可变参数（Variable Parameters），即函数的参数个数可以是不确定的，C 标准库中的 \lstinline{printf} 就是一例。
-本节在实现 \lstinline{VideoTextModePrintFormatted} 时将会使用到这一技术。
+边界对齐还有额外的好处，由于栈中的每个参数大小都是 4 字节的整数倍，故可以利用这一特性实现可变参数（Variable Parameters），即函数的参数个数可以是不确定的，C 标准库中的 \lstinline{printf} 就是一例。
 
 \begin{minted}{nasm}
 Caller:
@@ -79,13 +74,13 @@ Callee:
 
 上述代码中 \lstinline{Caller} 执行的函数调用前的压栈（被称作 prolog）、返回后的清栈（被称作 epilog）操作以及 \lstinline{Callee} 执行的堆栈框架（创建、回收栈帧）指令，都会带来额外的开销。
 除了 C 调用约定，C 语言编译器还支持很多其他的调用约定。
-本项目中除了 C 调用约定外，还使用另一种名为 fastcall 的调用约定。
+本项目中除了 C 调用约定外，还使用另一种名为 fastcall 的调用约定 \cite{msdocs-cpp}。
 fastcall 调用约定同样针对 32 位 x86 处理器，该调用约定与 C 调用约定的区别在于传递参数时前两个参数依次保存在 \lstinline{ECX} 和 \lstinline{EDX} 寄存器中，其余参数在栈上逆序推送\footnote{对于可变参数的场景，fastcall 调用约定退化为 C 调用约定。
 }，对于参数很少却使用频繁的函数而言，fastcall 是效率很高的调用约定。
 现代 C 语言编译器一般都支持 fastcall 调用约定，在 C 语言源代码中，可使用 \lstinline{__fastcall} 声明使用 fastcall 调用约定的函数。
 
 \begin{minted}[breakautoindent=true, breaklines]{cpp}
-type __fastcall function(type1 param1, type2 param2, type3 param3, ...); /* ... 此处不表示变参 */
+type __fastcall function([type1 param1, type2 param2, type3 param3, ...]);
 \end{minted}
 
 汇编代码和 C 语言代码最终总是被编译为具有特定二进制格式的目标文件，如本项目使用的 ELF32 二进制格式。
@@ -158,7 +153,7 @@ BIOS 提供了 \lstinline{0x10} 号中断 （表 \ref{BIOS_PRINT_CHAR}），该�
   \Centering
   \caption{主引导记录打印日志信息}
   \label{MBR_LOG}
-  \includegraphics[scale=0.8, frame]{build/Paper/Assets/MBR-Print-Logs.png}
+  \includegraphics[scale=0.8]{build/Paper/Assets/MBR-Print-Logs.png}
 \end{figure}
 
 进入 32 位保护模式后，为继续使用字符打印功能，需要重新对 VGA 显示适配器的功能进行封装。

@@ -10,6 +10,7 @@
 \subsubsection{日志}
 
 基于前述字符串打印函数，本项目中位内核设定了四种日志级别，通过在合适位置插入不同级别的日志信息，可在内核运行过程中从宏观上判断内核此时的状态。
+例如，下述代码中 \lstinline{kerror} 就用于打印错误日志。
 
 \begin{minted}[breakautoindent=true, breaklines]{cpp}
 #define printk(...) VideoTextModePrintFormatted(__VA_ARGS__)
@@ -20,32 +21,11 @@
     printk(__VA_ARGS__); \
     g_VideoTextModeColor = tmp; \
 }
-
-#define kwarn(...) { \
-    int tmp = g_VideoTextModeColor; \
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_WARN; \
-    printk(__VA_ARGS__); \
-    g_VideoTextModeColor = tmp; \
-}
-
-#define kmessage(...) { \
-    int tmp = g_VideoTextModeColor; \
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO; \
-    printk(__VA_ARGS__); \
-    g_VideoTextModeColor = tmp; \
-}
-
-#define ksuccess(...) { \
-    int tmp = g_VideoTextModeColor; \
-    g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_OK; \
-    printk(__VA_ARGS__); \
-    g_VideoTextModeColor = tmp; \
-}
 \end{minted}
 
 \subsubsection{内核断言}
 
-断言是一种实用的调试手段，通过在程序中通常不可能出错的位置插入断言，可以高效地缩小错误所在范围，它在前述的日志打印功能基础上实现。
+断言是一种实用的调试手段，通过在程序中通常不可能出错的位置插入断言，可缩小错误所在范围，断言在前述的日志打印功能基础上实现。
 本项目中的断言宏函数 \verb{KERNEL_ASSERT} 将在断言条件出错时，打印出错的源代码文件路径、行号等信息，其声明如下。
 
 \begin{minted}[breaklines, breakautoindent=true]{cpp}
@@ -58,7 +38,8 @@ void panic(LPCSTR lpszFileName, DWORD dwLine, LPCSTR lpszFunc, LPCSTR lpszCondit
     }
 \end{minted}
 
-其中，\verb{panic} 函数实现如下，它使用了之前实现的格式化字符串打印函数，断言宏函数就是使用 \verb{panic} 打印出错信息的。当断言出错时，由 \verb{panic} 打印出错信息，然后使 CPU 处于停机状态，避免继续运行造成更严重的错误。
+其中，\verb{panic} 函数实现如下，它使用了之前实现的格式化字符串打印函数，断言宏函数就是使用 \verb{panic} 打印出错信息的。
+当断言出错时，表明内核进入了绝不应该出现的错误状态，此时由 \verb{panic} 打印出错信息，然后使 CPU 处于停机状态，避免继续运行造成更严重的错误。
 
 \begin{minted}[breaklines, breakautoindent=true]{cpp}
 void panic(LPCSTR lpszFileName, DWORD dwLine, LPCSTR lpszFunc, LPCSTR lpszCondition)

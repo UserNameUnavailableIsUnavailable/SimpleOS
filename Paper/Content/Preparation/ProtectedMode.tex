@@ -1,4 +1,4 @@
-\subsection{保护模式}
+\subsection{开启 32 位保护模式}
 
 为了实现对内存的访问控制，x86 体系结构引入了保护模式的概念。
 保护模式中仍然沿用了实模式下内存分段的概念，在保证向下兼容的同时增加了对内存段的访问保护。
@@ -6,7 +6,7 @@
 在保护模式下，每个内存段被赋予诸如段的地址范围、特权级等属性，内存段这些属性存放在一个名为全局描述符（Global Descriptor）的数据结构中。
 若干个全局描述符连续存放在某一块内存区域，形成了全局描述符表（Global Descriptor Table）。
 与全局描述符和全局描述符表相对的是局部描述符（Local Descriptor）和局部描述符表（Local Descriptor Table），局部描述符用于支持对某个程序的分段。
-现代操作系统多采用平坦内存模型，在 x86 平台上，常将 GDT 中的描述符范围设置成处理器最大寻址空间来实现基本平坦模型。
+现代操作系统多采用平坦内存模型，在 x86 平台上，一般将 GDT 中的描述符范围设置成处理器最大寻址空间来实现基本平坦模型。
 
 GDT 的地址及大小信息保存在专门的 \lstinline{GDTR} 寄存器中（图 \ref{GDTR}）。
 x86 提供了专门的指令 \lstinline{lgdt}，用于设置 \lstinline{GDTR} 寄存器。
@@ -43,41 +43,39 @@ x86 体系结构下的任何访存操作都必须通过分段机制，这意味�
 本项目中，初始的 GDT 包含以下几个段描述符：
 
 \begin{itemize}
-  \item 空段
-  \item 指令段
-  \item 数据段
-  \item 显示适配器（彩色模式）
-  \item 显存适配器（黑白模式）
-  \item 显存适配器（文字模式）
+  \item 空段：用作错误检测。
+  \item 内核指令段：内核程序的指令，覆盖整个虚拟空间。
+  \item 内核数据段：内核程序的数据，覆盖整个虚拟空间。
+% \item 显示适配器（彩色模式）
+% \item 显存适配器（黑白模式）
+  \item 显存适配器（文字模式）：显存，只允许由内核控制。
 \end{itemize}
 
 其中，指令段和数据段覆盖整个 4 GiB 虚拟内存空间（尽管此时尚未开启分页），显存段中保存显存段的物理地址范围。假定 GDT 起始地址为 \lstinline{GDT_BASE}，最大偏移量为 \lstinline{GDT_LIMIT}，就可以通过下述指令加载 GDT。需要注意的是此时 CPU 尚处于实模式，不同于保护模式下所有寄存器都可用于基址、变址寻址，实模式下仅 \lstinline{BX} 和 \lstinline{BP} 寄存器可用于基址寻址，仅 \lstinline{SI} 和 \lstinline{DI} 寄存器可用于变址寻址。因此需要将栈顶指针 \lstinline{SP} 的值暂存入 \lstinline{BP} 后，使用 \lstinline{BP} 进行寻址。
+% \begin{minted}{nasm}
+% bits 16 ; 16 位指令
+%     push bp
+%     push dword GDT_BASE
+%     push dword GDT_LIMIT
+%     mov bp, sp
+%     lgdt [bp]
+%     cli
+% \end{minted}
 
-\begin{minted}{nasm}
-bits 16 ; 16 位指令
-    push bp
-    push dword GDT_BASE
-    push dword GDT_LIMIT
-    mov bp, sp
-    lgdt [bp]
-    cli
-\end{minted}
-
-进入保护模式前，还需要执行关中断指令 \lstinline{cli} 以防止中断标志位被意外打开。
+进入保护模式前，还需要执行关中断指令 \lstinline{cli}，以防止中断标志位被意外打开。
 BIOS 为实模式下的 CPU 设置了中断向量表，因此实模式下的中断可被正确地处理。
 不同主板 BIOS 的实现（或模拟器、虚拟机平台提供的 BIOS）有所差异，很有可能在实模式下是允许 CPU 接受并处理外部中断事件（如键盘输入就是一类中断事件）的。
 进入保护模式后，如不将中断标志位 \lstinline{EFLAGS.IF} 清零，将导致 CPU 在开中断的情况下进入位保护模式。
 此后一旦触发外部中断（如时钟中断）事件且 CPU 受理，CPU 会依据中断描述符寄存器 \lstinline{IDTR} 尝试访问中断描述符表（Interupt Descritptor Table，IDT），根据 IDT 中指示的段地址执行对应地址处的中断例程，其后果无法预料。
 有关中断和异常处理的内容将在后续小节详细展开。
 正确加载 GDT 后，打开 \lstinline{CR0.PE}（Protected Enable），即可使能保护模式。
-
-\begin{minted}[breaklines, breakautoindent=true]{nasm}
-bits 16
-Boot.Loader.ProtectedEnable:
-    mov eax, cr0
-    or eax, 0b0000_0001
-    mov cr0, eax
-\end{minted}
+% \begin{minted}[breaklines, breakautoindent=true]{nasm}
+% bits 16
+% Boot.Loader.ProtectedEnable:
+%     mov eax, cr0
+%     or eax, 0b0000_0001
+%     mov cr0, eax
+% \end{minted}
 
 打开 \lstinline{CR0.PE} 位后，CPU 指令流水线上的下几条指令仍然是按照 16 位指令的方式进行译码的，而保护模式开启后执行的指令都必须按照 32 位指令的方式进行译码。
 因此，使能 \lstinline{CR0.PE} 后紧跟的指令必须是 16 位的、能够清空当前流水线的指令——远跳转指令。
@@ -94,17 +92,17 @@ Boot.Loader.RefreshPipeline:
 进入保护模式后，需要执行对段寄存器的初始化操作，其中最关键的就是将数据段寄存器 \lstinline{DS} 和堆栈段寄存器 \lstinline{SS} 设置成数据段选择子。
 在操作系统调入前，\lstinline{ES}（\lstinline{insw} 指令需要使用）、\lstinline{FS} 均指向数据段选择子，\lstinline{GS} 指向显存文本模式段，用于引导加载器字符串打印函数。
 进入内核后，由于采用了平坦内存模型，段寄存器将很少被使用到。
-因此，在操作系统内核程序装载完成后，最好将除 \lstinline{CS}、\lstinline{DS}、\lstinline{SS} 以外的段寄存器全部清零。
+因此，在操作系统内核程序装载完成后，需将除 \lstinline{CS}、\lstinline{DS}、\lstinline{SS} 以外的段寄存器全部清零。
 
-\begin{minted}[breaklines, breakautoindent=true]{nasm}
-bits 32
-Boot.Loader.EnterProtectedMode:
-    mov ax, SEGMENT_SELECTOR_DATA
-    mov ds, ax
-    mov es, ax
-    mov fs, ax
-    mov ss, ax
-    mov ax, SEGMENT_SELECTOR_VIDEO_TEXT_MODE
-    mov gs, ax
-    mov esp, LOADER_STACK_BASE ; LOADER_STACK_BASE 以下为专供引导加载器使用的栈空间
-\end{minted}
+% \begin{minted}[breaklines, breakautoindent=true]{nasm}
+% bits 32
+% Boot.Loader.EnterProtectedMode:
+%     mov ax, SEGMENT_SELECTOR_DATA
+%     mov ds, ax
+%     mov es, ax
+%     mov fs, ax
+%     mov ss, ax
+%     mov ax, SEGMENT_SELECTOR_VIDEO_TEXT_MODE
+%     mov gs, ax
+%     mov esp, LOADER_STACK_BASE ; LOADER_STACK_BASE 以下为专供引导加载器使用的栈空间
+% \end{minted}

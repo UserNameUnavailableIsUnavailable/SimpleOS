@@ -33,12 +33,12 @@
 \end{minipage}
 \end{figure}
 
-\begin{minted}{nasm}
-Enable_A20:
-    in al, 0x92
-    test al, 0b0000_0010 ; 检测是否已经打开
-    jne AlreadyEnabled
-    or al, 0b0000_0010 ; 第一位置位
-    out 0x92, al ; 开启 A20 地址线
-AlreadyEnabled:
-\end{minted}
+% \begin{minted}{nasm}
+% Enable_A20:
+%     in al, 0x92
+%     test al, 0b0000_0010 ; 检测是否已经打开
+%     jne AlreadyEnabled
+%     or al, 0b0000_0010 ; 第一位置位
+%     out 0x92, al ; 开启 A20 地址线
+% AlreadyEnabled:
+% \end{minted}
