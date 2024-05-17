@@ -1,11 +1,11 @@
-\subsection{外中断硬件初始化}
+﻿\subsection{外中断硬件初始化}
 
 外中断经由中断控制器受理，本节简要介绍用于中断控制的 8259A 及发生时钟中断的 8253 定时器。
 
 \subsubsection{外中断控制器}
 
 CPU 处理的外中断实际上是经由可编程中断芯片（Programmable Interupt Chip）筛选后送入 INTR 引脚的，Intel 8259A 或 APIC（Advanced PIC）就是常见的 PIC。
-本操作系统涉及到的外中断类型有限，故使用 Intel 8259A  \cite{8259a} 作为中断控制器\footnote{Intel 80386 及之后的处理器中，8259A 中断控制器实际上是由 APIC 中断控制器提供的 8259A 兼容模式 \cite{ia32}}。
+本操作系统涉及到的外中断类型有限，故使用 Intel 8259A  \cite{8259a} 作为中断控制器 \footnote{Intel 80386 及之后的处理器中，8259A 中断控制器实际上是由 APIC 中断控制器提供的 8259A 兼容模式 \cite{ia32}}。
 
 x86 处理器在使用 8259A 时采用两级级联的方式，从片接收的中断通过从片的 INTR 引脚发送给主片的 IRQ2 引脚（图 \ref{8259A_PIC}）。
 从片上的中断处理完毕后，需由主片向从片传递 EOI（End Of Interrupt）信号。

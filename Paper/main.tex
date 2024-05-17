@@ -1,4 +1,6 @@
-\documentclass[a4paper, twoside]{ctexart}
+﻿\documentclass[UTF8, a4paper, oneside]{article}
+\usepackage[heading=true]{ctex}
+%\usepackage[xCJKecglue=true, PunctStyle=kaiming]{xeCJK}
 \usepackage{amsmath, amsthm, amssymb}
 \usepackage{array}
 \usepackage[longtable]{multirow}
@@ -38,7 +40,7 @@
 \newcommand\KiB[1]{\SI{#1}{KiB}}
 \newcommand\MiB[1]{\SI{#1}{MiB}}
 \newcommand\GiB[1]{\SI{#1}{GiB}}
-\newcommand\TO{\textasciitilde{ }}
+\newcommand\TO{\textasciitilde{}\ }
 \newcommand\blankline[2]{\underline{\makebox[#1][c]{#2}}}
 %\setCJKfamilyfont{zhsong}[AutoFakeBold = {2.17}]{SimSun}
 %\renewcommand*{\songti}{\CJKfamily{zhsong}}
@@ -63,10 +65,10 @@
 
 % 摘要、目录 %
 \pagestyle{plain}
-\pagenumbering{Roman} %页码为大写罗马数字
+\pagenumbering{Roman} % 页码为大写罗马数字
 % 中文摘要 %
 \input{Paper/Content/ChAbs.tex}
-\cleardoublepage
+\clearpage
 % 英文摘要 %
 \input{Paper/Content/EnAbs.tex}
 \cleardoublepage
@@ -76,29 +78,29 @@
 
 % 正文 %
 \setcounter{page}{0} 
-\pagenumbering{arabic} %页码为大写罗马数字
+\pagenumbering{arabic} % 页码为大写罗马数字
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[C]{河海大学本科毕业论文}
 \fancyfoot[C]{\thepage}
 
 \input{Paper/Content/Intro.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/Preparation.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/InteruptException.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/Memory.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/ProcessThread.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/FileSystem.tex}
-\cleardoublepage
+\clearpage
 
 \input{Paper/Content/Summary.tex}
 \cleardoublepage

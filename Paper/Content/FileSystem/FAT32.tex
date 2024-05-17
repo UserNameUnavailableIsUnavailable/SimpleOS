@@ -1,13 +1,13 @@
-\subsection{构建 FAT32 文件系统}
+﻿\subsection{构建 FAT32 文件系统}
 
 在 FAT32 文件系统中，文件被分割为若干个基本单位——簇（Cluster），存放于磁盘上。文件的各个簇以链表的形式链接在一起。
 链表指针以元组的形式集中存放在单独的数据块中，形成文件分区表（File Allocation Table，FAT）。
 分区表采用冗余备份方式存放，即以一式两份方式存放于磁盘中。
 诸如 FAT 大小等的文件系统元信息存放在主引导记录扇区中，主引导记录与引导加载器等用于引导操作系统的扇区共同构成 BIOS 参数块（BIOS Parameter Block，BPB）。
-BPB 中指明了文件系统根目录所在的簇，从根目录出发可访问到文件系统中的所有文件\cite{fat-spec}。
+BPB 中指明了文件系统根目录所在的簇，从根目录出发可访问到文件系统中的所有文件 \cite{fat-spec}。
 
 如图 \ref{FAT32_EXAMPLE}，根目录起始簇号为 2，共占用 2 个簇，2 号簇的后继为 \lstinline{FAT[2] = 6}；
-普通文件 \lstinline{\FILE.TXT} 起始簇号为 3，共占用 2 个簇，3号簇后继为 \lstinline{FAT[3] = 5}；
+普通文件 \lstinline{\FILE.TXT} 起始簇号为 3，共占用 2 个簇，3 号簇后继为 \lstinline{FAT[3] = 5}；
 子目录文件 \lstinline{\SimpleOS\} 起始簇号为 4，占用 1 个簇，任意子目录的首两个目录项必须为 \lstinline{.} 和 \lstinline{..}，分别代表当前目录和上级目录。
 \lstinline{EOF} 是特殊的簇号，其值为 \lstinline{-1} 的补码 \lstinline{0xFFFF'FFFF}，代表该簇为文件的最后一个簇。
 

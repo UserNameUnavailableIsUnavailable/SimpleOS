@@ -1,20 +1,16 @@
-\subsection{启用虚拟内存分页模式}
+﻿\subsection{虚拟内存分页}
 
 分页机制为操作系统内存管理提供了强大的支持。
 x86 分页机制中，内存虚拟地址占 32 位，每个物理页占 \KiB{4}，页表项占 \Bytes{4}，因此每张页表可容纳 1024 个表项。表示 32 位的虚拟地址空间就需要两级页表，
 在 x86 分页机制下被称作页目录（Page Directory）和页表（Page Table）。x86 体系结构中页目录项记作 PDE（Page Directory Entry），页表项记作 PTE（Page Table Entry）。
 
-访问 32 位虚拟地址 \lstinline{vaddr} 的流程如下：
+将页目录记作 \lstinline{pd}，则访问 32 位虚拟地址 \lstinline{vaddr} 的流程如下：
 
 \begin{enumerate}
-  \item[（1）] 根据 \lstinline{vaddr[31:22]} 在页目录中索引到相应 PDE，根据物理页框号 \lstinline{PDE[31:22]} 访问页表所在的物理页框。
-  \item[（2）] 根据 \lstinline{vaddr[21:12]} 在页表中索引到相应 PTE，根据物理页框号 \lstinline{PTE[31:22]} 访问实际物理页框。
-  \item[（3）] 根据 \lstinline{vaddr[11:0]} 指示的页内偏移在物理页框中访问对应的内存单元。
+  \item[（1）] 根据 \lstinline{vaddr[31:22]} 在页目录 \lstinline{pd} 中索引到相应 PDE（\lstinline{pd[vaddr[31:22]]}，记作 \lstinline{pde}），根据物理页框号 \lstinline{pde[31:22]} 访问页表所在的物理页框（记作 \lstinline{pt}）。
+  \item[（2）] 根据 \lstinline{vaddr[21:12]} 在 \lstinline{pt} 中索引到相应 PTE（\lstinline{pt[vaddr[21:12]]}，记作 \lstinline{pte}），根据物理页框号 \lstinline{pte[31:22]} 访问实际物理页框（记作 \lstinline{frame}）。
+  \item[（3）] 根据 \lstinline{vaddr[11:0]} 指示的页内偏移在物理页框中访问对应的内存单元 \lstinline{frame[vaddr[11:0]]}。
 \end{enumerate}
-
-\subsubsection{虚拟地址空间划分方案}
-
-为了便于操作系统管理，需要预先对 \GiB{4} 的虚拟地址空间进行划分。
 
 实模式下的 \MiB{1} 地址空间中包含了很多具有特殊用途的内存块，引导加载器和部分操作系统内核也位于这 \MiB{1} 地址空间内。
 在开启分页之前，需要先将实模式下的 \MiB{1} 物理地址空间映射到虚拟内存空间。
@@ -65,82 +61,80 @@ x86 分页机制中，内存虚拟地址占 32 位，每个物理页占 \KiB{4}�
     \Centering\textbf{页表项} & \Centering\textbf{物理地址} & \Centering\textbf{虚拟地址} & \Centering\textbf{备注} \\
   \hline
   \endhead
-    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}IVT, BDA, BootLoader\end{tabular}}} \\*
+    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}IVT, BDA, BootLoader\end{tabular}}} \\*
      ~~0 & \lstinline|0x0'0000| \TO \lstinline|0x0'0FFF| & \lstinline|0xC000'0000| \TO \lstinline|0xC000'0FFF|  & \\*
     &  &  & \\
     \hline
 
-    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}EDBA\end{tabular}}} \\*
+    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}EDBA\end{tabular}}} \\*
      ~~1 & \lstinline|0x9'F000| \TO \lstinline|0x9'FFFF| & \lstinline|0xC000'1000| \TO \lstinline|0xC000'1FFF| & \\*
     &  &  & \\
     \hline
 
-    ~~2 & \lstinline|0xA'0000| \TO \lstinline|0xA'0FFF| & \lstinline|0xC000'2000| \TO \lstinline|0xC000'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Video Display Memory (Color)\end{tabular}}} \\*
+    ~~2 & \lstinline|0xA'0000| \TO \lstinline|0xA'0FFF| & \lstinline|0xC000'2000| \TO \lstinline|0xC000'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Video Display Memory (Color)\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~17 & \lstinline|0xA'F000| \TO \lstinline|0xA'FFFF| & \lstinline|0xC001'1000| \TO \lstinline|0xC001'1FFF| & \\
     \hline
 
-    ~18 & \lstinline|0xB'0000| \TO \lstinline|0xB'0FFF| & \lstinline|0xC001'2000| \TO \lstinline|0xC001'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Video Display Memory (Black \& White)\end{tabular}}} \\*
+    ~18 & \lstinline|0xB'0000| \TO \lstinline|0xB'0FFF| & \lstinline|0xC001'2000| \TO \lstinline|0xC001'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Video Display Memory (Black \& White)\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~25 & \lstinline|0xB'7000| \TO \lstinline|0xB'7FFF| & \lstinline|0xC001'9000| \TO \lstinline|0xC001'9FFF| & \\
     \hline
 
-    ~26 & \lstinline|0xB'8000| \TO \lstinline|0xB'8FF|F & \lstinline|0xC001'A000| \TO \lstinline|0xC001'AFFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Video Display Memory (Text-Mode)\end{tabular}}}\\*
+    ~26 & \lstinline|0xB'8000| \TO \lstinline|0xB'8FF|F & \lstinline|0xC001'A000| \TO \lstinline|0xC001'AFFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Video Display Memory (Text-Mode)\end{tabular}}}\\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~33 & \lstinline|0xB'F000| \TO \lstinline|0xB'FFFF| & \lstinline|0xC002'1000| \TO \lstinline|0xC002'1FFF| & \\
     \hline
 
-    ~34 & \lstinline|0xC'0000| \TO \lstinline|0xC'0FFF| & \lstinline|0xC002'2000| \TO \lstinline|0xC002'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Video BIOS\end{tabular}}} \\*
+    ~34 & \lstinline|0xC'0000| \TO \lstinline|0xC'0FFF| & \lstinline|0xC002'2000| \TO \lstinline|0xC002'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Video BIOS\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~41 & \lstinline|0xC'7000| \TO \lstinline|0xC'7FFF| & \lstinline|0xC002'9000| \TO \lstinline|0xC002'9FFF| & \\
     \hline
 
-    ~42 & \lstinline|0xC'8000| \TO \lstinline|0xC'8FFF| & \lstinline|0xC002'A000| \TO \lstinline|0xC002'AFFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}ROM, Hardware-Mapped RAM\end{tabular}}} \\*
+    ~42 & \lstinline|0xC'8000| \TO \lstinline|0xC'8FFF| & \lstinline|0xC002'A000| \TO \lstinline|0xC002'AFFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}ROM, Hardware-Mapped RAM\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~81 & \lstinline|0xE'F000| \TO \lstinline|0xE'FFFF| & \lstinline|0xC005'1000| \TO \lstinline|0xC005'1FFF| & \\
     \hline
 
-    ~82 & \lstinline|0xF'0000| \TO \lstinline|0xF'0FFF| & \lstinline|0xC005'2000| \TO \lstinline|0xC005'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}BIOS\end{tabular}}} \\*
+    ~82 & \lstinline|0xF'0000| \TO \lstinline|0xF'0FFF| & \lstinline|0xC005'2000| \TO \lstinline|0xC005'2FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}BIOS\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     ~97 & \lstinline|0xF'F000| \TO \lstinline|0xF'FFFF| & \lstinline|0xC006'1000| \TO \lstinline|0xC006'1FFF| & \\
     \hline
 
-    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Memory Address Map, GDT\end{tabular}}} \\*
+    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Memory Address Map, GDT\end{tabular}}} \\*
      ~98 & \lstinline|0x0'1000| \TO \lstinline|0x0'1FFF| & \lstinline|0xC006'2000| \TO \lstinline|0xC006'2FFF| & \\*
     &  &  & \\
     \hline
 
-    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Page Directory\end{tabular}}} \\*
+    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Page Directory\end{tabular}}} \\*
      ~99 & \lstinline|0x0'2000| \TO \lstinline|0x0'2FFF| & \lstinline|0xC006'3000| \TO \lstinline|0xC006'3FFF| & \\*
     &  &  & \\
     \hline
 
-    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}Page Table \#768 (Current Page)\end{tabular}}} \\*
+    &  &  & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}Page Table \#768 (Current Page)\end{tabular}}} \\*
      100 & \lstinline|0x0'3000| \TO \lstinline|0x0'3FFF| & \lstinline|0xC006'4000| \TO \lstinline|0xC006'4FFF| & \\*
     &  &  & \\
     \hline
     
-    101 & \lstinline|0x0'4000| \TO \lstinline|0x0'4FFF| & \lstinline|0xC006'5000| \TO \lstinline|0xC006'5FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\small\arraybackslash}p{5cm}}OS Kernel\end{tabular}}} \\*
+    101 & \lstinline|0x0'4000| \TO \lstinline|0x0'4FFF| & \lstinline|0xC006'5000| \TO \lstinline|0xC006'5FFF| & \multirow{3}{*}{{\begin{tabular}{>{\RaggedRight\zihao{6}\arraybackslash}p{4cm}}OS Kernel\end{tabular}}} \\*
     \cline{1-3}
     \vdots & \vdots & \vdots & \\*
     \cline{1-3}
     255 & \lstinline|0x9'E000| \TO \lstinline|0x9'EFFF| & \lstinline|0xC00F'F000| \TO  \lstinline|0xC00F'FFFF| & \\
     \hline
   \end{longtable}
-
-\subsubsection{重新加载 GDT}
 
 页目录和页表都设置完毕后，在开启分页前，还有一个重要的细节需要处理。
 分页模式下，所有的地址都是虚拟地址，对于 \lstinline{GDTR} 中保存的地址也是如此。

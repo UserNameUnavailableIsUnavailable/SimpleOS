@@ -1,4 +1,4 @@
-\subsubsection{堆内存管理}
+﻿\subsubsection{堆内存管理}
 
 操作系统内核及用户进程在运行过程中，常需要动态的申请内存空间。
 例如，内核中维护的线程队列、进程树这些动态数据结构就依赖于动态内存分配策略。
@@ -38,7 +38,7 @@ typedef struct __ArenaDescriptor
 
 \begin{figure}[h!]
     \Centering
-    \caption{粒度为 \Bytes{16} 的描述符}
+    \caption{粒度为 \Bytes{16} 的描述符 }
     \label{ARENA16}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena16.pdf}
 \end{figure}
@@ -48,7 +48,7 @@ typedef struct __ArenaDescriptor
 
 \begin{figure}[h!]
     \Centering
-    \caption{粒度为 \Bytes{256} 的描述符}
+    \caption{粒度为 \Bytes{256} 的描述符 }
     \label{ARENA256}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena256.pdf}
 \end{figure}
@@ -58,7 +58,7 @@ typedef struct __ArenaDescriptor
 
 \begin{figure}[h!]
     \Centering
-    \caption{粒度为 \Bytes{4096} 的描述符}
+    \caption{粒度为 \Bytes{4096} 的描述符 }
     \label{ARENA4096}
     \includegraphics[scale=0.8]{build/Paper/Assets/Arena4096.pdf}
 \end{figure}

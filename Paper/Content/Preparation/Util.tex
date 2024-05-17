@@ -1,16 +1,16 @@
-\subsection{基本功能函数库}
+﻿\subsection{基本功能函数库}
 
 操作系统内核主要以 C 语言编写，为了提高操作系统内核模块的重用性，需要将频繁使用的功能模块抽离出来单独实现，并作为通用的函数库供内核调用。
 这些通用的函数库可参考 C 标准库中提供的库函数进行设计，如 \lstinline{itoa}、\lstinline{putchar}、\lstinline{memset}、\lstinline{strlen}、\lstinline{strcmp} 等，
-本节主要探讨实现这些基本功能函数采用的若干技术细节。
+本节主要探讨实现这些基本功能函数涉及的若干技术细节。
 
 \subsubsection{内联汇编}
 
-操作系统是各类硬件资源的管理者，进而需要大量地使用体系结构提供的汇编指令完成某些 C 语言本身无法完成的任务。
+操作系统是各类硬件资源的管理者，需要大量地使用体系结构提供的汇编指令完成某些 C 语言本身无法完成的任务。
 C 语言与汇编语言混编最直接的方式是采用编译器扩展的内联汇编语法。
 本项目使用的 LLVM-Clang 能够同时支持 GNU 风格和 MSVC 两种风格的内联汇编，考虑到与 NASM 的 intel 汇编语法风格保持一致，本项目中采用了 MSVC 内联汇编样式，使用 LLVM-Clang 编译时需要指定 \lstinline{-fasm-blocks} 命令行选项。
-使用 MSVC 内联汇编时，对 \lstinline{ESP} 和 \lstinline{EBP} 以外的的通用寄存器进行写操作时将由编译器视情况自动为其成 prolog 和 epilog，使用者无需将其手动压栈保存。
-此外，MSVC 内联汇编采用 MASM 语法，与 NASM 的汇编语法稍有区别，可参考 NASM 汇编文档和微软内联汇编文档\cite{msvc-inline-asm}。
+使用 MSVC 内联汇编时，对 \lstinline{ESP} 和 \lstinline{EBP} 以外的的通用寄存器进行写操作时将由编译器视情况自动保存。
+此外，MSVC 内联汇编采用 MASM 语法，与 NASM 的汇编语法稍有区别，具体细节可参考 NASM 汇编文档和微软 MSVC 内联汇编文档 \cite{msvc-inline-asm}。
 
 鉴于读写端口等汇编指令使用较为频繁，可以采用 C 语言内联函数结合内联汇编进行实现，这样，就可以以函数调用的形式使用内联汇编语句块。
 例如，下面的内联函数可向端口写入一个字节的数据。
@@ -31,7 +31,7 @@ static inline void __outbyte(WORD wPort, BYTE bData)
 
 \subsubsection{二进制应用接口规范}
 
-内联汇编镶嵌在 C 语言上下文中，C 语言对内存栈帧的操控是 C 语言代码编写者不可见的，当需要精确操控内存栈帧时（如中断现场的保存和恢复），整个功能模块必须以纯粹的汇编语言实现，这时就需要考虑 C 语言模块和汇编语言模块之间如何相互调用的问题，即\textbf{调用约定（Calling Convention）}。调用约定从概念上从属于另一个更宽泛的概念——应用程序二进制接口（Application Binary Interface）。
+内联汇编镶嵌在 C 语言上下文中，C 语言对内存栈帧的操控是 C 语言代码编写者不可见的，当需要精确操控内存栈帧时（如中断现场的保存和恢复），整个功能模块必须以纯粹的汇编语言实现，这时就需要考虑 C 语言模块和汇编语言模块之间如何相互调用的问题，即 \textbf{调用约定（Calling Convention）}。调用约定从概念上从属于另一个更宽泛的概念——应用程序二进制接口（Application Binary Interface）。
 不论是汇编语言还是 C 语言这样的高级语言，在二进制层面上都是兼容的。
 CPU 最后解释执行的总是二进制的机器指令。
 只要汇编程序和高级语言编写的程序都遵循同样的调用约定，就可以保证最后链接形成的二进制文件能够在 CPU 上正确解释执行。
@@ -75,17 +75,13 @@ Callee:
 上述代码中 \lstinline{Caller} 执行的函数调用前的压栈（被称作 prolog）、返回后的清栈（被称作 epilog）操作以及 \lstinline{Callee} 执行的堆栈框架（创建、回收栈帧）指令，都会带来额外的开销。
 除了 C 调用约定，C 语言编译器还支持很多其他的调用约定。
 本项目中除了 C 调用约定外，还使用另一种名为 fastcall 的调用约定 \cite{msdocs-cpp}。
-fastcall 调用约定同样针对 32 位 x86 处理器，该调用约定与 C 调用约定的区别在于传递参数时前两个参数依次保存在 \lstinline{ECX} 和 \lstinline{EDX} 寄存器中，其余参数在栈上逆序推送\footnote{对于可变参数的场景，fastcall 调用约定退化为 C 调用约定。
+fastcall 调用约定同样针对 32 位 x86 处理器，该调用约定与 C 调用约定的区别在于传递参数时前两个参数依次保存在 \lstinline{ECX} 和 \lstinline{EDX} 寄存器中，其余参数在栈上逆序推送 \footnote{ 对于可变参数的场景，fastcall 调用约定退化为 C 调用约定。
 }，对于参数很少却使用频繁的函数而言，fastcall 是效率很高的调用约定。
 现代 C 语言编译器一般都支持 fastcall 调用约定，在 C 语言源代码中，可使用 \lstinline{__fastcall} 声明使用 fastcall 调用约定的函数。
 
 \begin{minted}[breakautoindent=true, breaklines]{cpp}
 type __fastcall function([type1 param1, type2 param2, type3 param3, ...]);
 \end{minted}
-
-汇编代码和 C 语言代码最终总是被编译为具有特定二进制格式的目标文件，如本项目使用的 ELF32 二进制格式。
-链接器的工作就是将这些目标文件链接在一起，并为其中的符号赋予一个唯一的地址。
-本项目在链接时采用逐级可重定位链接的方式，将若干个模块以可重定位链接的方式链接到一起，最终再经由一次绝对链接形成可装载执行的操作系统内核文件。
 
 \subsubsection{显示设备的使用和封装}
 
@@ -129,19 +125,19 @@ BIOS 提供了 \lstinline{0x10} 号中断 （表 \ref{BIOS_PRINT_CHAR}），该�
         \hline
         \Centering\textbf{BIOS 中断——打印字符}\\
         \hline
-        描述：向显存写入带属性的字符\\
+        描述：向显存写入带属性的字符 \\
         中断号：\verb{0x10}\\
         功能号：\verb{0x09}\\
         \hline
         \textbf{输入}\\
         \quad{}\verb{AH} = \verb{0x09}\\
-        \quad{}\verb{BH} = 显示屏页号\\
-        \quad{}\verb{CX} = 连续写入几次该字符\\
-        \quad{}\verb{AL} = 字符的 ASCII 编码\\
-        \quad{}\verb{BL} = 字符属性\\
+        \quad{}\verb{BH} = 显示屏页号 \\
+        \quad{}\verb{CX} = 连续写入几次该字符 \\
+        \quad{}\verb{AL} = 字符的 ASCII 编码 \\
+        \quad{}\verb{BL} = 字符属性 \\
         \hline
         \textbf{输出}\\
-        \quad{}无\\
+        \quad{} 无 \\
         \hline
     \end{tabular}
 \end{minipage}
@@ -168,7 +164,7 @@ VGA 显卡中设置了地址寄存器和数据寄存器这两个特殊的寄存�
 读取和调整光标位置本质上就是对这两个光标寄存器的读写操作。
 在打印单个普通字符前，通过获取光标寄存器的值，将字符写入光标指示的位置后，更新光标寄存器。
 
-在引导加载器中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \lstinline{0xC001'A000} \TO \lstinline{0xC002'1FFF}。
+在引导加载器中开启分页模式时，已经将文本模式专用的显存映射到虚拟地址范围 \lstinline{0xC001'A000} \TO \lstinline{0xC002'1FFF}（表 \cite{REAL_MODE_1MiB_MAPPING}）。
 文本模式下打印字符本质上就是向显存中写入字符的 ASCII 编码，但这只对可打印的 ASCII 字符成立。
 对于 ASCII 编码落在 \lstinline{0x00} \TO \lstinline{0x1F} 范围内的控制字符，需要由软件层面决定应该如何解释。
 例如，对于 \lstinline{'\r'} 字符对应的操作是将光标从当前位置移动到行首，\lstinline{'\n'} 字符对应的操作是将光标从当前行移动到下一行。

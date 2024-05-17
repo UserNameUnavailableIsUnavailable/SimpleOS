@@ -1,4 +1,4 @@
-\subsection[线程、进程的管理]{线程\protect\footnote{在讨论实现时提及的线程均指内核线程。}、进程的管理}
+﻿\subsection[线程、进程的管理]{线程 \protect\footnote{ 在讨论实现时提及的线程均指内核线程。}、进程的管理 }
 
 \subsubsection{线程调度}
 
@@ -23,7 +23,7 @@
 内存中的数据由于尚未读入寄存器，因而对于 CPU 还只是无意义的字节序列。
 这就导致 CPU 在执行一段指令时，并不知道这段指令究竟归属于哪个线程。
 当需要进行线程切换时，首先需要明确的就是当前正在运行哪个线程。
-GNU/Linux 的做法是将 \lstinline{task_struct} 信息存放于栈底 \footnote{GNU/Linux 引入更高效的内存分配器 buddy 分配器（页面分配）和 slab 分配器（内存块分配）后，改为将指向 \footnotesize\lstinline{task_struct} 的指针 \footnotesize\lstinline{thread_info}存放于栈底。
+GNU/Linux 的做法是将 \lstinline{task_struct} 信息存放于栈底 \footnote{GNU/Linux 引入更高效的内存分配器 buddy 分配器（页面分配）和 slab 分配器（内存块分配）后，改为将指向 \footnotesize\lstinline{task_struct} 的指针 \footnotesize\lstinline{thread_info} 存放于栈底。
 }。
 以固定占用两个页面的内核栈为例，从用户态转入内核态后，只需要将当前栈指针指向的地址与 \lstinline{0xFFFF'E000} 做与运算，将低 13 位的栈内偏移地址零，即可得到位于栈底的 TCB，进而确定当前运行的线程。
 
