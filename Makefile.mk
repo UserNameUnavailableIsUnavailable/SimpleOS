@@ -78,17 +78,25 @@ $(MODULES):
 	$(MAKE) $(MULTI_THREAD) --file=Makefile.mk --directory=$(SOURCE)/$@ SHELL="$(SHELL)" MODULE=$@
 # 将各个 .obj 链接并重定向，入口为 SimpleMain
 Binary:
-	$(LLD) -o $(BUILD)/SimpleOS.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
+	$(LLD) -o $(BUILD)/main.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
+	objcopy --only-keep-debug $(BUILD)/main.out $(BUILD)/SimpleOS.dbg
+	strip $(BUILD)/main.out -o SimpleOS.out
 Image:
 	qemu-img create -q -u $(BUILD)/$(IMG_NAME) 1G
 # MBR 分区位于磁盘 0 号扇区
-	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=0  conv=notrunc
+	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=2 seek=0  conv=notrunc
+	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=2 seek=6  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
-	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=1 conv=notrunc
-# kernel 位于磁盘 5 ~ 196 号扇区
-	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=5 conv=notrunc
+	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=2 conv=notrunc
+	
+	dd if=$(BUILD)/InitFAT.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=8 conv=notrunc
+	dd if=$(BUILD)/InitFAT.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=2056 conv=notrunc
+	
+# kernel
+	dd if=$(BUILD)/RootDir.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=4104 conv=notrunc
+	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=4112 conv=notrunc
 # Test Program
-	dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
+	# dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
 	
 Assets:
 # 构建资源非常耗时，因此单独作为一个目标
