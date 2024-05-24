@@ -1,4 +1,4 @@
-SUBMODULES := Test
+SUBMODULES := System
 
 LLD_FLAGS := --verbose -m elf_i386
 VPATH := $(_BUILD)

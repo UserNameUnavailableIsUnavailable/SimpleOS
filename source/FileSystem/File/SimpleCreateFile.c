@@ -135,7 +135,7 @@ LPFileObject SimpleCreateFile(LPCSTR lpszFileName, DWORD dwAttributes)
         lpMatch = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, sizeof(FileControlBlock));
         lpMatch->dwFileSize = lpDirEnt[i].DIR_FileSize;
         lpMatch->dwFileType = lpDirEnt[i].DIR_Attr;
-        lpMatch->dwFirstCluster = lpDirEnt[i].DIR_FstClusLO | (lpDirEnt[i].DIR_FstClusHI >> 2);
+        lpMatch->dwFirstCluster = lpDirEnt[i].DIR_FstClusLO | (lpDirEnt[i].DIR_FstClusHI << 16);
         // lpMatch->dwFirstSector = 8 * (lpMatch->dwFirstCluster - 2) /* 去掉 BPB 和 FAT 这两个簇 */
         //     + g_BPB.BPB_ResvdSecCnt /* BPB 占用的扇区数 */
         //     + (g_BPB.BPB_NumFATs * g_BPB.BPB_FATSz32); /* FAT 占用的扇区数 */
