@@ -48,7 +48,7 @@ typedef struct __ArenaDescriptor
 DWORD InitializeArenaForUser(LPArenaDescriptor lpArenaDescriptor);
 DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor);
 LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes);
-#define HEAP_ZERO_MEMORY (0) /* 初始化堆 */
+#define HEAP_ZERO_MEMORY (8) /* 初始化堆 */
 DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress);
 
 #define InitializeArena(lpArenaDescriptor) \

@@ -8,12 +8,14 @@
 #include <Kernel/syscall.h>
 #include <Utility/intrinsic.h>
 #include <Utility/CLib.h>
+#include <FileSystem/Disk.h>
 
 static void ReloadGlobalDescriptorTable(void);
 static inline void InitializeInteruptHardware(void);
 static void InitializeInteruptDescriptorTable(void);
 static void InitializePrimitiveMemoryPool(void);
 static void InitializeHeapForKernel(void);
+static void InitializeFileSystem(void);
 void InitializeProcessThread(void);
 
 static GlobalDescriptor s_GDT[64];
@@ -29,6 +31,7 @@ void SimpleMain(void)
     QueryMemoryInfo(); /* 获取可用内存信息 */
     InitializePrimitiveMemoryPool(); /* 创建原始内存池 */
     InitializeHeapForKernel(); /* 在内存池的基础上构建内核堆 */
+    InitializeFileSystem();
     InitializeProcessThread();
 }
 
@@ -205,8 +208,21 @@ static void InitializeProcessThread(void)
     /* 初始化进程 */
     g_ProcessTree.dwCR3 = __readcr3();
     g_ProcessTree.dwProcessId = 0;
-    g_ProcessTree.lpName = "System";
+    g_ProcessTree.lpszName = "System";
+    g_ProcessTree.lpszExecPath = "\\System.exe";
     g_ProcessTree.lpThreadList = g_lpReadyTCBQueue;
     g_lpReadyTCBQueue->lpProcess = &g_ProcessTree;
     InitializeMainThread(); /* 在主线程中完成剩余初始化工作后运行 System 进程的主线程 */
+}
+
+void InitializeFileSystem()
+{
+    ReadDisk(&g_BPB, 0, 1);
+    g_FCBCache.lpszPath = "\\"; /* 根目录 */
+    g_FCBCache.dwFileType = FILE_DIRECTORY;
+    g_FCBCache.dwFirstCluster = g_BPB.BPB_RootClus; /* 根目录首簇号 */
+    g_FCBCache.dwFirstSector = 8 * (g_FCBCache.dwFirstCluster - 2) /* 去掉 BPB 和 FAT 这两个簇 */
+                + g_BPB.BPB_ResvdSecCnt /* BPB 占用的扇区数 */
+                + (g_BPB.BPB_NumFATs * g_BPB.BPB_FATSz32); /* FAT 占用的扇区数 */
+    g_FCBCache.lpNext = NULL;
 }

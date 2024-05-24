@@ -77,7 +77,7 @@ $(MODULES):
 Binary:
 	$(LLD) -o $(BUILD)/main.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 	objcopy --only-keep-debug $(BUILD)/main.out $(BUILD)/SimpleOS.dbg
-	strip $(BUILD)/main.out -o SimpleOS.out
+	strip $(BUILD)/main.out -o $(BUILD)/SimpleOS.out
 Image:
 	qemu-img create -q -u $(BUILD)/$(IMG_NAME) 1G
 # MBR 分区位于磁盘 0 号扇区

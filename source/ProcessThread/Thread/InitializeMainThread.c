@@ -12,7 +12,7 @@ void InitializeMainThread(void)
     LPProcessControlBlock lpCurrentProcess = lpCurrentThread->lpProcess; /* 由线程 b 找到所属进程 B */
     KERNEL_ASSERT(lpCurrentProcess, "Current Thread 0x%x does not have its parent.\r\n", lpCurrentThread);
     /* 将可执行文件解析到用户空间 */
-    lpCurrentThread->lpStartAddress = LoadProgram("Test"); /* 测试用例 */
+    lpCurrentThread->lpStartAddress = LoadProgram(lpCurrentProcess->lpszExecPath);
     /* B 目前没有用户堆，为其建立内存堆，在建堆前用户态的地址空间除了加载程序任何函数不可使用，否则程序无法正确加载 */
     DWORD dwStatus = AllocatePageForUser(1, PTE_WRITEABLE | PTE_USER, (LPVOID)&lpCurrentProcess->lpHeap); /* 为用户创建堆描述符表 */
     memset(lpCurrentProcess->lpHeap, 0, PAGE_SIZE); /* 堆描述符表清空 */

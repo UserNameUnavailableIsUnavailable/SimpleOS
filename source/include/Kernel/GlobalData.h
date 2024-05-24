@@ -36,3 +36,6 @@ extern LPTCBQUEUE g_lpReadyTCBQueue; /* 就绪态线程 */
 extern LPTCBQUEUE g_lpSuspendedTCBQueue; /* 挂起态线程 */
 extern LPTCBQUEUE g_lpTerminatedTCBQueue; /* 结束的线程 */
 extern LPThreadControlBlock g_lpTerminatedThreadList; /* 结束的线程 */
+#include <FileSystem/FAT32.h>
+extern FAT32BPBHEADER g_BPB;
+extern FileControlBlock g_FCBCache;

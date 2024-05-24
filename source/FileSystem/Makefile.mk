@@ -1,4 +1,4 @@
 MODULE := FileSystem
-SUBMODULES := Disk
+SUBMODULES := Disk File
 
 include $(SOURCE)/include/MakeModule.in.mk

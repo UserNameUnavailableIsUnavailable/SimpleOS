@@ -11,8 +11,8 @@
             ],
             "targetCreateCommands":
             [
-                "target create --no-dependents --arch i386 ${workspaceFolder}/build/SimpleOS.out",
-                "target modules load --file SimpleOS.out --slide 0",
+                "target create --no-dependents --arch i386 ${workspaceFolder}/build/SimpleOS.dbg",
+                "target modules load --file SimpleOS.dbg --slide 0",
             ],
             "processCreateCommands": 
             [

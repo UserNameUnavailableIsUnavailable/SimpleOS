@@ -9,7 +9,7 @@ org MBR_BASE                      ; 用于定位到MBR
 ;; FAT文件系统引导扇区（512B）
 jmp near MBR.ReadBootloaderFromDisk   ; BS_jmpBoot, 0 ~ 2
     db "SimpleOS"                     ; BS_OEMName, 3 ~ 10
-    dw 512                            ; BPB_BytsPerSec, 11 ~ 12
+    dw 0x200                          ; BPB_BytsPerSec, 11 ~ 12
     db 8                              ; BPB_SecPerClus, 13
     dw 8                              ; BPB_RsvdSecCnt
     db 2                              ; BPB_NumFATs
