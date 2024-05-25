@@ -2,7 +2,7 @@
 
 #include <SimpleDef.h>
 #include <Synchronization/SpinLock.h>
-
+;
 /* FAT32 BPB 扇区 */
 #pragma pack(push, 1)
 typedef struct __FAT32BPBHEADER
@@ -38,7 +38,6 @@ typedef struct __FAT32BPBHEADER
     BYTE MBR_Code [420];
     BYTE BPB_Magic[2]; /* 0x55 0xAA */
 } FAT32BPBHEADER, *LPFAT32BPBHEADER;
-#pragma pack(pop)
 
 typedef DWORD FAT32ENTRY;
 typedef FAT32ENTRY *LPFAT32ENTRY;
@@ -84,3 +83,5 @@ typedef struct __FileControlBlock
 
 extern FileControlBlock g_FCBCache; /* FCB 列表，头结点为根目录 */
 extern FAT32BPBHEADER g_BPB; /* 引导盘 BPB */
+
+#pragma pack(pop)

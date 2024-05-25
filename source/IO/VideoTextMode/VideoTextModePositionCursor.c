@@ -25,8 +25,8 @@ void VideoTextModePositionCursor(WORD wPosition)
     /*
     * 向地址寄存器传入选项，再向数据寄存器取出数据 
     */
-    __outbyte(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_CURSOR_LOCATION_HIGH);
-    __outbyte(CRT_CONTROLLER_DATA_REG, (BYTE)(wPosition >> 8)); /* 写入高位 */
-    __outbyte(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_CURSOR_LOCATION_LOW);
-    __outbyte(CRT_CONTROLLER_DATA_REG, (BYTE)(wPosition)); /* 写入低位 */
+    OUT_BYTE(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_CURSOR_LOCATION_HIGH);
+    OUT_BYTE(CRT_CONTROLLER_DATA_REG, (BYTE)(wPosition >> 8)); /* 写入高位 */
+    OUT_BYTE(CRT_CONTROLLER_ADDR_REG, CRT_CONTROLLER_CURSOR_LOCATION_LOW);
+    OUT_BYTE(CRT_CONTROLLER_DATA_REG, (BYTE)(wPosition)); /* 写入低位 */
 }

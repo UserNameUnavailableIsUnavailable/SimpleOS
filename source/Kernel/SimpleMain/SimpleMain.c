@@ -9,6 +9,7 @@
 #include <Utility/intrinsic.h>
 #include <Utility/CLib.h>
 #include <FileSystem/Disk.h>
+#include <IntExcept/Error.h>
 
 static void ReloadGlobalDescriptorTable(void);
 static inline void InitializeInteruptHardware(void);
@@ -48,7 +49,7 @@ static void ReloadGlobalDescriptorTable(void)
     s_GDT[3] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b1000, 1, 3, 1, 0, 0, 1, 1); /* User Code Segment, execute only */
     s_GDT[4] = MAKE_SEGMENT_DESCRIPTOR(0xBFFFF, 0, 0b0010, 1, 3, 1, 0, 0, 1, 1); /* User Data Segment, read/write */
     QWORD qwGDTR = ((sizeof(s_GDT) - 1) | ((QWORD)s_GDT << 16));
-    __lgdt(&qwGDTR);
+    LOAD_GDT_32(&qwGDTR);
 }
 /* 
 @brief 初始化中断硬件
@@ -58,24 +59,24 @@ static inline void __cdecl InitializeInteruptHardware(void)
 /* 8259A 可编程中断芯片初始化 */
 #ifdef _8259A_
     /* 初始化主片 */
-    __outbyte(PIC_MASTER_CTRL_PORT, 0x11);
-    __outbyte(PIC_MASTER_DATA_PORT, 0x20); /* 0x20 ~ 0x27 */
-    __outbyte(PIC_MASTER_DATA_PORT, 0x04); /* IRQ2 接 slave */
-    __outbyte(PIC_MASTER_DATA_PORT, 0x01); /* EOI */
+    OUT_BYTE(PIC_MASTER_CTRL_PORT, 0x11);
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0x20); /* 0x20 ~ 0x27 */
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0x04); /* IRQ2 接 slave */
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0x01); /* EOI */
     /* 初始化从片 */
-    __outbyte(PIC_SLAVE_CTRL_PORT, 0x11);
-    __outbyte(PIC_SLAVE_DATA_PORT, 0x28);
-    __outbyte(PIC_SLAVE_DATA_PORT, 0x02); /* 连接到主片的 IRQ2 */
-    __outbyte(PIC_SLAVE_DATA_PORT, 0x01); /* EOI */
+    OUT_BYTE(PIC_SLAVE_CTRL_PORT, 0x11);
+    OUT_BYTE(PIC_SLAVE_DATA_PORT, 0x28);
+    OUT_BYTE(PIC_SLAVE_DATA_PORT, 0x02); /* 连接到主片的 IRQ2 */
+    OUT_BYTE(PIC_SLAVE_DATA_PORT, 0x01); /* EOI */
 
-    __outbyte(PIC_MASTER_DATA_PORT, 0xFE); /* 打开时钟中断 */
-    __outbyte(PIC_SLAVE_DATA_PORT, 0xFF);
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0xFE); /* 打开时钟中断 */
+    OUT_BYTE(PIC_SLAVE_DATA_PORT, 0xFF);
 #endif
 /* 8253 计数器初始化 */
 #ifdef _8253_
-    __outbyte(PIT_CONTROL_WORD_PORT, PIT_COUNTER0_SELECTOR | PIT_COUNTER0_RW_MODE | PIT_COUNTER0_MODE);
-    __outbyte(PIT_COUNTER0_PORT, (BYTE)PIT_COUNTER0_INIT_VALUE); /* 低 8 位 */
-    __outbyte(PIT_COUNTER0_PORT, (BYTE)(PIT_COUNTER0_INIT_VALUE) >> 8); /* 高 8 位 */
+    OUT_BYTE(PIT_CONTROL_WORD_PORT, PIT_COUNTER0_SELECTOR | PIT_COUNTER0_RW_MODE | PIT_COUNTER0_MODE);
+    OUT_BYTE(PIT_COUNTER0_PORT, (BYTE)PIT_COUNTER0_INIT_VALUE); /* 低 8 位 */
+    OUT_BYTE(PIT_COUNTER0_PORT, (BYTE)(PIT_COUNTER0_INIT_VALUE) >> 8); /* 高 8 位 */
 #endif
     ksuccess("[OK] Successfully initialize interupt hardware.\r\n");
 }
@@ -93,7 +94,7 @@ static void InitializeInteruptDescriptorTable(void)
     }
     s_IDT[0x80] = MAKE_INT_GATE_DESCRIPTOR((DWORD_PTR)DispatchSyscall, SELECTOR_KERNEL_CODE, INT_GATE_USER, INT_GATE_PRESENT);
     QWORD qwIDTR = (QWORD)(sizeof(s_IDT) - 1) | ((QWORD)(s_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
-    __lidt(&qwIDTR);
+    LOAD_IDT_32(&qwIDTR);
 }
 
 /*
@@ -130,7 +131,7 @@ void InitializePrimitiveMemoryPool(void)
 static void InitializeHeapForKernel(void)
 {
     KERNEL_ASSERT(
-        PAGE_ALLOCATE_SUCCESS == AllocatePageForKernel(1, PTE_WRITEABLE, (LPVOID)&g_lpKernelHeap), \
+        (g_lpKernelHeap = AllocatePageForKernel(1, PTE_WRITEABLE)), \
         "Fails to initialize kernel heap." \
     );
     memset(g_lpKernelHeap, 0, PAGE_SIZE); /* 第一页作为 Arena Descriptor Table，清空 */
@@ -184,7 +185,7 @@ static void InitializeProcessThread(void)
     lpQueue->lpKernelStack = (LPVOID)((DWORD)lpQueue + PAGE_SIZE * 2); /* 初始栈顶 */
     lpQueue->context.dwESP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
     lpQueue->context.dwEBP = (DWORD)lpQueue + PAGE_SIZE * 2; /* 初始栈顶 */
-    lpQueue->context.dwEFLAGS = __readeflags();
+    lpQueue->context.dwEFLAGS = READ_EFLAGS_32();
     // lpQueue->context.dwEIP = (DWORD)InitializeMainThread;
     lpQueue->bIsIdle = TRUE; /* 创建一个 Idle 线程，也即双向链表的头结点 */
     lpQueue->dwPriority = 1;
@@ -204,12 +205,12 @@ static void InitializeProcessThread(void)
     lpTSS->dwRing0ESP = (DWORD)lpQueue->lpKernelStack; /* 特权级切换时，使用此栈 */
     lpTSS->wIOMapBaseAddress = sizeof(TaskStateSegment);
     s_GDT[5] = MAKE_SEGMENT_DESCRIPTOR(sizeof(TaskStateSegment) - 1 /* LIMIT */, lpTSS /* BASE */, 0b1001 /* TYPE */, 0 /* S */, 0b00 /* DPL */, 1 /* P */, 0 /* AVL */, 0 /* L */, 0 /* DB */, 0 /* G */); /* 任务状态段 */
-    __ltr(MAKE_SEGMENT_SELECTOR(0, 0, 5));
+    LOAD_TR_32(MAKE_SEGMENT_SELECTOR(0, 0, 5));
     /* 初始化进程 */
-    g_ProcessTree.dwCR3 = __readcr3();
+    g_ProcessTree.dwCR3 = READ_CR3_32();
     g_ProcessTree.dwProcessId = 0;
     g_ProcessTree.lpszName = "System";
-    g_ProcessTree.lpszExecPath = "\\System.exe";
+    g_ProcessTree.lpszExecPath = "\\PROGRAM\\SYSTEM.EXE";
     g_ProcessTree.lpThreadList = g_lpReadyTCBQueue;
     g_lpReadyTCBQueue->lpProcess = &g_ProcessTree;
     InitializeMainThread(); /* 在主线程中完成剩余初始化工作后运行 System 进程的主线程 */

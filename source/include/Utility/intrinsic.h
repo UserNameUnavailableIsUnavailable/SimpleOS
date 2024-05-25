@@ -1,5 +1,6 @@
 #pragma once
 #include <SimpleDef.h>
+
 #define CARRY_FLAG (0u) /* 进位表示 */ 
 #define PARITY_FLAG (2u) /* 奇偶标志 */ 
 #define AUXILIARY_FLAG (4u) /* 辅助进位标志 */
@@ -10,7 +11,7 @@
 #define DIRECTION_FLAG (10u) /* 方向标志 */ 
 #define OVERFLOW_FLAG (11u) /* 溢出标志 */ 
 
-static inline void __outbyte(WORD wPort, BYTE bData)
+static inline void OUT_BYTE(WORD wPort, BYTE bData)
 {
     __asm
     {
@@ -20,7 +21,7 @@ static inline void __outbyte(WORD wPort, BYTE bData)
     }
 }
 
-static inline void __outword(WORD wPort, WORD wData)
+static inline void OUT_WORD(WORD wPort, WORD wData)
 {
     __asm
     {
@@ -30,7 +31,7 @@ static inline void __outword(WORD wPort, WORD wData)
     }
 }
 
-static inline void __outdword(WORD wPort, DWORD dwData)
+static inline void OUT_DWORD(WORD wPort, DWORD dwData)
 {
     __asm
     {
@@ -40,7 +41,7 @@ static inline void __outdword(WORD wPort, DWORD dwData)
     }
 }
 
-static inline BYTE __inbyte(WORD wPort)
+static inline BYTE IN_BYTE(WORD wPort)
 {
     __asm
     {
@@ -50,7 +51,7 @@ static inline BYTE __inbyte(WORD wPort)
 }
 
 
-static inline WORD __inword(WORD wPort)
+static inline WORD IN_WORD(WORD wPort)
 {
     __asm
     {
@@ -59,7 +60,7 @@ static inline WORD __inword(WORD wPort)
     }
 }
 
-static inline DWORD __indword(WORD wPort)
+static inline DWORD IN_DWORD(WORD wPort)
 {
     __asm
     {
@@ -68,7 +69,7 @@ static inline DWORD __indword(WORD wPort)
     }
 }
 
-static inline DWORD __readeflags(void)
+static inline DWORD READ_EFLAGS_32(void)
 {
     __asm
     {
@@ -78,7 +79,7 @@ static inline DWORD __readeflags(void)
     }
 }
 
-static inline DWORD __writeeflags(DWORD dwValue)
+static inline DWORD WRITE_EFLAGS_32(DWORD dwValue)
 {
     __asm
     {
@@ -87,17 +88,17 @@ static inline DWORD __writeeflags(DWORD dwValue)
     }
 }
 
-static inline DWORD __readcr2()
+static inline DWORD READ_CR2_32()
 {
     __asm mov eax, cr2
 }
 
-static inline DWORD __readcr3()
+static inline DWORD READ_CR3_32()
 {
     __asm mov eax, cr3
 }
 
-static inline void __writecr3(DWORD_PTR dwlpPageDirectoryBase)
+static inline void WRITE_CR3_32(DWORD_PTR dwlpPageDirectoryBase)
 {
     __asm
     {
@@ -106,7 +107,7 @@ static inline void __writecr3(DWORD_PTR dwlpPageDirectoryBase)
     }
 }
 
-static inline void __sgdt(LPVOID lpGDTR)
+static inline void STORE_GDT_32(LPVOID lpGDTR)
 {
     __asm
     {
@@ -115,7 +116,7 @@ static inline void __sgdt(LPVOID lpGDTR)
     }
 }
 
-static inline void __lgdt(LPCVOID lpGDTR)
+static inline void LOAD_GDT_32(LPCVOID lpGDTR)
 {
     __asm
     {        
@@ -124,7 +125,7 @@ static inline void __lgdt(LPCVOID lpGDTR)
     }
 }
 
-static inline void __lidt(LPCVOID lpIDTR)
+static inline void LOAD_IDT_32(LPCVOID lpIDTR)
 {
     __asm
     {
@@ -133,7 +134,7 @@ static inline void __lidt(LPCVOID lpIDTR)
     }
 }
 
-static inline void __sidt(LPVOID lpIDTR)
+static inline void STORE_IDT_32(LPVOID lpIDTR)
 {
     __asm
     {
@@ -142,24 +143,24 @@ static inline void __sidt(LPVOID lpIDTR)
     }
 }
 
-static inline BYTE __bsr(DWORD dwNumber)
+static inline BYTE BIT_SCAN_REVERSE_DWORD(DWORD dwNumber)
 {
     __asm bsr eax, dwNumber
 }
 
-static inline BYTE __bsf(DWORD dwNumber)
+static inline BYTE BIT_SCAN_FORWARD_DWORD(DWORD dwNumber)
 {
     __asm bsf eax, dwNumber
 }
 
-static inline BYTE __popcnt(DWORD dwNumber)
+static inline BYTE POP_COUNT_DWORD(DWORD dwNumber)
 {
     // __asm
     // {
     //     popcnt eax, dwNumber
     // }
 
-    /* popcnt 属于 SSE 指令集，i386 无法使用，只能才用以下方式替代 */
+    /* popcnt 属于 SSE 指令集，i386 无法使用，用以下方式替代 */
     __asm
     {
          xor eax, eax
@@ -177,7 +178,7 @@ static inline BYTE __popcnt(DWORD dwNumber)
     }
 }
 
-static inline void __cpuid(int cpuInfo[4], int function_id)
+static inline void CPUID(int cpuInfo[4], int function_id)
 {
     __asm
     {
@@ -191,7 +192,7 @@ static inline void __cpuid(int cpuInfo[4], int function_id)
     }
 }
 
-static inline void __cpuidex(int cpuInfo[4], int function_id, int function_subid)
+static inline void CPUID_EX(int cpuInfo[4], int function_id, int function_subid)
 {
     __asm
     {
@@ -206,12 +207,12 @@ static inline void __cpuidex(int cpuInfo[4], int function_id, int function_subid
     }
 }
 
-static inline WORD __str()
+static inline WORD STORE_TR_32()
 {
     __asm str eax
 }
 
-static inline void __ltr(WORD wTR)
+static inline void LOAD_TR_32(WORD wTR)
 {
     __asm ltr wTR
 }

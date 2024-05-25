@@ -11,7 +11,7 @@
 */
 DWORD HandlePageFault(DWORD dwPrivilegeLevel)
 {
-    DWORD_PTR dwCR2 = __readcr2();
+    DWORD_PTR dwCR2 = READ_CR2_32();
     DWORD dwStatus;
     DWORD dwPDEIndex = RESOLVE_PDE_INDEX(dwCR2);
     DWORD dwPTEIndex = RESOLVE_PTE_INDEX(dwCR2);

@@ -23,10 +23,9 @@ LPThreadControlBlock SimpleCreateThread
     /* 创建、分配内核栈时，一定要确保物理页框被分配，通过 HEAP_ZERO_MEMORY 确保这一点 */
     LPThreadControlBlock lpNewThread;
     DWORD dwPages = (dwUserStackSize - 1) / PAGE_SIZE + 1; /* 用户栈所需的页面数量 */
-    AllocateStackForUser(dwPages, (LPVOID*)lpNewThread); /* 分配内核栈，大小为两个页面 */
+    lpNewThread = AllocateStackForUser(dwPages); /* 分配内核栈，大小为两个页面 */
     lpNewThread->lpUserStack = (LPVOID)((DWORD)lpNewThread + PAGE_SIZE * dwPages); /* 内核栈栈顶 */
-    LPVOID lpBottomOfStack;
-    AllocateStackForKernel(lpBottomOfStack);
+    LPVOID lpBottomOfStack = AllocateStackForKernel();
     lpNewThread->lpKernelStack = (LPVOID)((DWORD)lpBottomOfStack + PAGE_SIZE * 2);
     lpNewThread->bIsIdle = FALSE; /* 非 IDLE 线程 */
     lpNewThread->context.dwCS = SELECTOR_USER_CODE;

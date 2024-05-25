@@ -117,8 +117,7 @@ LPFileObject SimpleCreateFile(LPCSTR lpszFileName, DWORD dwAttributes)
     DWORD dwPathLen = strlen(lpszFileName) + 1;
     LPSTR lpszTemp = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, dwPathLen); /* 用于存放文件路径副本以处理字符串 */
     /* 分配一页空间，用于将目录文件调入内存 */
-    LPFAT32DIR lpDirEnt;
-    AllocatePageForKernel(1, PTE_WRITEABLE, &lpDirEnt);
+    LPFAT32DIR lpDirEnt = AllocatePageForKernel(1, PTE_WRITEABLE);
     DWORD dwErrorCode = ERROR_SUCCESS;
     while (*lookahead != '\0')
     {
@@ -132,25 +131,27 @@ LPFileObject SimpleCreateFile(LPCSTR lpszFileName, DWORD dwAttributes)
             break;
         }
         /* 找到子目录或文件，为其创建 FCB 缓存 */
-        lpMatch = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, sizeof(FileControlBlock));
-        lpMatch->dwFileSize = lpDirEnt[i].DIR_FileSize;
-        lpMatch->dwFileType = lpDirEnt[i].DIR_Attr;
-        lpMatch->dwFirstCluster = lpDirEnt[i].DIR_FstClusLO | (lpDirEnt[i].DIR_FstClusHI << 16);
+        LPFileControlBlock lpNew = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, sizeof(FileControlBlock));
+        // lpMatch = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, sizeof(FileControlBlock));
+        lpNew->dwFileSize = lpDirEnt[i].DIR_FileSize;
+        lpNew->dwFileType = lpDirEnt[i].DIR_Attr;
+        lpNew->dwFirstCluster = lpDirEnt[i].DIR_FstClusLO + (lpDirEnt[i].DIR_FstClusHI << 16);
         // lpMatch->dwFirstSector = 8 * (lpMatch->dwFirstCluster - 2) /* 去掉 BPB 和 FAT 这两个簇 */
         //     + g_BPB.BPB_ResvdSecCnt /* BPB 占用的扇区数 */
         //     + (g_BPB.BPB_NumFATs * g_BPB.BPB_FATSz32); /* FAT 占用的扇区数 */
-        lpMatch->dwFirstSector = GetFirstSectorOfFAT32Cluster(&g_BPB, lpMatch->dwFirstCluster);
-        lpMatch->kFileLock.bLockStatus = FALSE;
-        lpMatch->lpszPath = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY,
+        lpNew->dwFirstSector = GetFirstSectorOfFAT32Cluster(&g_BPB, lpNew->dwFirstCluster);
+        lpNew->kFileLock.bLockStatus = FALSE;
+        lpNew->lpszPath = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY,
                 strlen(lpMatch->lpszPath) + sizeof('\\') + strlen(lpszTemp) + sizeof('\0'));
         /* 与已匹配的路径拼接形成新路径 */
-        strcpy(lpMatch->lpszPath, lpMatch->lpszPath); /* \foo */
-        join(lpMatch->lpszPath, lpszTemp);
+        strcpy(lpNew->lpszPath, lpMatch->lpszPath); /* \foo */
+        join(lpNew->lpszPath, lpszTemp);
         /* 新创建的 FCB 加入链队 */
-        lpMatch->lpNext = g_FCBCache.lpNext;
+        lpNew->lpNext = g_FCBCache.lpNext;
         /* 引用计数 */
-        lpMatch->dwReferences = 0;
-        g_FCBCache.lpNext = lpMatch;
+        lpNew->dwReferences = 0;
+        g_FCBCache.lpNext = lpNew;
+        lpMatch = lpNew;
         if (FCBIsDirectory(lpMatch) && *lookahead == '\0')
         {
             lpMatch = NULL;

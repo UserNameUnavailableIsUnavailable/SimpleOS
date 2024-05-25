@@ -14,17 +14,19 @@ void InitializeMainThread(void)
     /* 将可执行文件解析到用户空间 */
     lpCurrentThread->lpStartAddress = LoadProgram(lpCurrentProcess->lpszExecPath);
     /* B 目前没有用户堆，为其建立内存堆，在建堆前用户态的地址空间除了加载程序任何函数不可使用，否则程序无法正确加载 */
-    DWORD dwStatus = AllocatePageForUser(1, PTE_WRITEABLE | PTE_USER, (LPVOID)&lpCurrentProcess->lpHeap); /* 为用户创建堆描述符表 */
+    lpCurrentProcess->lpHeap = AllocatePageForUser(1, PTE_WRITEABLE | PTE_USER); /* 为用户创建堆描述符表 */
     memset(lpCurrentProcess->lpHeap, 0, PAGE_SIZE); /* 堆描述符表清空 */
     /* 初始化主线程运行环境 */
     /* 创建用户栈 */
-    LPVOID lpBottomOfStack;
     lpCurrentThread->dwUserStackSize = ((lpCurrentThread->dwUserStackSize -  1) / 4096 + 1) * 4096; /* 栈大小按页面对齐 */
-    AllocateStackForUser(lpCurrentThread->dwUserStackSize / 4096, &lpBottomOfStack); /* 在用户空间创建栈帧 */
+    LPVOID lpBottomOfStack = AllocateStackForUser(lpCurrentThread->dwUserStackSize / 4096); /* 在用户空间创建栈帧 */
     lpCurrentThread->lpUserStack = (LPVOID)((DWORD)lpBottomOfStack + lpCurrentThread->dwUserStackSize); /* 栈顶地址 */
     LPDWORD lpUserStack = lpCurrentThread->lpUserStack; /* 用户栈 */
     /* 用户栈中栈顶保存 main 函数需要的三个参数 argc argv envp */
-    lpUserStack -= 3; /* 预留三个参数 */
+    // lpUserStack -= 3; /* 预留三个参数 */
+    *(lpUserStack--) = 0;
+    *(lpUserStack--) = 0;
+    *(lpUserStack--) = 0;
     /* 参数设置完成后，使用 iret 返回到用户态执行线程 */
     lpCurrentThread->context.dwCS = SELECTOR_USER_CODE;
     lpCurrentThread->context.dwDS = SELECTOR_USER_DATA;

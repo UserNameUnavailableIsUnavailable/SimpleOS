@@ -22,28 +22,28 @@ typedef struct __SpinLock
 
 static inline BOOL CurrentCoreHasLock(LPSpinLock lpSpinLock)
 {
-    DWORD dwEFLAGS_IF = __readeflags() & 0x200; /* 保存中断标志位 */
+    DWORD dwEFLAGS_IF = READ_EFLAGS_32() & 0x200; /* 保存中断标志位 */
     __asm cli /* 关中断 */
     BOOL bHasLock = (lpSpinLock->bLockStatus & 0x1) == 0 && /* 0 表示上锁 */
         GetCurrentCPUCore() == lpSpinLock->dwCPUId; /* 当前 CPU 持有锁 */
-    __writeeflags(__readeflags() & dwEFLAGS_IF); /* 恢复中断标志位 */
+    WRITE_EFLAGS_32(READ_EFLAGS_32() & dwEFLAGS_IF); /* 恢复中断标志位 */
     return bHasLock;
 }
 static inline void PushIntFlag()
 {    
     __asm cli
     if (g_CPUInfo[GetCurrentCPUCore()].sCLICount == 0) /* 第一次关中断 */
-        g_CPUInfo[GetCurrentCPUCore()].wIntFlag = __readeflags() & 0x200;
+        g_CPUInfo[GetCurrentCPUCore()].wIntFlag = READ_EFLAGS_32() & 0x200;
     g_CPUInfo[GetCurrentCPUCore()].sCLICount++;
 }
 
 static inline void PopIntFlag()
 {
-    KERNEL_ASSERT((__readeflags() & 0x200) == 0, ""); /* 一定处于关中断状态 */
+    KERNEL_ASSERT((READ_EFLAGS_32() & 0x200) == 0, ""); /* 一定处于关中断状态 */
     g_CPUInfo[GetCurrentCPUCore()].sCLICount--;
     KERNEL_ASSERT(g_CPUInfo[GetCurrentCPUCore()].sCLICount >= 0, ""); /* 关中断次数不可能为负数 */
     if (g_CPUInfo[GetCurrentCPUCore()].sCLICount == 0) /* 关中断次数减少为 0，恢复初始状态 */
-        __writeeflags(__readeflags() & g_CPUInfo[GetCurrentCPUCore()].wIntFlag);
+        WRITE_EFLAGS_32(READ_EFLAGS_32() & g_CPUInfo[GetCurrentCPUCore()].wIntFlag);
 }
 
 static inline void AquireSpinLock(LPSpinLock lpSpinLock)

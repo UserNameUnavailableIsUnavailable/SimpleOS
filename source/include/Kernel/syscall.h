@@ -78,7 +78,7 @@ _Static_assert(sizeof(type4) == 4, "Parameter size must be 4 bytes."); \
 
 
 
-/* 0 */ _syscall1(LONG, WriteConsole, LPCSTR, lpcStr)
-/* 1 */ _syscall4(HANDLE, CreateProcess, LPCSTR, lpApplicationName,LPCSTR, lpCommandLine, DWORD, dwCreationFlags, LPVOID, lpEnvironment)
-/* 2 */ _syscall0(DWORD, ReadCR3)
-/* 3 */ _syscall1(void, SetColor, int, nColor)
+_syscall1(LONG, WriteConsole, LPCSTR, lpcStr)
+_syscall4(HANDLE, CreateProcess, LPCSTR, lpApplicationName,LPCSTR, lpCommandLine, DWORD, dwCreationFlags, LPVOID, lpEnvironment)
+_syscall0(DWORD, ReadCR3)
+_syscall1(void, SetColor, int, nColor)

@@ -68,8 +68,8 @@ typedef struct __ProcessControlBlock
     struct __ProcessControlBlock* lpChildProcess; /* 孩子节点 */
     struct __ProcessControlBlock* lpSiblingProcess; /* 兄弟节点 */
     struct __ThreadControlBlock* lpThreadList; /* 进程拥有的诸线程 */
-    LPCSTR lpszName; /* 进程名 */
-    LPCSTR lpszExecPath; /* 可执行文件路径 */
+    LPSTR lpszName; /* 进程名 */
+    LPSTR lpszExecPath; /* 可执行文件路径 */
     DWORD dwProcessId; /* 进程 Id */
     LPHeap lpHeap; /* 进程的堆，由各进程共享 */
     struct __FileObject* lpFileList; /* 打开的文件列表 */

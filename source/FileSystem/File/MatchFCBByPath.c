@@ -12,6 +12,10 @@ static DWORD TestPrefix(LPCSTR lpszString, LPCSTR lpszPattern)
 {
     KERNEL_ASSERT(lpszString && lpszString[0], "Invalid string.\r\n");
     KERNEL_ASSERT(lpszPattern && lpszString[0], "Invalid string.\r\n");
+    // if (strlen(lpszString) < strlen(lpszPattern))
+    // {
+    //     return PATTERN_NOT_PREFIX;
+    // }
     DWORD dwResult = 0;
     DWORD j = 0;
     while (TRUE)
@@ -46,7 +50,7 @@ LPFileControlBlock MatchFCBByPath(LPCSTR lpszFileName)
     /* 进行前缀匹配 */
     while (lpTest)
     {
-        dwTestResult = TestPrefix(lpszFileName, g_FCBCache.lpszPath);
+        dwTestResult = TestPrefix(lpszFileName, lpTest->lpszPath);
         if (dwTestResult == EQUAL_STRING) /* 路径完全匹配 */
         {
             break;

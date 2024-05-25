@@ -1,14 +1,15 @@
 #pragma once
+
 typedef int BOOL;
 typedef BOOL *LPBOOL;
 #define NULL (void*)0
 #define TRUE (1)
 #define FALSE (0)
 
-#ifndef __cplusplus /* 防止使用 C++ 编译器编译出错 */
+#ifndef __cplusplus
 typedef BOOL bool;
-#define true TRUE
-#define false FALSE
+#define true (1)
+#define false (0)
 #endif
 
 typedef signed char CHAR;
@@ -79,7 +80,11 @@ typedef PDWORD LPDWORD;
 typedef QWORD *PQWORD;
 typedef PQWORD LPQWORD;
 
+#if defined(__i386)
 typedef DWORD SIZE_T;
+#else
+typedef QWORD SIZE_T
+#endif
 typedef SIZE_T size_t;
 
 typedef DWORD DWORD_PTR;

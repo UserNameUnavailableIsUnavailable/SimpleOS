@@ -2,15 +2,16 @@
 #include <Utility/CLib.h>
 #include <Kernel/GlobalData.h>
 #include <IntExcept/Debug.h>
+#include <IntExcept/Error.h>
 
 /*
 @brief 为内核分配栈帧
-@param `lpSave` 起始虚拟地址保存到此处
-@return 状态码
+@return 栈底地址
 @note PTE 第 9 位置为 1，P 位置 0
 */
-DWORD AllocateStackForKernel(LPVOID* lpSave)
+LPVOID AllocateStackForKernel()
 {
+    LPVOID lpRet = NULL;
     QWORD dwAttrbuteBits = (PTE_USER | PTE_WRITEABLE);
     /* 分页后，页表在逻辑上是连续的 */
     BOOL bSuccess = FALSE;
@@ -31,7 +32,7 @@ DWORD AllocateStackForKernel(LPVOID* lpSave)
                 AllocateFrame(&g_MasterPageTable[i][j + 1]) == FRAME_ALLOCATE_SUCCESS
                 ) {
                     bSuccess = TRUE;
-                    *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(i, j, 0);
+                    lpRet = (LPVOID)GENERATE_VIRTUAL_ADDRESS(i, j, 0);
                     break;
                 }
             }
@@ -39,7 +40,9 @@ DWORD AllocateStackForKernel(LPVOID* lpSave)
     }
     if (!bSuccess)
     {
-        return PAGE_ALLOCATE_CONTIGUOUS_PAGES_NOT_FOUND; /* 找不到连续虚拟页面 */
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY); /* 找不到连续虚拟页面 */
+        return lpRet;
     }
-    return PAGE_ALLOCATE_SUCCESS;
+    SetLastError(ERROR_SUCCESS);
+    return lpRet;
 }
