@@ -14,7 +14,7 @@ typedef LPVOID LPTHREAD_START_ROUTINE; /* 线程入口地址 */
 struct __ThreadControlBlock;
 struct __TaskStateSegment;
 struct __ProcessControlBlock;
-
+struct __FileObject;
 /* 
 @brief 线程控制块
 */
@@ -36,6 +36,7 @@ typedef struct __ThreadControlBlock
     int nTicks; /* 运行的时间片数量 */
     DWORD dwStatus; /* 线程状态 */
     IntExceptContext context; /* 线程被中断时的上下文 */
+    DWORD dwLastError; /* 错误码 */
 } ThreadControlBlock, *LPThreadControlBlock, *LPTCBQUEUE;
 
 /*
@@ -67,9 +68,11 @@ typedef struct __ProcessControlBlock
     struct __ProcessControlBlock* lpChildProcess; /* 孩子节点 */
     struct __ProcessControlBlock* lpSiblingProcess; /* 兄弟节点 */
     struct __ThreadControlBlock* lpThreadList; /* 进程拥有的诸线程 */
-    LPCSTR lpName; /* 进程名 */
+    LPSTR lpszName; /* 进程名 */
+    LPSTR lpszExecPath; /* 可执行文件路径 */
     DWORD dwProcessId; /* 进程 Id */
     LPHeap lpHeap; /* 进程的堆，由各进程共享 */
+    struct __FileObject* lpFileList; /* 打开的文件列表 */
     LPPageDirectoryEntry lpVirtualPageDirectory; /* 进程的页目录在主控页目录中对应的地址 */
     DWORD dwCR3; /* 进程的页表 */
 } ProcessControlBlock, *LPProcessControlBlock;
@@ -98,3 +101,7 @@ void ScheduleThread(LPIntExceptContext lpIntExceptContext);
 extern LPVOID ResolveELF32(LPVOID lpBase);
 LPVOID LoadProgram(LPCSTR lpPath);
 void InitializeMainThread(void);
+LPThreadControlBlock GetCurrentThread();
+LPProcessControlBlock GetCurrentProcess();
+void SetLastError(DWORD dwErrorCode);
+DWORD GetLastError();

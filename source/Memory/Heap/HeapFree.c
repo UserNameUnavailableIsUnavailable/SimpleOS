@@ -44,7 +44,7 @@ DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress)
         else 
         {
             KERNEL_ASSERT((*(LPDWORD)(lpHeap[nArnDscp].lpArena) & 0x1) == 0, "First bit of arena bitmap non-zero.\r\n"); /* 其余种类的小型 Arena 位图第一位必为 0 */
-            DWORD dwOffset = ((DWORD_PTR)lpAddress - (DWORD_PTR)lpArena) >> __bsf(lpHeap[nArnDscp].wGranularity); /* 位图中的偏移量 */
+            DWORD dwOffset = ((DWORD_PTR)lpAddress - (DWORD_PTR)lpArena) >> BIT_SCAN_FORWARD_DWORD(lpHeap[nArnDscp].wGranularity); /* 位图中的偏移量 */
             KERNEL_ASSERT(dwOffset > 0 && dwOffset != MEMORY_BITMAP_INVALID_OFFSET, "Physical memory pool runs off.\r\n");
             KERNEL_ASSERT(MEMORY_BITMAP_INVALID_OFFSET != ReleaseOccupiedBit(dwOffset, lpHeap[nArnDscp].lpArena), "Attempt to release illegal bit in arena bitmap.\r\n");
         }
@@ -52,7 +52,7 @@ DWORD HeapFree(LPHeap lpHeap, LPVOID lpAddress)
     }
     else if (lpHeap[nArnDscp].wGranularity < 4096) /* 中型 Arena */
     {
-        DWORD dwOffset = ((DWORD_PTR)lpAddress - (DWORD_PTR)lpArena) >> __bsf(lpHeap[nArnDscp].wGranularity); /* 位图中的偏移量 */
+        DWORD dwOffset = ((DWORD_PTR)lpAddress - (DWORD_PTR)lpArena) >> BIT_SCAN_FORWARD_DWORD(lpHeap[nArnDscp].wGranularity); /* 位图中的偏移量 */
         DWORD dwBitmap = lpHeap[nArnDscp].wAvailableUnits;
         KERNEL_ASSERT(MEMORY_BITMAP_INVALID_OFFSET != ReleaseOccupiedBit(dwOffset, &dwBitmap), "Attempt to release illegal bit in arena bitmap\r\n");
         lpHeap[nArnDscp].wAvailableUnits = (WORD)dwBitmap;

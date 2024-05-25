@@ -85,11 +85,11 @@ extern DWORD __fastcall AquireAvailableBit(DWORD cdBitmap, DWORD dwaBitmap[]);
         否则，返回被释放的位在位图 DWORD 数组中的索引，即被释放的位在哪个 DWORD 中。
 */
 extern DWORD __fastcall ReleaseOccupiedBit(DWORD nBitOffset, DWORD dwaBitmap[]);
-DWORD AllocatePageForKernel(int ncPages, DWORD dwControlBits, LPVOID* lpSave);
-DWORD __cdecl AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits, LPVOID* lpSave);
+LPVOID AllocatePageForKernel(int ncPages, DWORD dwControlBits);
+LPVOID AllocatePageForUser(int ncPages, DWORD dwAttrbuteBits);
 DWORD AllocateFrame(LPPageTableEntry lpVirtualAddress);
 DWORD HandlePageFault(DWORD dwPrivilegeLevel);
 DWORD FreeFrame(DWORD_PTR dwlpPhysicalFrame);
 DWORD FreePage(LPVOID lpVirtualPage, DWORD dwCount);
-DWORD AllocateStackForUser(int nPages, LPVOID* lpSave);
-DWORD AllocateStackForKernel(LPVOID* lpSave);
+LPVOID AllocateStackForUser(int nPages);
+LPVOID AllocateStackForKernel();

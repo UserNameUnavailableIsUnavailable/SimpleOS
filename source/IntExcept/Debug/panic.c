@@ -4,13 +4,13 @@
 #include <IO/VideoTextMode.h>
 #include <Utility/CLib.h>
 
-void panic(LPCSTR lpcsFileName, DWORD dwLine, LPCSTR lpcsFunc, LPCSTR lpcsCondition)
+void panic(LPCSTR lpszFileName, DWORD dwLine, LPCSTR lpszFunc, LPCSTR lpszCondition)
 {
     __asm
     {
         cli
     }
-    kerror("[PANIC] %s in %s\r\nfile:%s\r\n:%d", lpcsCondition, lpcsFunc, lpcsFileName, dwLine);
+    kerror("[PANIC] %s in %s\r\nfile:%s\r\n:%d", lpszCondition, lpszFunc, lpszFileName, dwLine);
     while (TRUE) 
     __asm 
     {

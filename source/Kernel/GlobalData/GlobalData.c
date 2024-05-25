@@ -14,3 +14,6 @@ ProcessControlBlock g_ProcessTree;
 int g_VideoTextModeColor = VIDEO_TEXT_MODE_COLOR_INFO;
 #include <Synchronization/SpinLock.h>
 CPUInfo g_CPUInfo[512];
+#include <FileSystem/FAT32.h>
+FAT32BPBHEADER g_BPB;
+FileControlBlock g_FCBCache;

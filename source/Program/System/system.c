@@ -14,13 +14,14 @@ int main(int argc, char* argv[], char* envp[])
         mov wDS, ds
         mov wSS, ss
     }
-    printf("CS = 0x%x, DS = 0x%x, SS = 0x%x, EFLAGS = 0x%x, CR3 = 0x%x.\r\n", wCS, wDS, wSS, __readeflags(), ReadCR3());
-    CreateProcess("Test", "", 0, NULL);
+    printf("CS = 0x%x, DS = 0x%x, SS = 0x%x, EFLAGS = 0x%x, CR3 = 0x%x.\r\n", wCS, wDS, wSS, READ_EFLAGS_32(), ReadCR3());
+    
+    CreateProcess("\\PROGRAM\\HELLO.EXE", "", 0, NULL);
+    CreateProcess("\\PROGRAM\\WORLD.EXE", "", 0, NULL);
     while (1)
     {
-        SetColor(VIDEO_TEXT_MODE_COLOR_OK);
-        printf("Concurrency Test.\r\n");
+        SetColor(VIDEO_TEXT_MODE_FOREGROUND_BLUE);
+        printf("SYSTEM.EXE\r\n");
         SetColor(VIDEO_TEXT_MODE_COLOR_INFO);
-    }
-    ; /* system 进程的主线程永不退出 */
+    } /* system 进程的主线程永不退出 */
 }

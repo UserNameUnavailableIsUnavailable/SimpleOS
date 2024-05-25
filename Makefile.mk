@@ -80,7 +80,7 @@ $(MODULES):
 Binary:
 	$(LLD) -o $(BUILD)/main.out $(OBJECTS) --image-base=0xC0065000 --entry=SimpleMain --verbose -m elf_i386
 	objcopy --only-keep-debug $(BUILD)/main.out $(BUILD)/SimpleOS.dbg
-	strip $(BUILD)/main.out -o SimpleOS.out
+	strip $(BUILD)/main.out -o $(BUILD)/SimpleOS.out
 Image:
 	qemu-img create -q -u $(BUILD)/$(IMG_NAME) 1G
 # MBR 分区位于磁盘 0 号扇区
@@ -96,7 +96,7 @@ Image:
 	dd if=$(BUILD)/RootDir.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=4104 conv=notrunc
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=4112 conv=notrunc
 # Test Program
-	# dd if=$(BUILD)/Test.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
+	# dd if=$(BUILD)/System.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
 	
 Assets:
 # 构建资源非常耗时，因此单独作为一个目标

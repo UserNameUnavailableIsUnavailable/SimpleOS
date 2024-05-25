@@ -2,17 +2,17 @@
 #include <Utility/CLib.h>
 #include <Kernel/GlobalData.h>
 #include <IntExcept/Debug.h>
+#include <IntExcept/Error.h>
 
 /*
 @brief 为用户分配栈帧
 @param `nPages` 页面数量
-@param `lpSave` 起始虚拟地址保存到此处
-@return 状态码
+@return 栈底地址
 @note PTE 第 9 位置为 1，P 位置 0
 */
-DWORD AllocateStackForUser(int nPages, LPVOID* lpSave)
+LPVOID AllocateStackForUser(int nPages)
 {
-    *lpSave = NULL; /* 分配的虚拟地址先置为 NULL */
+    LPVOID lpRet = NULL; /* 分配的虚拟地址先置为 NULL */
     PageTableEntry* lpPageTableEntry = NULL; /* 页面 PTE 的地址 */
     /* 分页后，页表在逻辑上是连续的 */
     int nBegin = 768 * 1024; /* 页目录第一项不可使用，故从第 1024 项逻辑页表项开始搜索 */
@@ -40,15 +40,17 @@ DWORD AllocateStackForUser(int nPages, LPVOID* lpSave)
     } while (nBegin > 1023);
     if (!bSuccess)
     {
-        return PAGE_ALLOCATE_CONTIGUOUS_PAGES_NOT_FOUND; /* 找不到连续虚拟页面 */
+        SetLastError(ERROR_NOT_ENOUGH_MEMORY);
+        return lpRet;
     }
     /* 找到连续的虚拟页面，预分配 */
-    *lpSave = (LPVOID)GENERATE_VIRTUAL_ADDRESS(nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
+    lpRet = (LPVOID)GENERATE_VIRTUAL_ADDRESS(nBegin / 1024, nBegin % 1024, 0); /* 由 PTE 序号得到 PTE 对应的虚拟地址 */
     while (nBegin < nEnd)
     {
         g_SlavePageTable[nBegin / 1024][nBegin % 1024] |= PTE_ALLOCATED | PTE_USER | PTE_WRITEABLE; /* 分配虚拟页面 */
         /* 用户的栈可以发生缺页 */
         nBegin++;
     }
-    return PAGE_ALLOCATE_SUCCESS;
+    SetLastError(ERROR_SUCCESS);
+    return lpRet;
 }

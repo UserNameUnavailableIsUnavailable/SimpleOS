@@ -78,7 +78,7 @@ LPVOID HeapAllocate(LPArenaDescriptorTable lpHeap, DWORD dwFlags, DWORD dwBytes)
             i++;
         }
     }
-    else if (dwBytes <= 4096) /* 可以通过基本的 Arena 分配 */
+    else if (dwBytes < 4096) /* 可以通过基本的 Arena 分配 */
     {
         while (TRUE)
         {

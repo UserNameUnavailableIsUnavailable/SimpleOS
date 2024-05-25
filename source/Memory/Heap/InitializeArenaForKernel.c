@@ -1,6 +1,8 @@
 #include <Memory/Heap.h>
 #include <Memory/Paging.h>
 #include <IntExcept/Debug.h>
+#include <ProcessThread/ProcessThread.h>
+#include <IntExcept/Error.h>
 /*
 @brief 初始化内核的 Arena 描述符及 Arena
 @param `lpArenaDescriptor` 指向 Arena 描述符的指针
@@ -9,14 +11,14 @@
     当该值小于 `4096` 时，初始化 Arena 描述符的 `wAvailableUnits` 和 `lpArena` 字段。
     当该值等于 `4096` 时，`wAvailableUnits` 中需指定堆所需的页面数量。
 */
-DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
+BOOL InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
 {
     KERNEL_ASSERT(lpArenaDescriptor->wGranularity <= 4096 && lpArenaDescriptor->wGranularity % 16 == 0, "Illegal arena granularity.\r\n");
     lpArenaDescriptor->lpArena = NULL; /* 描述符中保存的指向 Arena 的指针也要设置 */
     if (lpArenaDescriptor->wGranularity < 4096) /* 非超大堆内存块 */
     {
-        DWORD dwStatus = AllocatePageForKernel(1, PTE_WRITEABLE, &lpArenaDescriptor->lpArena);
-        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS, "Fails to allocate heap memory for kernel.\r\n"); /* 内核请求堆内存必须成功 */
+        lpArenaDescriptor->lpArena = AllocatePageForKernel(1, PTE_WRITEABLE);
+        KERNEL_ASSERT(GetLastError() == ERROR_SUCCESS, "Fails to allocate heap memory for kernel.\r\n"); /* 内核请求堆内存必须成功 */
         LPDWORD lpBitmap = lpArenaDescriptor->lpArena; /* 位图 */
         switch (lpArenaDescriptor->wGranularity)
         {
@@ -59,8 +61,8 @@ DWORD InitializeArenaForKernel(LPArenaDescriptor lpArenaDescriptor)
     else /* 4096，wcAvailable 指定数量 */
     {
         KERNEL_ASSERT(lpArenaDescriptor->wAvailableUnits != 0, "Illegal wAvailableUnits value for 4096 B arena.\r\n");
-        DWORD dwStatus = AllocatePageForKernel(lpArenaDescriptor->wAvailableUnits, PTE_WRITEABLE, &lpArenaDescriptor->lpArena);
-        KERNEL_ASSERT(dwStatus == PAGE_ALLOCATE_SUCCESS, "Fails to allocate virtual pages for kernel.\r\n"); /* 内核请求堆内存必须成功 */
+        lpArenaDescriptor->lpArena = AllocatePageForKernel(lpArenaDescriptor->wAvailableUnits, PTE_WRITEABLE);
+        KERNEL_ASSERT(GetLastError() == ERROR_SUCCESS, "Fails to allocate virtual pages for kernel.\r\n"); /* 内核请求堆内存必须成功 */
     }
-    return HEAP_INITIALIZE_SUCCESS;
+    return TRUE;
 }

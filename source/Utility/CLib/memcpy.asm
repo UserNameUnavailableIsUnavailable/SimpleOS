@@ -1,5 +1,5 @@
-%ifndef _MEMCPY_
-%define _MEMCPY_
+%ifndef _MEMCPY_ASM_
+%define _MEMCPY_ASM_
 
 ; void __cdecl memcpy(void* destination, void* source, size_t length)
 

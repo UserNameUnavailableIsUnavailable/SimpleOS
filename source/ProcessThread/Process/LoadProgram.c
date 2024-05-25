@@ -4,17 +4,18 @@
 #include <Memory/Heap.h>
 #include <ProcessThread/ProcessThread.h>
 #include <Utility/CLib.h>
+#include <FileSystem/FileAPI.h>
+#include <Memory/Heap.h>
+#include <Kernel/GlobalData.h>
 
-LPVOID LoadProgram(LPCSTR lpPath)
+LPVOID LoadProgram(LPCSTR lpszPath)
 {
     LPThreadControlBlock lpCurrentThread = (LPVOID)((DWORD)&lpCurrentThread & 0xFFFFE000); /* 当前栈底保存线程 PCB */
-    if (0 == strcmp(lpPath, "Test")) /* 装载测试文件 */
-    {
-        LPVOID lpProgramBits;
-        LPVOID lpFileContent;
-        AllocatePageForUser(4, PTE_USER, &lpProgramBits);
-        AllocatePageForUser(4, PTE_USER, &lpFileContent);
-        ReadDisk((LPVOID)lpFileContent, 200, 8);
-        return ResolveELF32(lpFileContent);
-    }
+    LPFileObject lpFileObj = SimpleCreateFile(lpszPath, 0);
+    LPBYTE lpProgBits = HeapAllocate(g_lpKernelHeap, 0, PAGE_SIZE);
+    LPVOID lpProgramBits = AllocatePageForUser(4, PTE_USER);
+    LPVOID lpFileContent = AllocatePageForUser(4, PTE_USER);
+    
+    SimpleReadFile(lpFileObj, lpFileContent, lpFileObj->lpFCB->dwFileSize, NULL);
+    return ResolveELF32(lpFileContent);
 }
