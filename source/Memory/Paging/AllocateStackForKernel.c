@@ -28,8 +28,8 @@ LPVOID AllocateStackForKernel()
                 g_MasterPageTable[i][j + 1] |= PTE_ALLOCATED | PTE_WRITEABLE;
                 /* 分配物理页框 */
                 if ( /* 栈不能发生缺页 */
-                    AllocateFrame(&g_MasterPageTable[i][j]) == FRAME_ALLOCATE_SUCCESS &&
-                AllocateFrame(&g_MasterPageTable[i][j + 1]) == FRAME_ALLOCATE_SUCCESS
+                    AllocateFrame(&g_MasterPageTable[i][j]) &&
+                AllocateFrame(&g_MasterPageTable[i][j + 1])
                 ) {
                     bSuccess = TRUE;
                     lpRet = (LPVOID)GENERATE_VIRTUAL_ADDRESS(i, j, 0);

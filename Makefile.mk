@@ -62,6 +62,7 @@ OS_MODULES :=  IO Kernel Utility IntExcept Memory ProcessThread FileSystem
 MODULES := Boot $(OS_MODULES) Program
 # 操作系统待链接的目标文件
 OBJECTS := $(addprefix $(BUILD)/, $(addsuffix .obj, $(OS_MODULES)))
+TEST_PROGRAM := HELLO.EXE WORLD.EXE SYSTEM.EXE
 VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
@@ -88,25 +89,23 @@ Image:
 	dd if=$(BUILD)/MBR.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=2 seek=6  conv=notrunc
 # loader 位于磁盘 1 ~ 4 号扇区
 	dd if=$(BUILD)/Loader.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=4 seek=2 conv=notrunc
-	
 	dd if=$(BUILD)/InitFAT.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=8 conv=notrunc
 	dd if=$(BUILD)/InitFAT.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=2056 conv=notrunc
-	
 # kernel
 	dd if=$(BUILD)/RootDir.bin of=$(BUILD)/$(IMG_NAME) bs=512 count=1 seek=4104 conv=notrunc
 	dd if=$(BUILD)/SimpleOS.out of=$(BUILD)/$(IMG_NAME) bs=512 count=192 seek=4112 conv=notrunc
 # Test Program
-	# dd if=$(BUILD)/System.exe of=$(BUILD)/$(IMG_NAME) bs=512 count=8 seek=200 conv=notrunc
+	$(ROOT)/InstallTestProgram.ps1 $(TEST_PROGRAM)
 	
 Assets:
 # 构建资源非常耗时，因此单独作为一个目标
 	$(PAPER)/Assets/MakePDF.ps1 $(BUILD)
 Paper:
+	New-Item -Type Directory -Force -Path $(BUILD)/Paper
 	if (Test-Path $(BUILD)/Paper/main.aux) {Remove-Item $(BUILD)/Paper/main.aux}
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
 # 注意，texlive 根目录下 texlive/2023/texmf-dist/web2c/texmf.cnf 文件中 openout_any 必须设置成 a 或 r，不能为 p
 	bibtex $(BUILD)/Paper/main
-	New-Item -Type Directory -Force -Path $(BUILD)/Paper
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
 	xelatex --shell-escape -8bit --output-dir=$(BUILD)/Paper $(PAPER)/main.tex
 # 清空构建记录
