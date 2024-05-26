@@ -17,3 +17,5 @@ CPUInfo g_CPUInfo[512];
 #include <FileSystem/FAT32.h>
 FAT32BPBHEADER g_BPB;
 FileControlBlock g_FCBCache;
+#include <IO/Keyboard.h>
+LPKeyboardInputBuffer g_lpKeyboardInputBuffer;

@@ -1,4 +1,4 @@
 MODULE := IO
-SUBMODULES := VideoTextMode
+SUBMODULES := VideoTextMode Keyboard
 
 include $(SOURCE)/include/MakeModule.in.mk

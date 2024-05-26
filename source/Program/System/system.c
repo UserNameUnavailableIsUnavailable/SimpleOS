@@ -20,8 +20,8 @@ int main(int argc, char* argv[], char* envp[])
     CreateProcess("\\PROGRAM\\WORLD.EXE", "", 0, NULL);
     while (1)
     {
-        SetColor(VIDEO_TEXT_MODE_FOREGROUND_BLUE);
-        printf("SYSTEM.EXE\r\n");
-        SetColor(VIDEO_TEXT_MODE_COLOR_INFO);
+        // SetColor(VIDEO_TEXT_MODE_FOREGROUND_BLUE);
+        // printf("SYSTEM.EXE\r\n");
+        // SetColor(VIDEO_TEXT_MODE_COLOR_INFO);
     } /* system 进程的主线程永不退出 */
 }

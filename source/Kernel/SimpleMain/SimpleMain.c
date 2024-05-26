@@ -16,6 +16,7 @@ static inline void InitializeInteruptHardware(void);
 static void InitializeInteruptDescriptorTable(void);
 static void InitializePrimitiveMemoryPool(void);
 static void InitializeHeapForKernel(void);
+void InitializeKeyboard(void);
 static void InitializeFileSystem(void);
 void InitializeProcessThread(void);
 
@@ -32,10 +33,10 @@ void SimpleMain(void)
     QueryMemoryInfo(); /* 获取可用内存信息 */
     InitializePrimitiveMemoryPool(); /* 创建原始内存池 */
     InitializeHeapForKernel(); /* 在内存池的基础上构建内核堆 */
+    InitializeKeyboard();
     InitializeFileSystem();
     InitializeProcessThread();
 }
-
 
 /*
 @brief 重新加载 GDT
@@ -51,10 +52,11 @@ static void ReloadGlobalDescriptorTable(void)
     QWORD qwGDTR = ((sizeof(s_GDT) - 1) | ((QWORD)s_GDT << 16));
     LOAD_GDT_32(&qwGDTR);
 }
+
 /* 
 @brief 初始化中断硬件
 */
-static inline void __cdecl InitializeInteruptHardware(void)
+static inline void InitializeInteruptHardware(void)
 {
 /* 8259A 可编程中断芯片初始化 */
 #ifdef _8259A_
@@ -69,7 +71,7 @@ static inline void __cdecl InitializeInteruptHardware(void)
     OUT_BYTE(PIC_SLAVE_DATA_PORT, 0x02); /* 连接到主片的 IRQ2 */
     OUT_BYTE(PIC_SLAVE_DATA_PORT, 0x01); /* EOI */
 
-    OUT_BYTE(PIC_MASTER_DATA_PORT, 0xFE); /* 打开时钟中断 */
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0xFE);
     OUT_BYTE(PIC_SLAVE_DATA_PORT, 0xFF);
 #endif
 /* 8253 计数器初始化 */
@@ -96,6 +98,7 @@ static void InitializeInteruptDescriptorTable(void)
     QWORD qwIDTR = (QWORD)(sizeof(s_IDT) - 1) | ((QWORD)(s_IDT) << 16); /* 注意小端方式，IDTR 本身占 48 B，因此只能用 QWORD 存放 */;
     LOAD_IDT_32(&qwIDTR);
 }
+
 
 /*
 @brief 开辟原始内存池
@@ -161,6 +164,24 @@ static void InitializeHeapForKernel(void)
     InitializeArenaForKernel(&g_lpKernelHeap[7]);
 }
 
+void InitializeKeyboard(void)
+{
+    g_lpKeyboardInputBuffer = CreateKeyboardInputBuffer(4096);
+    OUT_BYTE(PIC_MASTER_DATA_PORT, 0xFC);
+}
+
+void InitializeFileSystem()
+{
+    ReadDisk(&g_BPB, 0, 1);
+    g_FCBCache.lpszPath = "\\"; /* 根目录 */
+    g_FCBCache.dwFileType = FILE_DIRECTORY;
+    g_FCBCache.dwFirstCluster = g_BPB.BPB_RootClus; /* 根目录首簇号 */
+    g_FCBCache.dwFirstSector = 8 * (g_FCBCache.dwFirstCluster - 2) /* 去掉 BPB 和 FAT 这两个簇 */
+                + g_BPB.BPB_ResvdSecCnt /* BPB 占用的扇区数 */
+                + (g_BPB.BPB_NumFATs * g_BPB.BPB_FATSz32); /* FAT 占用的扇区数 */
+    g_FCBCache.lpNext = NULL;
+}
+
 
 /*
 @brief 初始化进程管理
@@ -214,16 +235,4 @@ static void InitializeProcessThread(void)
     g_ProcessTree.lpThreadList = g_lpReadyTCBQueue;
     g_lpReadyTCBQueue->lpProcess = &g_ProcessTree;
     InitializeMainThread(); /* 在主线程中完成剩余初始化工作后运行 System 进程的主线程 */
-}
-
-void InitializeFileSystem()
-{
-    ReadDisk(&g_BPB, 0, 1);
-    g_FCBCache.lpszPath = "\\"; /* 根目录 */
-    g_FCBCache.dwFileType = FILE_DIRECTORY;
-    g_FCBCache.dwFirstCluster = g_BPB.BPB_RootClus; /* 根目录首簇号 */
-    g_FCBCache.dwFirstSector = 8 * (g_FCBCache.dwFirstCluster - 2) /* 去掉 BPB 和 FAT 这两个簇 */
-                + g_BPB.BPB_ResvdSecCnt /* BPB 占用的扇区数 */
-                + (g_BPB.BPB_NumFATs * g_BPB.BPB_FATSz32); /* FAT 占用的扇区数 */
-    g_FCBCache.lpNext = NULL;
 }

@@ -46,7 +46,7 @@ void ScheduleThread(LPIntExceptContext lpIntExceptContext)
     if (READ_CR3_32() != lpDispatch->lpProcess->dwCR3) /* 需要进行页表切换，页表切换清空 TLB，效率起见先进行判断 */
     {
         WRITE_CR3_32(lpDispatch->lpProcess->dwCR3); /* 由于内核空间与主控页表同步，因此切换页表不影响对当前栈帧和代码段的访问 */
-        ksuccess("CR3 = 0x%x\r\n", READ_CR3_32());
+        // ksuccess("CR3 = 0x%x\r\n", READ_CR3_32());
     }
     WORD wTRIndex = STORE_TR_32() >> 3; /* 获取 TSS 段描述符在 GDT 中的位置 */
     QWORD qwGDTR;

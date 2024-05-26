@@ -18,8 +18,8 @@ int main(int argc, char* argv[], char* envp[])
     
     while (1)
     {
-        SetColor(VIDEO_TEXT_MODE_FOREGROUND_CYAN);
-        printf("WORLD.EXE\r\n");
-        SetColor(VIDEO_TEXT_MODE_COLOR_INFO);
+        // SetColor(VIDEO_TEXT_MODE_FOREGROUND_CYAN);
+        // printf("WORLD.EXE\r\n");
+        // SetColor(VIDEO_TEXT_MODE_COLOR_INFO);
     }
 }

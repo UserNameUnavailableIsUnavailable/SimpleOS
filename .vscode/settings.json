@@ -14,13 +14,12 @@
         "*.h": "c"
     },
     "C_Cpp.intelliSenseEngineFallback": "enabled",
-    "clangd.path": "C:/toolchain/cross/llvm-mingw-ucrt64-cross-toolchain/bin/clangd.exe",
+    "clangd.path": "C:\\toolchain\\MSYS2\\ucrt64\\bin\\clangd.exe",
     "clangd.checkUpdates": true,
     "clangd.arguments": [
         "--compile-commands-dir=${workspaceFolder}",
         "--background-index",
         "--completion-style=detailed",
-        "--header-insertion=never",
-        "-log=info"
+        "--header-insertion=never"
     ],
 }

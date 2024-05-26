@@ -8,6 +8,7 @@
 #include <Memory/Segmentation.h>
 #include <Memory/Paging.h>
 #include <ProcessThread/ProcessThread.h>
+#include <IO/Keyboard.h>
 
 /*
 @brief 中断处理函数派发
@@ -28,5 +29,11 @@ void DispatchIntExceptHandler(LPIntExceptContext lpIntExceptContext)
     else if (lpIntExceptContext->dwVector == 0x20)
     {
         ScheduleThread(lpIntExceptContext);
+    }
+    else if (lpIntExceptContext->dwVector == 0x21)
+    {
+        // printk("Keyboard Interupt.\r\n");
+        AppendCharToKeyboardInputBuffer(g_lpKeyboardInputBuffer);
+        VideoTextModePutChar(RetrieveCharFromKeyboardInputBuffer(g_lpKeyboardInputBuffer)); 
     }
 }
