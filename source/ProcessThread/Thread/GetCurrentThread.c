@@ -1,10 +1,11 @@
 #include <ProcessThread/ProcessThread.h>
 
-LPThreadControlBlock GetCurrentThread()
+__declspec(naked) LPThreadControlBlock GetCurrentThread()
 {
     __asm
     {
         mov eax, esp
         and eax, 0xFFFFE000
+        ret
     }
 }

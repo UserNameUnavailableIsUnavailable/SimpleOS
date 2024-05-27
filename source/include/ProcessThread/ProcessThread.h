@@ -9,6 +9,7 @@
 #define THREAD_SUSPENDED (1)
 #define THREAD_RUNNING (2)
 #define THREAD_JOINED (3)
+#define THREAD_EXITED (4)
 
 typedef LPVOID LPTHREAD_START_ROUTINE; /* 线程入口地址 */
 struct __ThreadControlBlock;
@@ -23,7 +24,8 @@ typedef struct __ThreadControlBlock
     struct __ThreadControlBlock* lpPrev; /* 调度队列中的上一个线程 */
     struct __ThreadControlBlock* lpNext; /* 调度队列中的下一个线程 */
     struct __ProcessControlBlock* lpProcess; /* 线程所属的进程 */
-    struct __ThreadControlBlock* lpSibling; /* 兄弟线程，同属于一个进程 */
+    struct __ThreadControlBlock* lpPrevSibling; /* 队列中上一个兄弟线程 */
+    struct __ThreadControlBlock* lpNextSibling; /* 队列中下一个兄弟线程 */
     BOOL bIsIdle; /* 是否为傀儡线程，傀儡线程不属于任何进程，在无线程可指派时上处理器运行 */
     DWORD dwProcessId; /* 所属进程 Id */
     DWORD dwThreadId; /* 线程 Id */
@@ -97,7 +99,7 @@ LPThreadControlBlock SimpleCreateThread
     LPVOID lpParameter,
     DWORD dwCreationFlags
 );
-void ScheduleThread(LPIntExceptContext lpIntExceptContext);
+void ScheduleThread(IntExceptContext* lpIntExceptContext);
 extern LPVOID ResolveELF32(LPVOID lpBase);
 LPVOID LoadProgram(LPCSTR lpPath);
 void InitializeMainThread(void);

@@ -4,31 +4,41 @@
 #include <Utility/CLib.h>
 #include <Utility/intrinsic.h>
 
-void ScheduleThread(LPIntExceptContext lpIntExceptContext)
+/*
+@brief 调度线程
+@param `lpIntExceptContext` 中断上下文
+@note 此函数可由中断处理函数调用，此时 `lpIntExceptContext` 非 `NULL`，保存当前被中断执行流的中断现场，将其加入就绪队列后再调度。
+@note 若 `lpIntExceptContext` 为 `NULL`，则不会保存当前执行流的中断现场，直接进行调度。
+*/
+
+void ScheduleThread(IntExceptContext* lpIntExceptContext)
 {
-    LPThreadControlBlock lpTCB = (LPThreadControlBlock)((DWORD)&lpTCB & 0xFFFFE000); /* 当前处理器上的 TCB */
-    
+    if (!lpIntExceptContext)
+    {
+        goto dispatch_another_thread;
+    }
+save_current_thread:
+    LPThreadControlBlock lpCurrentThread = GetCurrentThread();
     /* 需要挂起的线程应加入相应的挂起队列 */
-    if (lpTCB->dwStatus == THREAD_SUSPENDED)
+    if (lpCurrentThread->dwStatus == THREAD_SUSPENDED)
     {
 
     }
     /* 时间片到 */
-    else if (--lpTCB->nTicks == 0)
+    else if (--lpCurrentThread->nTicks == 0)
     {
-        AppendTCBToQueue(g_lpReadyTCBQueue, lpTCB); /* 将正在运行的线程加入就绪队列 */
-        lpTCB->dwStatus = THREAD_READY; /* 修改线程状态为就绪 */
+        AppendTCBToQueue(g_lpReadyTCBQueue, lpCurrentThread); /* 将正在运行的线程加入就绪队列 */
+        lpCurrentThread->dwStatus = THREAD_READY; /* 修改线程状态为就绪 */
     }
     else /* 不需挂起，时间片也未到 */
     {
         return; /* 不进行调度 */
     }
-    memcpy(&lpTCB->context, lpIntExceptContext, sizeof(IntExceptContext)); /* 保存当前线程上下文到线程 A 的 TCB 中 */
+    memcpy(&lpCurrentThread->context, lpIntExceptContext, sizeof(IntExceptContext)); /* 保存当前线程上下文到线程 A 的 TCB 中 */
+dispatch_another_thread:
     LPThreadControlBlock lpDispatch = FetchTCBFromQueue(g_lpReadyTCBQueue); /* 从就绪队列中取出下个等待执行的线程 thread B */
     KERNEL_ASSERT(lpDispatch, "lpDispatch is NULL\r\n.");
     /* 恢复线程 B 的运行环境 */
-    // IntExceptContext context;
-    // 
     LPIntExceptContext lpContext;
     if ((lpDispatch->context.dwCS & 0x11) == 0) /* RPL 是否为 0 */
     {

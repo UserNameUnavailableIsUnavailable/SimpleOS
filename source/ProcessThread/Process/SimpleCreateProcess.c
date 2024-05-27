@@ -69,7 +69,9 @@ LPProcessControlBlock SimpleCreateProcess
     /* 标志位寄存器 */
     lpMainThread->context.dwEFLAGS = 0x0000; /* IOPL = 0 IF = 0 */
     lpMainThread->lpProcess = lpNewProcess;
-    lpMainThread->dwUserStackSize = 8192; /* 默认用户栈大小 */
+    lpMainThread->dwUserStackSize = 8192; /* 主线程默认用户栈大小 */
+    lpMainThread->lpPrevSibling = NULL;
+    lpMainThread->lpNextSibling = NULL;
     lpNewProcess->lpThreadList = lpMainThread;
     AppendTCBToQueue(g_lpReadyTCBQueue, lpMainThread); /* 将 TCB 添加到就绪队列 */
     return lpNewProcess;

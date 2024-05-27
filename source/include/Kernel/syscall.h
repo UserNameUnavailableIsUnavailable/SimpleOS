@@ -5,6 +5,7 @@ extern void* DispatchSyscall;
 #define __NR_CreateProcess (1) /* 创建进程 */
 #define __NR_ReadCR3 (2) /* 读取 CR3 */ 
 #define __NR_SetColor (3) /* 字符串颜色 */
+#define __NR_GetChar (5)
 
 #define _syscall0(type, name) \
 static inline type name(void) \
@@ -82,3 +83,4 @@ _syscall1(LONG, WriteConsole, LPCSTR, lpcStr)
 _syscall4(HANDLE, CreateProcess, LPCSTR, lpApplicationName,LPCSTR, lpCommandLine, DWORD, dwCreationFlags, LPVOID, lpEnvironment)
 _syscall0(DWORD, ReadCR3)
 _syscall1(void, SetColor, int, nColor)
+_syscall0(int, GetChar)

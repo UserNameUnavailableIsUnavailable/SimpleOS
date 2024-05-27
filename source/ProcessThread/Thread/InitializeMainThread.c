@@ -6,7 +6,7 @@
 
 void InitializeMainThread(void)
 {
-    LPThreadControlBlock lpCurrentThread = (LPVOID)((DWORD)&lpCurrentThread & 0xFFFFE000); /* 当前线程 b */
+    LPThreadControlBlock lpCurrentThread = GetCurrentThread(); /* 当前线程 b */
     /* b 线程由 a 线程在创建进程 B 时创建 */
     /* 进程 B 目前只有空壳 PCB 及其主线程 b，主线程 b 此时只有内核栈 */
     LPProcessControlBlock lpCurrentProcess = lpCurrentThread->lpProcess; /* 由线程 b 找到所属进程 B */

@@ -162,6 +162,8 @@ static void InitializeHeapForKernel(void)
     /* 2048 B Unit Arena */
     g_lpKernelHeap[7].wGranularity = 2048;
     InitializeArenaForKernel(&g_lpKernelHeap[7]);
+    g_lpIntStack = HeapAllocate(g_lpKernelHeap, HEAP_ZERO_MEMORY, 4096);
+    g_lpIntStack[GetCurrentCPUCore()] = HeapAllocate(g_lpKernelHeap, 0, 4096);
 }
 
 void InitializeKeyboard(void)
@@ -215,7 +217,8 @@ static void InitializeProcessThread(void)
     lpQueue->lpNext = lpQueue;
     // lpQueue->lpStartAddress = InitializeMainThread;
     lpQueue->lpParameter = NULL;
-    lpQueue->lpSibling = NULL;
+    lpQueue->lpPrevSibling = NULL;
+    lpQueue->lpNextSibling = NULL;
     lpQueue->dwPriority = 3;
     lpQueue->dwUserStackSize = 8192;
     g_lpReadyTCBQueue = lpQueue;
