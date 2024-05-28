@@ -10,6 +10,7 @@
 \usepackage{geometry}
 \usepackage{fancyhdr}
 \usepackage{float}
+\usepackage[title]{appendix}
 % for inline verbatim %
 \usepackage{listings}
 \lstset {
@@ -110,4 +111,9 @@
 \bibliography{Paper/main}
 \addcontentsline{toc}{section}{参考文献}
 \cleardoublepage
+
+\begin{appendices}
+\input{Paper/Content/Appendix_01.tex}
+\cleardoublepage
+\end{appendices}
 \end{document}

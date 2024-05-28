@@ -101,60 +101,10 @@ SyscallEntrypoint:
 
 \subsubsection{将系统调用封装为库函数}
 
-在前述实现的 \lstinline{WriteConsole} 系统调用，就可以利用该系统调用实现 C 语言标准库中的 \lstinline{printf}。\lstinline{printf} 本质上是将格式化字符串解析为实际需要打印的字符串，然后将该字符串交付给系统调用 \lstinline{WriteConsole}。
+在前述实现的 \lstinline{WriteConsole} 系统调用，就可以利用该系统调用实现 C 语言标准库中的 \lstinline{printf}（见附录 \ref{PRINTF}）。\lstinline{printf} 本质上是将格式化字符串解析为实际需要打印的字符串，然后将该字符串交付给系统调用 \lstinline{WriteConsole}。
 
 \lstinline{printf} 的逻辑判断部分运行于用户态，只有需要使用非计算型功能，即打印字符串时，才发起系统调用进入内核态。
 故为避免频繁发起系统调用导致的额外开销，实现 \lstinline{printf} 时，可将尽可能多的字符存放在用户空间的缓冲区中，等到缓冲区中的字符数量达到一定限制再发起系统调用。
 本项目采用了“行缓冲”模式，一次缓冲一行文本。
 \lstinline{printf} 是变参函数，参数的实际数量由格式化字符串 \lstinline{lpszFmt} 确定。根据 C 调用约定，参数自右向左入栈。
 传参时不足 \lstinline{DWORD} 大小的参数依据类型提升规则全部被扩充为 \lstinline{DWORD} 大小。因此，获取参数时只需要以最后入栈的参数 \lstinline{lpszFmt} 为基准，每次向上取出 \lstinline{DWORD} 大小的数据（\lstinline{QWORD} 类型数据需要取两次）。
-
-\begin{minted}[breakautoindent=true, breaklines]{c}
-/*
-@brief 格式化打印
-@param lpszFmt 格式化字符串
-@nColor 字符颜色
-@... 可变参数
-@return 打印的字符数
-@note 目前支持 %d %u %x %c %s
-@note 由于需要接收可变参数，因此采用 C 调用约定
-*/
-int printf(LPCSTR lpszFmt, ...)
-{
-    int ret = 0;
-    int i = 0 ; /* 缓冲区索引 */
-    char line[128]; /* 行缓冲区 */
-    LPINT lpParamBase = (LPINT)&lpszFmt + 1; /* 首个参数地址 */
-    DWORD dwIndex = 0u; /* 第几个参数 */
-    BOOL bParseFlag = FALSE;
-    while (*lpszFmt)
-    {
-        if (i> 80) /* 超过一行 */
-        {
-            /* 调用 WriteConsole 打印缓冲区字符串 */
-            ret += 缓冲区字符数
-        }
-        if (!bParseFlag) /* 当前字符不解析 */
-        {
-            if (*lpszFmt =='%') /* 遇到转义字符，则下个字符解析 */
-            {
-                bParseFlag = TRUE;
-            }
-            else if (*lpszFmt =='\n') /* 一行结束 */
-            {
-                /* 一行结束，调用 WriteConsole 打印缓冲区字符串 */
-                ret += 缓冲区字符数
-            }
-            else
-            {
-                line[i++] = *lpszFmt;
-            }
-            lpszFmt++; /* 下个字符 */
-        }
-        else
-            /* 解析当前字符到缓冲区 */
-    }
-    /* 检查缓冲区是否还有剩余未打印字符，若有则使用 WriteConsole 打印 */
-    return ret;
-}
-\end{minted}
