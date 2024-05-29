@@ -19,7 +19,7 @@
 
 \usepackage{longtable}
 \usepackage{ltxtable}
-\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=blue]{hyperref}
+\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=darkgray]{hyperref}
 % \usepackage[colorlinks,urlcolor=blue,dvipdfm]{hyperref}
 \usepackage[dvipsnames]{xcolor}
 \usepackage{caption}
@@ -63,7 +63,8 @@
 \cleardoublepage
 \input{Paper/Content/TitlePage.tex}
 \cleardoublepage
-
+\input{Paper/Content/declaration.tex}
+\cleardoublepage
 % 摘要、目录 %
 \pagestyle{plain}
 \pagenumbering{Roman} % 页码为大写罗马数字
@@ -106,14 +107,21 @@
 \input{Paper/Content/Summary.tex}
 \cleardoublepage
 
-\nocite{*}
+% \nocite{*}
 \phantomsection
 \bibliography{Paper/main}
 \addcontentsline{toc}{section}{参考文献}
 \cleardoublepage
-
+\input{Paper/Content/Ack.tex}
+\cleardoublepage
 \begin{appendices}
+\input{Paper/Content/Appendix_00.tex}
+\cleardoublepage
 \input{Paper/Content/Appendix_01.tex}
+\cleardoublepage
+\input{Paper/Content/Appendix_02.tex}
+\cleardoublepage
+\input{Paper/Content/Appendix_03.tex}
 \cleardoublepage
 \end{appendices}
 \end{document}

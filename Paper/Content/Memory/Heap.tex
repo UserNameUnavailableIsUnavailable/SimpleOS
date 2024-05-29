@@ -9,11 +9,6 @@
 其声明如下：
 
 \begin{minted}[breakautoindent=true, breaklines]{cpp}
-/*
-@brief Arena 描述符，每个 Arena 严格对应于一张虚拟页
-@note 只有 wUnit 为大于等于 16 且为 2 的整数次幂时（除非大于 4096），才表示指向有效的 Arena。
-wUnit 还可取 ARENA_NONE 和 ARENA_MORE，分别代表不指向任何内容以及指向另一张描述符表。
-*/
 typedef struct __ArenaDescriptor
 {
     WORD wGranularity;

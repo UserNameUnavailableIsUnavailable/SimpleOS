@@ -5,9 +5,6 @@
 地址范围描述符定义为如下的结构体。在结构体之前的宏定义 \lstinline{MEMORY_ADDRESS_MAP_BASE} 中存放的是内存地址图的基址，这是在分页方案中预设好的。由于本项目的操作系统工作于 32 位环境中，因此在实际使用下述结构体时将忽略地址范围描述符中的高 32 位字段。
 
 \begin{minted}[breaklines, breakautoindent=true]{c}
-/*
-@brief 地址范围描述符
-*/
 typedef struct __AddressRangeDescriptor
 {
     DWORD_PTR dwlpBaseAddrLow; /* 低 32 位地址 */

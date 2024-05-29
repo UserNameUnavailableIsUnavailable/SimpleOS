@@ -393,6 +393,9 @@ Section header string table index: 19
     \Centering
     \caption{\lstinline{SimpleOS.out} 程序头表}
     \label{SimpleOS.out_PROGRAM_HEADER}
+    \lstset {
+        basicstyle = \bfseries\zihao{-5}\ttfamily\linespread{1.5}
+    }
     \begin{lstlisting}
 Program Headers:
 Type      Offset   VirtAddr   PhysAddr   FileSiz MemSiz  Flg Align
@@ -405,6 +408,10 @@ GNU_RELRO 0x001cf8 0xc0068cf8 0xc0068cf8 0x00008 0x00308 R   0x1
 GNU_STACK 0x000000 0x00000000 0x00000000 0x00000 0x00000 RW  0
     \end{lstlisting}
 \end{figure}
+
+\lstset {
+    basicstyle = \bfseries\zihao{5}\ttfamily\linespread{1.5}
+}
 
 根据程序段头表的内容正确装入各个段后，需要找到程序的入口地址。
 入口地址在 ELF 头的 \lstinline{e_entry} 字段中指出。

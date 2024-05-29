@@ -21,6 +21,9 @@
 
 在当前线程中，完成如下的步骤：
 
+\lstset {
+    basicstyle = \bfseries\zihao{-5}\ttfamily\linespread{1.5}
+}
 \begin{enumerate}
     \item[（1）] 为新进程创建进程控制块，调整进程树的逻辑关系。
     \item[（2）] 为新进程创建页目录，页目录物理地址保存到新进程控制块中。
@@ -36,6 +39,10 @@
 \end{figure}
 
 随后，调度器将新线程调度上处理器执行 \lstinline{InitializeMainThread} 函数，此函数中完成创建新进程的剩余工作：
+
+\lstset {
+    basicstyle = \bfseries\zihao{5}\ttfamily\linespread{1.5}
+}
 
 \begin{enumerate}
     \item[（1）] 将进程的可执行文件映像从磁盘读入内存并解析。
