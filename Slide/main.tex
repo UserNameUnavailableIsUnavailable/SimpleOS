@@ -1,7 +1,14 @@
 \documentclass{beamer}
+\usetheme{PaloAlto}
 \usepackage[UTF8, noindent]{ctexcap}
 \begin{document}
-
+\title{基于 x86 体系机构的 \emph{Simple} 操作系统设计与实现}
+\institute{河海大学}
+\author{戴政奕}
+\date{\today}
+\begin{frame}
+    \titlepage
+\end{frame}
 \section{简介}
 \begin{frame}
     \frametitle{最简操作系统内核需要有什么}
@@ -41,6 +48,7 @@
     \frametitle{中断、异常}
     \begin{itemize}
         \item 中断处理流程
+        \item 特权级变换
         \item 中断硬件
         \item 最重要的两个中断（异常）：缺页故障、时钟中断
     \end{itemize}

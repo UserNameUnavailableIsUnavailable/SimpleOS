@@ -19,3 +19,5 @@ FAT32BPBHEADER g_BPB;
 FileControlBlock g_FCBCache;
 #include <IO/Keyboard.h>
 LPKeyboardInputBuffer g_lpKeyboardInputBuffer;
+#include <IntExcept/IntExcept.h>
+LPVOID* g_lpIntStack;
