@@ -41,10 +41,13 @@ export BUILD := $(ROOT)/build
 export _BUILD := $(_ROOT)/build
 # 论文路径
 export PAPER := $(ROOT)/Paper
-export _PAPER := $(ROOT)/Paper
+export _PAPER := $(_ROOT)/Paper
 # 幻灯片路径
 export SLIDE := $(ROOT)/Slide
-export _SLIDE := $(ROOT)/Slide
+export _SLIDE := $(_ROOT)/Slide
+# 大摘要
+export ABSTRACT := $(ROOT)/Abstract
+export _ABSTRACT := $(_ROOT)/Abstract
 # 模板路径
 # TEMPLATE := $(ROOT)/template
 # _TEMPLATE := $(_ROOT)/template
@@ -70,7 +73,7 @@ VPATH:=$(_CONFIG) $(_BUILD)
 # all: 构建所有需要构建的模块
 # MODULES: 需要构建的各个模块
 # Clean：清理解决方案
-.PHONY : all Paper Slide Boot $(MODULES) Clean Binary Image
+.PHONY : all Paper Slide Abstract Boot $(MODULES) Clean Binary Image
 
 all: $(MODULES)
 	New-Item -Type Directory -Path $(BUILD) -Force
@@ -114,6 +117,9 @@ Paper:
 Slide:
 	New-Item -Type Directory -Force -Path $(BUILD)/Slide
 	xelatex --shell-escape -8bit -output-dir=$(BUILD)/Slide $(SLIDE)/main.tex
+Abstract:
+	New-Item -Type Directory -Force -Path $(BUILD)/Abstract
+	xelatex --shell-escape -8bit -output-dir=$(BUILD)/Abstract $(ABSTRACT)/main.tex
 # 清空构建记录
 clean: | $(_BUILD)
 	Remove-Item -Force -Recurse $(BUILD)

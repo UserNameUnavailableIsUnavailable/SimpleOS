@@ -13,9 +13,9 @@ BPB 中指明了文件系统根目录所在的簇，从根目录出发可访问�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.6]{build/Paper/Assets/FAT32_EXAMPLE.pdf}
     \caption{FAT32 文件系统示例}
     \label{FAT32_EXAMPLE}
-    \includegraphics[scale=0.6]{build/Paper/Assets/FAT32_EXAMPLE.pdf}
 \end{figure}
 
 构建 FAT32 文件系统，本质上就是向引导块中添加 FAT32 元信息，创建分区表。
@@ -28,9 +28,9 @@ FAT32 分区表每个表项占 \Bytes{4}，则存储单个 FAT 至少需要 2048
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.6]{build/Paper/Assets/PartitionScheme.pdf}
     \caption{分区方案}
     \label{PART_SCHEME}
-    \includegraphics[scale=0.6]{build/Paper/Assets/PartitionScheme.pdf}
 \end{figure}
 
 需要指出 BPB 和两份 FAT 不论其大小，均被分别视作一个簇，在 FAT 中占用 0 号和 1 号表项，因此按照上述设计方案，根目录文件的首个簇簇号应设置为 2。

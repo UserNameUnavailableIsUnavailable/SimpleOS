@@ -12,9 +12,9 @@
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.75]{build/Paper/Assets/FCB_QUEUE.pdf}
     \caption{FCB 队列}
     \label{FCB_QUEUE}
-    \includegraphics[scale=0.75]{build/Paper/Assets/FCB_QUEUE.pdf}
 \end{figure}
 
 FCB 的引入还解决了并发线程之间对同一个文件进行读写操作的问题，通过让多个线程共享同一个 FCB，辅以合适的加锁方案，可避免不同线程直接访问磁盘设备可能引发的数据不一致问题。

@@ -8,9 +8,6 @@ BIOS 提供了用于读取磁盘的 \lstinline{0x13} 号中断（表 \ref{BIOS_R
 \lstinline{0x00} 号子功能可用于重置磁盘，当读写磁盘出现错误时，可在重置磁盘后再次尝试读写操作。
 
 \begin{figure}[h!]
-\captionsetup{type=table}
-\caption{BIOS 中断——重置磁盘}
-\label{BIOS_RESET_DISK}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
@@ -34,6 +31,9 @@ BIOS 提供了用于读取磁盘的 \lstinline{0x13} 号中断（表 \ref{BIOS_R
         \hline
     \end{tabular}
 \end{minipage}
+\captionsetup{type=table}
+\caption{BIOS 中断——重置磁盘}
+\label{BIOS_RESET_DISK}
 \end{figure}
 
 \lstinline{0x02} 号子功能可用于读取磁盘（表 \ref{BIOS_READ_DISK}）。
@@ -42,9 +42,6 @@ BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇�
 将磁盘数据读入内存时需要指定数据存放的内存地址，内存地址由段地址（保存在 \lstinline{ES} 寄存器中）和有效地址（或称偏移地址，保存在 \lstinline{BX} 寄存器中）两部分组成。
 
 \begin{figure}[h!]
-\captionsetup{type=table}
-\caption{BIOS 中断——读取磁盘}
-\label{BIOS_READ_DISK}
 \begin{minipage}{14cm}
     \Centering
     \begin{tabular}{|>{\RaggedRight\arraybackslash\small}p{10cm}|}
@@ -72,6 +69,9 @@ BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇�
         \hline
     \end{tabular}
 \end{minipage}
+\captionsetup{type=table}
+\caption{BIOS 中断——读取磁盘}
+\label{BIOS_READ_DISK}
 \end{figure}
 
 虽然 BIOS 磁盘中断读磁盘子功能允许一次连续读入多个扇区，但是如果连续读取过程中某个扇区读取失败，则必须重新从头开始再次尝试读入。
@@ -79,9 +79,9 @@ BIOS 读磁盘中断采用 CHS （Cylinder-Header-Sector） 方式为磁盘扇�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.75]{build/Paper/Assets/MBR-Reads-BootLoader-Using-BIOS-Interupts.pdf}
     \caption{使用 BIOS 中断服务装载引导加载器}
     \label{MBR_LOAD_BOOTLOADER}
-    \includegraphics[scale=0.75]{build/Paper/Assets/MBR-Reads-BootLoader-Using-BIOS-Interupts.pdf}
 \end{figure}
 
 实际的引导加载器一般不会占用太多的扇区数量，因此可据引导加载器预估大小确定主引导记录最终需要读入多少扇区。

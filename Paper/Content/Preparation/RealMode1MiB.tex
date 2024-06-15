@@ -6,7 +6,6 @@
 
 \begin{table}[h!]
     \Centering
-    \caption{实模式 1 MiB 内存布局}\label{REAL_MODE_1MiB_LAYOUT}
     \begin{tabular}{|>{\Centering\small\arraybackslash}p{5cm}|>{\Centering\small\arraybackslash}p{7.5cm}|}
     \hline
     \Centering\textbf{地址范围} & \Centering\textbf{描述}\\
@@ -38,5 +37,6 @@
     \lstinline|0xF'FFF0| \TO \lstinline|0xF'FFFF| & BIOS Entrypoint: \lstinline|jmpf 0xF000:0xFFF0|\\
     \hline
     \end{tabular}
+    \caption{实模式 1 MiB 内存布局}\label{REAL_MODE_1MiB_LAYOUT}
 \end{table}
 

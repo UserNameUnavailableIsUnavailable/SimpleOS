@@ -9,9 +9,9 @@ SimpleOS 文件路径采用反斜线 \lstinline{\} 分隔，同时也接受采�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics{build/Paper/Assets/ResolvePath_00.pdf}
     \caption{解析文件路径（一）}
     \label{RESOLVE_PATH_0}
-    \includegraphics{build/Paper/Assets/ResolvePath_00.pdf}
 \end{figure}
 
 随后，若用户尝试打开文件 \lstinline{\foo\bar\lorem.txt}（假定存在），文件系统将采用贪心匹配策略进行最长前缀匹配，直接定位到 \lstinline{\foo\bar\} 目录的 FCB，
@@ -19,9 +19,9 @@ SimpleOS 文件路径采用反斜线 \lstinline{\} 分隔，同时也接受采�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics{build/Paper/Assets/ResolvePath_01.pdf}
     \caption{解析文件路径（二）}
     \label{RESOLVE_PATH_0}
-    \includegraphics{build/Paper/Assets/ResolvePath_01.pdf}
 \end{figure}
 
 在进行路径匹配时，任何文件路径都能够与根目录匹配，在后续遍历 FCB 队列的过程中，若还能找到更长的匹配序列，则上一次的匹配结果将被覆盖。

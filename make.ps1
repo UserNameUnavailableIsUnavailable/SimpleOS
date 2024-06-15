@@ -10,7 +10,7 @@ if ($args.Count -eq 0)
 }
 foreach ($mod in $args)
 {
-    &$MAKE -f Makefile.mk  --directory=$PSScriptRoot $mod
+    &$MAKE -j8 -f Makefile.mk  --directory=$PSScriptRoot $mod
     if (-not $?)
     {
         return $False

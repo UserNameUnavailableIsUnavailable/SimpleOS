@@ -354,8 +354,6 @@ ELF 格式的二进制文件可粗略划分为可重定位文件（尚未完成�
 
 \begin{figure}[h!]
 \Centering
-\caption{\lstinline{SimpleOS.out} ELF 头部}
-\label{SimpleOS.out_ELF_HEADER}
 \begin{lstlisting}
 ELF Header:
 Magic:   7f 45 4c 46 01 01 01 00 00 00 00 00 00 00 00 00
@@ -378,6 +376,8 @@ Size of section headers:           40 (bytes)
 Number of section headers:         21
 Section header string table index: 19
 \end{lstlisting}
+\caption{\lstinline{SimpleOS.out} ELF 头部}
+\label{SimpleOS.out_ELF_HEADER}
 \end{figure}
 
 图 \ref{SimpleOS.out_PROGRAM_HEADER} 为文件从磁盘通过前述磁盘驱动读取到内存地址 \lstinline{0xC00E'8000} 处，要正确装载操作系统内核，需要将文件映像中类型非 \lstinline{PT_NULL} 的程序段装载到对应的虚拟地址处。
@@ -391,8 +391,6 @@ Section header string table index: 19
 
 \begin{figure}[h!]
     \Centering
-    \caption{\lstinline{SimpleOS.out} 程序头表}
-    \label{SimpleOS.out_PROGRAM_HEADER}
     \lstset {
         basicstyle = \bfseries\zihao{-5}\ttfamily\linespread{1.5}
     }
@@ -407,6 +405,8 @@ LOAD      0x001d00 0xc0069d00 0xc0069d00 0x0000c 0x00810 RW  0x1000
 GNU_RELRO 0x001cf8 0xc0068cf8 0xc0068cf8 0x00008 0x00308 R   0x1
 GNU_STACK 0x000000 0x00000000 0x00000000 0x00000 0x00000 RW  0
     \end{lstlisting}
+    \caption{\lstinline{SimpleOS.out} 程序头表}
+    \label{SimpleOS.out_PROGRAM_HEADER}
 \end{figure}
 
 \lstset {

@@ -105,9 +105,9 @@ TSS 用于描述一项任务，进而在处理器层面实现多任务的管理�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.75]{build/Paper/Assets/TSS.pdf}
     \caption{TR、GDT、TSS 三者关系}
     \label{TSS}
-    \includegraphics[scale=0.75]{build/Paper/Assets/TSS.pdf}
 \end{figure}
 
 见图 \ref{INT_WITH_STACK_SWITCH}，用户程序在 Ring 3 执行，中断事件发生后，CPU 从 TSS 中取出 \lstinline{SS0} 用做内核栈的选择子，取出 \lstinline{ESP0} 作为内核栈的栈顶指针。
@@ -115,9 +115,9 @@ TSS 用于描述一项任务，进而在处理器层面实现多任务的管理�
 
 \begin{figure}[h!]
     \Centering
+    \includegraphics[scale=0.75]{build/Paper/Assets/IntWithStackSwitch.pdf}
     \caption{中断发生时有栈切换（不同特权级）}
     \label{INT_WITH_STACK_SWITCH}
-    \includegraphics[scale=0.75]{build/Paper/Assets/IntWithStackSwitch.pdf}
 \end{figure}
 
 中断返回时，在弹出 \lstinline{CS} 时也会执行特权级检查，若发现 \lstinline{CS.CPL = 3}，则还会将 \lstinline{SS} 和 \lstinline{ESP} 弹出。

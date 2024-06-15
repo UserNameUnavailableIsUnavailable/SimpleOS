@@ -1,8 +1,9 @@
 \documentclass{beamer}
 \usetheme{PaloAlto}
+\usepackage{graphicx}
 \usepackage[UTF8, noindent]{ctexcap}
 \begin{document}
-\title{基于 x86 体系机构的 \emph{Simple} 操作系统设计与实现}
+\title{基于 x86 体系结构的 \emph{Simple} 操作系统设计与实现}
 \institute{河海大学}
 \author{戴政奕}
 \date{\today}
@@ -28,9 +29,9 @@
     为了让同一份程序源代码在不同的操作系统之间移植，操作系统 API 进一步被封装为高级语言库（MSVC、GLIBC）。
 \end{frame}
 
-\section{漫长的准备}
+\section{操作系统引导}
 \begin{frame}
-    \frametitle{漫长的准备}
+    \frametitle{操作系统引导}
     \begin{itemize}
         \item{MBR}：把 boot loader 搬到内存
         \item{boot loader}：
@@ -42,7 +43,9 @@
     \end{itemize}
     boot loader 几乎就是一个极简操作系统内核了。
 \end{frame}
-
+\begin{frame}
+    \includegraphics[scale=0.4]{build/Paper/Assets/MBR-Reads-BootLoader-Using-BIOS-Interupts.pdf}
+\end{frame}
 \section{中断、异常}
 \begin{frame}
     \frametitle{中断、异常}
@@ -52,6 +55,9 @@
         \item 中断硬件
         \item 最重要的两个中断（异常）：缺页故障、时钟中断
     \end{itemize}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.4]{build/Paper/Assets/InteruptHandling.pdf}
 \end{frame}
 
 \section{内存管理}
@@ -65,7 +71,15 @@
         \item 内存保护
     \end{itemize}
 \end{frame}
-
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/Arena16.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/HeapProtection.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/StackProtection.pdf}
+\end{frame}
 \section{进程、线程}
 \begin{frame}
     \frametitle{进程、线程}
@@ -74,6 +88,21 @@
         \item 线程：现代操作系统上真正的执行流
         \item PCB 和 FCB
     \end{itemize}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.4]{build/Paper/Assets/ProcessThreadRelation.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/ThreadRelation_00.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/ContextSwitch.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.4]{build/Paper/Assets/AquireLock.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.4]{build/Paper/Assets/ReleaseLock.pdf}
 \end{frame}
 \section{文件系统}
 \begin{frame}
@@ -84,5 +113,14 @@
         \item FCB
         \item 缓存
     \end{itemize}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.5]{build/Paper/Assets/FCB_QUEUE.pdf}
+\end{frame}
+\begin{frame}
+    \includegraphics[scale=0.2]{build/work.png}
+\end{frame}
+\begin{frame}
+    请各位老师批评指正！
 \end{frame}
 \end{document}

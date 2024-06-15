@@ -19,10 +19,10 @@ CPU 在指令周期末尾会检测是否有需要处理外部中断，内中断�
 内中断和异常的事件源位于 CPU 内，由 CPU 直接受理且不受 \lstinline{EFLAGS.IF} 影响，故无需经过外中断受理流程。
 
 \begin{figure}[h!]
-    \caption{外中断处理}
-    \label{EXTERNAL_INT_HANDLING}
     \Centering
     \includegraphics[scale=0.6]{build/Paper/Assets/InteruptHandling.pdf}
+    \caption{外中断处理}
+    \label{EXTERNAL_INT_HANDLING}
 \end{figure}
 
 \subsubsection{中断例程与中断服务程序}

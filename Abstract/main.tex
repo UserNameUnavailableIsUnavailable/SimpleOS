@@ -1,0 +1,61 @@
+\documentclass[UTF8, a4paper, oneside]{article}
+\usepackage[heading=true]{ctex}
+%\usepackage[xCJKecglue=true, PunctStyle=kaiming]{xeCJK}
+\usepackage{amsmath, amsthm, amssymb}
+\usepackage{array}
+\usepackage[longtable]{multirow}
+\usepackage{ragged2e}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{float}
+\usepackage[title]{appendix}
+% for inline verbatim %
+\usepackage{listings}
+\lstset {
+    basicstyle = \bfseries\zihao{5}\ttfamily\linespread{1.5}
+}
+
+\usepackage{longtable}
+\usepackage{ltxtable}
+\usepackage[bookmarks=true, colorlinks, citecolor=blue, linkcolor=darkgray]{hyperref}
+% \usepackage[colorlinks,urlcolor=blue,dvipdfm]{hyperref}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{graphviz}
+\usepackage[outputdir=build/Paper]{minted}
+\usepackage{CJKpunct}
+\usepackage{tokcycle}
+\usepackage{siunitx}
+\usepackage{tocloft}
+\usepackage{gbt7714}
+\bibliographystyle{gbt7714-numerical}
+\usepackage[export]{adjustbox}
+
+\newcommand\bit[1]{\SI{#1}{bit}}
+\newcommand\bits[1]{\SI{#1}{bits}}
+\newcommand\Byte[1]{\SI{#1}{Byte}}
+\newcommand\Bytes[1]{\SI{#1}{Bytes}}
+\newcommand\KiB[1]{\SI{#1}{KiB}}
+\newcommand\MiB[1]{\SI{#1}{MiB}}
+\newcommand\GiB[1]{\SI{#1}{GiB}}
+\newcommand\TO{\textasciitilde{}\ }
+\newcommand\blankline[2]{\underline{\makebox[#1][c]{#2}}}
+%\setCJKfamilyfont{zhsong}[AutoFakeBold = {2.17}]{SimSun}
+%\renewcommand*{\songti}{\CJKfamily{zhsong}}
+\renewcommand\verb[1]{\mintinline{text}{#1}}
+\numberwithin{figure}{section}
+\numberwithin{equation}{section}
+\numberwithin{table}{section}
+
+\sloppy{}
+\begin{document}
+\pagestyle{empty}
+\input{Abstract/Cover.tex}
+\cleardoublepage
+
+\pagestyle{plain}
+\input{Abstract/abs.tex}
+\end{document}
